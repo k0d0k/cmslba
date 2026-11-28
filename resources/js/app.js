@@ -759,6 +759,11 @@ function initPasswordToggles() {
         button.setAttribute('aria-label', reveal ? button.dataset.hideLabel : button.dataset.showLabel);
         const label = button.querySelector('[data-password-toggle-label]');
         if (label) label.textContent = reveal ? button.dataset.hideLabel : button.dataset.showLabel;
+        const icon = button.querySelector('[data-password-toggle-icon]');
+        if (icon) {
+            icon.innerHTML = `<i data-lucide="${reveal ? 'eye-off' : 'eye'}"></i>`;
+            window.initIcons?.(icon);
+        }
     });
 }
 

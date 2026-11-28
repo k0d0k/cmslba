@@ -224,12 +224,16 @@ body {
     background: #0e8584;
 }
 .auth-page .btn-primary:hover { background: #0b7272; }
+.auth-page .btn svg { width: 1rem; height: 1rem; }
 .auth-password-wrap { position: relative; }
 .auth-password-wrap .form-control { padding-right: 5.7rem; }
 .auth-password-toggle {
     position: absolute;
     top: 50%;
     right: .75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
     transform: translateY(-50%);
     border: 0;
     background: transparent;
@@ -238,6 +242,7 @@ body {
     font-weight: 600;
     cursor: pointer;
 }
+.auth-password-toggle svg { width: .95rem; height: .95rem; }
 .auth-remember {
     display: flex;
     align-items: center;
@@ -255,10 +260,14 @@ body {
     text-align: center;
 }
 .auth-register-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
     color: #087f80;
     font-weight: 700;
     text-decoration: none;
 }
+.auth-register-link svg { width: .95rem; height: .95rem; }
 .auth-register-link a:hover { text-decoration: underline; }
 .auth-alert {
     margin-bottom: 1rem;

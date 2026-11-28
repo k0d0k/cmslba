@@ -32,6 +32,37 @@
                 @enderror
             </div>
 
+            <div class="border-t border-slate-200 pt-4">
+                <h3 class="font-semibold text-slate-700">{{ __('setting.login_section') }}</h3>
+                <p class="mt-1 text-xs text-slate-500">{{ __('setting.login_section_hint') }}</p>
+            </div>
+
+            <div>
+                <label class="form-label" for="login-background">{{ __('setting.login_background') }}</label>
+                <textarea id="login-background" name="login_background" rows="3" class="form-control"
+                          placeholder="{{ __('setting.login_background_placeholder') }}" required>{{ old('login_background', $settings['login_background']) }}</textarea>
+                <p class="mt-1 text-xs text-slate-400">{{ __('setting.login_background_hint') }}</p>
+                @error('login_background')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label class="form-label" for="login-greeting">{{ __('setting.login_greeting') }}</label>
+                <textarea id="login-greeting" name="login_greeting" rows="2" class="form-control" required>{{ old('login_greeting', $settings['login_greeting']) }}</textarea>
+                @error('login_greeting')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label class="form-label" for="login-description">{{ __('setting.login_description') }}</label>
+                <textarea id="login-description" name="login_description" rows="3" class="form-control" required>{{ old('login_description', $settings['login_description']) }}</textarea>
+                @error('login_description')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="form-label">{{ __('setting.default_language') }}</label>

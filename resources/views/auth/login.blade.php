@@ -23,6 +23,7 @@
                 <button type="button" class="auth-password-toggle" data-password-toggle="login-password"
                         data-show-label="{{ __('auth.show_password') }}" data-hide-label="{{ __('auth.hide_password') }}"
                         aria-label="{{ __('auth.show_password') }}" aria-pressed="false">
+                    <span data-password-toggle-icon aria-hidden="true"><i data-lucide="eye"></i></span>
                     <span data-password-toggle-label>{{ __('auth.show_password') }}</span>
                 </button>
             </div>
@@ -33,11 +34,14 @@
             {{ __('auth.remember') }}
         </label>
 
-        <button type="submit" class="btn btn-primary w-full justify-center">{{ __('common.login') }}</button>
+        <button type="submit" class="btn btn-primary w-full justify-center">
+            <i data-lucide="log-in" aria-hidden="true"></i>
+            {{ __('common.login') }}
+        </button>
     </form>
 
     <div class="auth-register-link">
         {{ __('auth.new_mitra') }}
-        <a href="{{ route('mitra.register') }}">{{ __('common.register') }}</a>
+        <a href="{{ route('mitra.register') }}"><i data-lucide="user-plus" aria-hidden="true"></i> {{ __('common.register') }}</a>
     </div>
 @endsection
