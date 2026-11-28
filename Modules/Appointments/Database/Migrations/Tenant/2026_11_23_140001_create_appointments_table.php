@@ -14,6 +14,8 @@ return new class extends Migration
             $table->string('mitra_uuid')->nullable()->index();
             $table->char('patient_id', 26)->index();
             $table->char('branch_id', 26)->index();
+            // Relasi ke tabel events (agenda) pada database mitra.
+            $table->unsignedBigInteger('events_id')->nullable()->index();
             $table->string('staff_user_id')->nullable();
             $table->timestamp('starts_at');
             $table->timestamp('ends_at');

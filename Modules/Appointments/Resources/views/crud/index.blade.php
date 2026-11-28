@@ -9,7 +9,85 @@
             ->values();
         $columns = $tableFields->map(fn ($f) => ['data' => $f['name'], 'name' => $f['name']])->all();
         $hasActions = $canUpdate || $canDelete;
+        // Hanya filter terisi yang diteruskan ke endpoint DataTables.
+        $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+        $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
     @endphp
+
+    {{-- Filter dashboard status --}}
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ route($routeName . '.index') }}"
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                <div>
+                    <label class="form-label">{{ __('common.mitra') }}</label>
+                    <select name="mitra_uuid" class="form-control">
+                        <option value="">{{ __('common.all') }}</option>
+                        @foreach($filterMitras as $m)
+                            <option value="{{ $m->uuid }}" @selected((string) ($filters['mitra_uuid'] ?? '') === (string) $m->uuid)>{{ $m->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">{{ __('common.branch') }}</label>
+                    <select name="cabang_id" class="form-control">
+                        <option value="">{{ __('common.all_branches') }}</option>
+                        @foreach($filterCabangs as $c)
+                            <option value="{{ $c->id }}" @selected((string) ($filters['cabang_id'] ?? '') === (string) $c->id)>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">{{ __('events.title') }}</label>
+                    <select name="events_id" class="form-control">
+                        <option value="">{{ __('common.all') }}</option>
+                        @foreach($filterEvents as $e)
+                            <option value="{{ $e->id }}" @selected((string) ($filters['events_id'] ?? '') === (string) $e->id)>{{ $e->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">{{ __('appointments.date_from') }}</label>
+                    <input type="date" name="start_date" value="{{ $filters['start_date'] ?? '' }}" class="form-control">
+                </div>
+                <div>
+                    <label class="form-label">{{ __('appointments.date_to') }}</label>
+                    <input type="date" name="end_date" value="{{ $filters['end_date'] ?? '' }}" class="form-control">
+                </div>
+                <div class="lg:col-span-5 flex items-center gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>
+                    <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary btn-sm"><i data-lucide="rotate-ccw"></i> {{ __('common.reset') }}</a>
+                    <span class="text-xs text-slate-400 ml-auto">
+                        {{ __('appointments.period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}
+                    </span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Dashboard jumlah per status --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+        @foreach($statusCards as $i => $card)
+            <div class="card">
+                <div class="card-body">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $palette[$i % count($palette)] }}"></span>
+                        <span class="text-xs text-slate-500 truncate" title="{{ $card['name'] }}">{{ $card['name'] }}</span>
+                    </div>
+                    <div class="mt-1 text-2xl font-semibold text-slate-700">{{ $card['total'] }}</div>
+                </div>
+            </div>
+        @endforeach
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar-check" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-primary)"></i>
+                    <span class="text-xs text-slate-500 truncate">{{ __('common.total') }}</span>
+                </div>
+                <div class="mt-1 text-2xl font-semibold" style="color: var(--color-primary)">{{ $statusTotal }}</div>
+            </div>
+        </div>
+    </div>
 
     <div class="card">
         <div class="card-header flex items-center justify-between">
@@ -21,7 +99,7 @@
 
         <div class="card-body !p-0">
             <table class="js-datatable w-full display"
-                   data-dt-url="{{ route($routeName . '.data') }}"
+                   data-dt-url="{{ route($routeName . '.data', $activeFilters) }}"
                    data-dt-columns='@json($columns)'
                    data-dt-actions="{{ $hasActions ? '1' : '0' }}">
                 <thead>

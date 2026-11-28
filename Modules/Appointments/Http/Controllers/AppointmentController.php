@@ -4,10 +4,14 @@ namespace Modules\Appointments\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Appointments\Models\AppointmentStatus;
 use Modules\Appointments\Models\AppointmentStatusHistory;
+use Modules\Cabang\Models\Cabang;
+use Modules\Events\Models\Event;
 use Modules\Mitra\Models\Mitra;
 
 /**
@@ -39,9 +43,13 @@ class AppointmentController extends BaseCrudController
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'), 'nullable' => false,
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'), 'nullable' => false,
-                'relation' => ['model' => \Modules\Cabang\Models\Cabang::class, 'label' => 'name']],
+                'relation' => ['model' => Cabang::class, 'label' => 'name']],
+            ['name' => 'events_id', 'type' => 'relation', 'label' => __('events.title'), 'nullable' => true,
+                'relation' => ['name' => 'event', 'model' => Event::class, 'label' => 'name']],
+            // Staf hanya boleh diisi akun dengan role `operator` (id 7).
             ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'), 'nullable' => true,
-                'relation' => ['model' => \Modules\User\Models\User::class, 'label' => 'name_with_role', 'with' => ['roles']]],
+                'relation' => ['model' => \Modules\User\Models\User::class, 'label' => 'name_with_role', 'with' => ['roles'],
+                    'query' => fn ($query) => $query->whereHas('roles', fn ($role) => $role->where('name', 'operator'))]],
             ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('appointments.starts_at'), 'nullable' => false],
             ['name' => 'ends_at', 'type' => 'datetime', 'label' => __('appointments.ends_at'), 'nullable' => false],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'), 'nullable' => false,
@@ -72,6 +80,106 @@ class AppointmentController extends BaseCrudController
         $user = $this->user();
 
         return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
+    }
+
+    /**
+     * Halaman index: dashboard jumlah per status + filter.
+     */
+    public function index(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->filters($request);
+        $summary = $this->statusSummary($filters);
+
+        return view($this->view . '.index', [
+            'fields'      => $this->fields(),
+            'routeName'   => $this->routeName,
+            'title'       => $this->title(),
+            'canCreate'   => $this->can('create'),
+            'canUpdate'   => $this->can('update'),
+            'canDelete'   => $this->can('delete'),
+            'filters'     => $filters,
+            'statusCards' => $summary['rows'],
+            'statusTotal' => $summary['total'],
+            'rangeStart'  => $summary['start'],
+            'rangeEnd'    => $summary['end'],
+            'filterMitras' => Mitra::orderBy('name')->get(),
+            'filterCabangs' => Cabang::orderBy('name')->get(),
+            'filterEvents' => Event::orderBy('name')->get(),
+        ]);
+    }
+
+    /** Filter yang dikirim dari form/querystring index. */
+    protected function filters(Request $request): array
+    {
+        return [
+            'mitra_uuid' => $request->input('mitra_uuid'),
+            'cabang_id'  => $request->input('cabang_id'),
+            'events_id'  => $request->input('events_id'),
+            'start_date' => $request->input('start_date'),
+            'end_date'   => $request->input('end_date'),
+        ];
+    }
+
+    /** Terapkan filter mitra/cabang/event pada query. */
+    protected function applyRelationFilters($query, array $filters)
+    {
+        return $query
+            ->when(! empty($filters['mitra_uuid']), fn ($q) => $q->where('mitra_uuid', $filters['mitra_uuid']))
+            ->when(! empty($filters['cabang_id']), fn ($q) => $q->where('branch_id', $filters['cabang_id']))
+            ->when(! empty($filters['events_id']), fn ($q) => $q->where('events_id', $filters['events_id']));
+    }
+
+    /** Query DataTables: relasi bawaan + filter dari querystring. */
+    protected function query()
+    {
+        $query = parent::query();
+        $filters = $this->filters(request());
+
+        $query = $this->applyRelationFilters($query, $filters);
+
+        if (! empty($filters['start_date'])) {
+            $query->where('starts_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
+        }
+        if (! empty($filters['end_date'])) {
+            $query->where('starts_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
+        }
+
+        return $query;
+    }
+
+    /**
+     * Rekap jumlah janji temu per status. Bila start/end date tidak diisi,
+     * otomatis memakai rentang hari ini.
+     */
+    protected function statusSummary(array $filters): array
+    {
+        $start = ! empty($filters['start_date'])
+            ? Carbon::parse($filters['start_date'])->startOfDay()
+            : now()->startOfDay();
+        $end = ! empty($filters['end_date'])
+            ? Carbon::parse($filters['end_date'])->endOfDay()
+            : now()->endOfDay();
+
+        $counts = $this->applyRelationFilters(Appointment::query(), $filters)
+            ->whereBetween('starts_at', [$start, $end])
+            ->select('status_id', DB::raw('count(*) as total'))
+            ->groupBy('status_id')
+            ->pluck('total', 'status_id');
+
+        $rows = AppointmentStatus::orderBy('id')->get()->map(fn ($status) => [
+            'id'    => $status->id,
+            'name'  => $status->name,
+            'total' => (int) ($counts[$status->id] ?? 0),
+        ]);
+
+        return [
+            'rows'  => $rows,
+            'total' => (int) $counts->sum(),
+            'start' => $start,
+            'end'   => $end,
+        ];
     }
 
     /**

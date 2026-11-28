@@ -5,6 +5,9 @@ return [
     'starts_at'    => 'Start',
     'ends_at'      => 'End',
     'service_type' => 'Service Type',
+    'date_from'    => 'Date From',
+    'date_to'      => 'Date To',
+    'period'       => 'Period',
 
     'status_scheduled'   => 'Scheduled',
     'status_confirmed'   => 'Confirmed',

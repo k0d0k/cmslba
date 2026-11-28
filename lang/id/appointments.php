@@ -5,6 +5,9 @@ return [
     'starts_at'    => 'Mulai',
     'ends_at'      => 'Selesai',
     'service_type' => 'Jenis Layanan',
+    'date_from'    => 'Dari Tanggal',
+    'date_to'      => 'Sampai Tanggal',
+    'period'       => 'Periode',
 
     'status_scheduled'   => 'Terjadwal',
     'status_confirmed'   => 'Dikonfirmasi',
