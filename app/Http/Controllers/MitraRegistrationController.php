@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Modules\Mitra\Models\Mitra;
+use Modules\Setting\Models\Setting;
 use Modules\User\Models\User;
 use App\Services\TenantService;
 use Illuminate\Http\Request;
@@ -23,6 +24,13 @@ class MitraRegistrationController extends Controller
         return view('auth.register-mitra');
     }
 
+    public function confirmation()
+    {
+        return view('auth.register-confirmation', [
+            'appName' => Setting::get('app_name', config('app.name'), 'app'),
+        ]);
+    }
+
     public function register(Request $request, TenantService $tenant)
     {
         $data = $request->validate([
@@ -37,7 +45,7 @@ class MitraRegistrationController extends Controller
             'name'   => $data['mitra_name'],
             'slug'   => Str::slug($data['mitra_name']),
             'locale' => $data['locale'] ?? 'id',
-            'status' => 'active',
+            'status' => 'pending',
         ]);
 
         // Provisioning database mitra
@@ -62,7 +70,6 @@ class MitraRegistrationController extends Controller
 
         $mitra->update(['owner_user_id' => $user->id]);
 
-        return redirect()->route('frontpage.mitra', $mitra->slug)
-            ->with('success', __('messages.mitra_registered', ['db' => $mitra->db_name]));
+        return redirect()->route('mitra.register.confirmation');
     }
 }

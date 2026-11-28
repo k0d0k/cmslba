@@ -279,6 +279,25 @@ body {
 .auth-alert ul { margin: 0; padding-left: 1.2rem; }
 .auth-alert-success { border-color: #a7f3d0; background: #ecfdf5; color: #065f46; }
 .auth-alert-error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+.auth-confirmation { text-align: center; }
+.auth-confirmation-icon {
+    display: grid;
+    width: 3.75rem;
+    height: 3.75rem;
+    margin: 0 auto 1.25rem;
+    place-items: center;
+    border-radius: 9999px;
+    background: #dcfce7;
+    color: #15803d;
+}
+.auth-confirmation-icon svg { width: 1.9rem; height: 1.9rem; }
+.auth-confirmation .auth-login-subtitle { margin-bottom: .75rem; }
+.auth-confirmation-waiting {
+    margin: 0 0 1.75rem;
+    color: #475569;
+    font-size: .95rem;
+    line-height: 1.65;
+}
 .auth-copyright {
     margin-top: 1.5rem;
     color: #8793a3;

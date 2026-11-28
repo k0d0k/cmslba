@@ -22,6 +22,7 @@ Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
 // Pendaftaran mitra (tenant) publik
 Route::get('register', [MitraRegistrationController::class, 'show'])->name('mitra.register');
+Route::get('register/confirmation', [MitraRegistrationController::class, 'confirmation'])->name('mitra.register.confirmation');
 Route::post('register', [MitraRegistrationController::class, 'register'])->name('mitra.register.store');
 
 /*

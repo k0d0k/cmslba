@@ -71,11 +71,32 @@ class AuthController extends Controller
             $request->session()->put('skin', $user->skin);
         }
 
-        // User mitra hanya boleh masuk jika masa berlangganannya masih berlaku.
+        // User mitra hanya bisa masuk jika status dan masa berlangganan aktif.
         // Principal (level pusat) selalu bisa login.
         if (! $user->isPrincipal() && $user->mitra_id) {
             $mitra = $user->mitra()->with('subscriptions')->first();
-            if (! $mitra || ! $mitra->hasActiveSubscription()) {
+            if (! $mitra || ! $mitra->isActive()) {
+                $this->audit->log([
+                    'event'       => 'logout',
+                    'description' => __('auth.mitra_inactive'),
+                    'user'        => $user,
+                    'status_code' => 302,
+                ]);
+
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                if ($mitra?->status === 'pending') {
+                    return redirect()->route('mitra.register.confirmation');
+                }
+
+                return redirect()->route('login')->withErrors([
+                    'email' => __('auth.mitra_inactive'),
+                ]);
+            }
+
+            if (! $mitra->hasActiveSubscription()) {
                 $this->audit->log([
                     'event'       => 'logout',
                     'description' => __('audit.desc_login_rejected', ['email' => $user->email]),
