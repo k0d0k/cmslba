@@ -180,8 +180,9 @@ body {
 .dt-container .dt-colvis .btn { white-space: nowrap; }
 .dt-container .dt-colvis .form-check { accent-color: var(--color-primary); }
 
-/* Tabel */
-table.dataTable { width: 100% !important; border-collapse: collapse; margin: 0 !important; }
+/* Tabel: lebar dibiarkan dikelola DataTables agar bisa lebih lebar dari layar
+   (geser horizontal / table-responsive), bukan dipaksa 100%. */
+table.dataTable { width: 100%; border-collapse: collapse; margin: 0 !important; }
 .dt-container table.dataTable > thead > tr > th,
 .dt-container table.dataTable > thead > tr > td {
     background: #f9fafb;

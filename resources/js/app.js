@@ -281,8 +281,6 @@ function initColumnToggle(dt, table, dataColCount) {
 async function initDataTables() {
     if (!document.querySelector('.js-datatable')) return;
     const { default: DataTable } = await import('datatables.net-dt');
-    // Ekstensi Responsive: kolom akan dilipat otomatis pada layar sempit.
-    await import('datatables.net-responsive-dt');
 
     document.querySelectorAll('.js-datatable').forEach((table) => {
         // Catatan: DataTables v3 menggabungkan seluruh atribut data-* pada elemen
@@ -311,7 +309,9 @@ async function initDataTables() {
             processing: true,
             serverSide: true,
             autoWidth: false,
-            responsive: true,
+            // Tabel responsif dengan geser horizontal (bukan kolom yang dilipat),
+            // sehingga kolom yang melebihi layar bisa digeser ke kiri/kanan.
+            scrollX: true,
             ajax: url,
             columns: cols,
             order: [],
