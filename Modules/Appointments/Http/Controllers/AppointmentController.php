@@ -17,13 +17,13 @@ use Modules\Mitra\Models\Mitra;
 /**
  * CRUD Janji Temu (Appointments) pada database mitra.
  *
- * View modul: appointments::crud (Resources/views/crud).
+ * View: resources/views/admin/appointments (index & form khusus modul).
  * Route didaftarkan oleh AppointmentsServiceProvider (Routes/web.php).
  */
 class AppointmentController extends BaseCrudController
 {
     protected string $model = Appointment::class;
-    protected string $view = 'appointments::crud';
+    protected string $view = 'admin.appointments';
     protected string $routeName = 'admin.appointments';
     protected string $menuKey = 'appointments';
     protected bool $hasCabang = false;
@@ -84,12 +84,15 @@ class AppointmentController extends BaseCrudController
 
     /**
      * Halaman index: dashboard jumlah per status + filter.
+     *
+     * Signature dibuat sama dengan BaseCrudController::index() (tanpa
+     * parameter) agar kompatibel; request diambil lewat helper request().
      */
-    public function index(Request $request)
+    public function index()
     {
         $this->authorizeAbility('view');
 
-        $filters = $this->filters($request);
+        $filters = $this->filters(request());
         $summary = $this->statusSummary($filters);
 
         return view($this->view . '.index', [
