@@ -22,4 +22,8 @@ return [
     'status_updated'     => 'Status janji temu berhasil diperbarui.',
     'history'            => 'Riwayat Status',
     'no_history'         => 'Belum ada riwayat status.',
+    'status_modal_title' => 'Konfirmasi Perubahan Status',
+    'next_status'        => 'Status Tujuan',
+    'status_note_placeholder' => 'Tambahkan catatan perubahan status (opsional)',
+    'status_confirm_button' => 'OK',
 ];

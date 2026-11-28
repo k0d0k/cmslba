@@ -518,6 +518,26 @@ function initImagePreview() {
 
 window.initImagePreview = initImagePreview;
 
+function initAppointmentStatusModal() {
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-modal-target="appointment-status-modal"]');
+        if (!trigger) return;
+
+        const modal = document.getElementById('appointment-status-modal');
+        const form = modal?.querySelector('[data-appointment-status-form]');
+        if (!modal || !form) return;
+
+        form.action = trigger.dataset.statusUrl;
+        form.elements.status_id.value = trigger.dataset.statusId;
+        form.elements.note.value = '';
+
+        modal.querySelectorAll('[data-appointment-status-detail]').forEach((element) => {
+            const key = element.dataset.appointmentStatusDetail;
+            element.textContent = trigger.getAttribute(`data-${key}`) || '-';
+        });
+    });
+}
+
 /**
  * Modal generic (bukan image preview).
  *   - Pemicu: elemen dengan atribut `data-modal-target="<id-modal>"`
@@ -739,6 +759,7 @@ function boot() {
     initMenuSortable();
     initSelect2();
     initImagePreview();
+    initAppointmentStatusModal();
     initModal();
     initIconPickers();
     initWebsiteBuilder();

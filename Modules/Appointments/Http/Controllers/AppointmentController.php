@@ -158,11 +158,12 @@ class AppointmentController extends BaseCrudController
         $this->authorizeAbility('update');
         $data = $request->validate([
             'status_id' => ['required', 'integer'],
+            'note' => ['nullable', 'string', 'max:5000'],
         ]);
 
         $newStatus = AppointmentStatus::findOrFail((int) $data['status_id']);
 
-        DB::connection('tenant')->transaction(function () use ($slug, $newStatus) {
+        DB::connection('tenant')->transaction(function () use ($slug, $newStatus, $data) {
             $record = $this->accessibleAppointments()
                 ->where($this->routeKeyName(), $slug)
                 ->lockForUpdate()
@@ -178,6 +179,7 @@ class AppointmentController extends BaseCrudController
                 'from_status_id' => $oldStatusId,
                 'to_status_id' => $newStatus->id,
                 'changed_by' => (string) $this->user()?->id,
+                'note' => blank($data['note'] ?? null) ? null : trim($data['note']),
                 'changed_at' => now(),
             ]);
         });
@@ -350,7 +352,7 @@ class AppointmentController extends BaseCrudController
     protected function rowActionsBeforeUpdate($row): string
     {
         return '<a href="' . route($this->routeName . '.show', $row->getRouteKey())
-            . '" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">'
+            . '" class="btn btn-sm btn-secondary">'
             . '<i data-lucide="eye"></i> ' . e(__('common.view')) . '</a>';
     }
 
@@ -361,6 +363,19 @@ class AppointmentController extends BaseCrudController
         }
 
         $this->statusOptionsForActions ??= AppointmentStatus::orderBy('id')->get();
+        $context = [
+            'patient' => optional($row->patient)->name ?: '-',
+            'starts-at' => optional($row->starts_at)->format(self::INPUT_DATETIME_FORMAT) ?: '-',
+            'ends-at' => optional($row->ends_at)->format(self::INPUT_DATETIME_FORMAT) ?: '-',
+            'event' => optional($row->event)->name ?: '-',
+            'branch' => optional($row->branch)->name ?: '-',
+            'staff' => optional($row->staffUser)->name_with_role ?: '-',
+            'service' => optional($row->serviceType)->name ?: '-',
+            'current-status' => optional($row->status)->name ?: '-',
+        ];
+        $contextAttributes = collect($context)
+            ->map(fn ($value, $key) => 'data-' . $key . '="' . e($value) . '"')
+            ->implode(' ');
         $html = '';
         foreach ($this->statusOptionsForActions as $status) {
             if ((int) $status->id === (int) $row->status_id) {
@@ -375,12 +390,13 @@ class AppointmentController extends BaseCrudController
                 default => [__('appointments.action_set_status', ['status' => $status->name]), 'badge-check', 'text-teal-700'],
             };
 
-            $html .= '<form method="POST" action="' . route($this->routeName . '.status', $row->getRouteKey()) . '" class="inline-flex">'
-                . '<input type="hidden" name="_token" value="' . e(csrf_token()) . '">'
-                . '<input type="hidden" name="status_id" value="' . (int) $status->id . '">'
-                . '<button type="submit" class="inline-flex items-center gap-1 text-sm ' . $color . ' hover:underline whitespace-nowrap">'
+            $html .= '<button type="button" data-modal-target="appointment-status-modal"'
+                . ' data-status-url="' . e(route($this->routeName . '.status', $row->getRouteKey())) . '"'
+                . ' data-status-id="' . (int) $status->id . '"'
+                . ' data-next-status="' . e($status->name) . '" ' . $contextAttributes
+                . ' class="btn btn-sm btn-secondary ' . $color . ' whitespace-nowrap">'
                 . '<i data-lucide="' . $icon . '"></i> ' . e($label)
-                . '</button></form>';
+                . '</button>';
         }
 
         return $html;

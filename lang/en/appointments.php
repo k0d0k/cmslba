@@ -22,4 +22,8 @@ return [
     'status_updated'     => 'Appointment status updated.',
     'history'            => 'Status History',
     'no_history'         => 'No status history yet.',
+    'status_modal_title' => 'Confirm Status Change',
+    'next_status'        => 'New Status',
+    'status_note_placeholder' => 'Add a status change note (optional)',
+    'status_confirm_button' => 'OK',
 ];

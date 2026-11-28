@@ -22,4 +22,8 @@ return [
     'status_updated'     => 'Status temu janji berjaya dikemas kini.',
     'history'            => 'Sejarah Status',
     'no_history'         => 'Belum ada sejarah status.',
+    'status_modal_title' => 'Sahkan Perubahan Status',
+    'next_status'        => 'Status Baharu',
+    'status_note_placeholder' => 'Tambah catatan perubahan status (pilihan)',
+    'status_confirm_button' => 'OK',
 ];
