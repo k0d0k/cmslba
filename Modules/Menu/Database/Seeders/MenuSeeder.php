@@ -107,7 +107,7 @@ class MenuSeeder extends Seeder
             // ── Modules (group) ─────────────────────────────────────────
             [
                 'key' => 'modules_group', 'icon' => 'puzzle', 'sort' => 3, 'type' => 'group',
-                'title' => ['id' => 'Modul', 'en' => 'Modules', 'ms' => 'Modul'],
+                'title' => ['id' => 'Janji Temu', 'en' => 'Appointments', 'ms' => 'Temu Janji'],
             ],
             [
                 'key' => 'appointments', 'icon' => 'calendar-clock', 'sort' => 0, 'parent' => 'modules_group',
