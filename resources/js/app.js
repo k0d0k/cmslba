@@ -745,6 +745,23 @@ function initWebsiteBuilder() {
 
 window.initWebsiteBuilder = initWebsiteBuilder;
 
+function initPasswordToggles() {
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-password-toggle]');
+        if (!button) return;
+
+        const input = document.getElementById(button.dataset.passwordToggle);
+        if (!input) return;
+
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(reveal));
+        button.setAttribute('aria-label', reveal ? button.dataset.hideLabel : button.dataset.showLabel);
+        const label = button.querySelector('[data-password-toggle-label]');
+        if (label) label.textContent = reveal ? button.dataset.hideLabel : button.dataset.showLabel;
+    });
+}
+
 // Jalankan inisialisasi. Karena select2 dimuat via dynamic import (await),
 // module ini selesai setelah DOM siap; jadi jalankan langsung bila document
 // sudah loaded, selain itu tunggu DOMContentLoaded. Tambah fallback window.load
@@ -761,6 +778,7 @@ function boot() {
     initImagePreview();
     initAppointmentStatusModal();
     initModal();
+    initPasswordToggles();
     initIconPickers();
     initWebsiteBuilder();
 }

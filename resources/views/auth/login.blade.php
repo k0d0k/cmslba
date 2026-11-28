@@ -3,40 +3,41 @@
 @section('title', __('auth.login_title'))
 
 @section('content')
-    <h2 class="text-lg font-semibold text-slate-800 mb-1">{{ __('auth.login_title') }}</h2>
-    <p class="text-sm text-slate-500 mb-5">{{ __('auth.welcome_back') }}</p>
+    <h1 class="auth-login-title">{{ __('auth.login_title') }}</h1>
+    <p class="auth-login-subtitle">{{ __('auth.welcome_back') }}</p>
 
-    <form method="POST" action="{{ route('login.attempt') }}" class="space-y-4">
+    <form method="POST" action="{{ route('login.attempt') }}" class="space-y-5">
         @csrf
 
         <div>
-            <label class="form-label">{{ __('auth.email') }}</label>
-            <input type="text" name="email" value="{{ old('email') }}" class="form-control" autofocus required>
+            <label class="form-label" for="login-email">{{ __('auth.email') }}</label>
+            <input id="login-email" type="text" name="email" value="{{ old('email') }}"
+                   class="form-control" placeholder="nama@klinik.id" autocomplete="username" autofocus required>
         </div>
 
         <div>
-            <label class="form-label">{{ __('auth.password_label') }}</label>
-            <input type="password" name="password" class="form-control" required>
+            <label class="form-label" for="login-password">{{ __('auth.password_label') }}</label>
+            <div class="auth-password-wrap">
+                <input id="login-password" type="password" name="password" class="form-control"
+                       autocomplete="current-password" required>
+                <button type="button" class="auth-password-toggle" data-password-toggle="login-password"
+                        data-show-label="{{ __('auth.show_password') }}" data-hide-label="{{ __('auth.hide_password') }}"
+                        aria-label="{{ __('auth.show_password') }}" aria-pressed="false">
+                    <span data-password-toggle-label>{{ __('auth.show_password') }}</span>
+                </button>
+            </div>
         </div>
 
-        <label class="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" name="remember" class="form-check">
+        <label class="auth-remember">
+            <input type="checkbox" name="remember" class="form-check" value="1">
             {{ __('auth.remember') }}
         </label>
 
         <button type="submit" class="btn btn-primary w-full justify-center">{{ __('common.login') }}</button>
     </form>
 
-    <div class="mt-5 pt-4 border-t border-slate-100 text-center text-sm text-slate-500">
+    <div class="auth-register-link">
         {{ __('auth.new_mitra') }}
-        <a href="{{ route('mitra.register') }}" class="font-semibold" style="color: var(--color-primary)">{{ __('common.register') }}</a>
-    </div>
-
-    <div class="mt-4 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-500 leading-relaxed">
-        <div class="font-semibold text-slate-600 mb-1">{{ __('auth.demo_accounts') }}</div>
-        {{ __('auth.demo_admin_principal') }}: <b>admin@lbacloud.test</b> / <b>password</b><br>
-        {{ __('auth.demo_user_principal') }}: <b>user@lbacloud.test</b> / <b>password</b><br>
-        {{ __('auth.demo_pemilik_mitra') }}: <b>pemilik@demo.test</b> / <b>password</b><br>
-        {{ __('auth.demo_staff_admin') }}: <b>staff@demo.test</b> / <b>password</b>
+        <a href="{{ route('mitra.register') }}">{{ __('common.register') }}</a>
     </div>
 @endsection
