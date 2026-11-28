@@ -48,11 +48,13 @@
                 </div>
                 <div>
                     <label class="form-label">{{ __('appointments.date_from') }}</label>
-                    <input type="date" name="start_date" value="{{ $filters['start_date'] ?? '' }}" class="form-control">
+                    <input type="text" name="start_date" value="{{ $filters['start_date'] ?? '' }}"
+                           placeholder="dd/mm/yyyy" inputmode="numeric" class="form-control">
                 </div>
                 <div>
                     <label class="form-label">{{ __('appointments.date_to') }}</label>
-                    <input type="date" name="end_date" value="{{ $filters['end_date'] ?? '' }}" class="form-control">
+                    <input type="text" name="end_date" value="{{ $filters['end_date'] ?? '' }}"
+                           placeholder="dd/mm/yyyy" inputmode="numeric" class="form-control">
                 </div>
                 <div class="lg:col-span-5 flex items-center gap-2">
                     <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>

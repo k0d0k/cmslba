@@ -104,9 +104,14 @@
                                class="form-control">
 
                     @elseif($type === 'datetime')
-                        <input type="datetime-local" name="{{ $name }}"
-                               value="{{ $value ? \Illuminate\Support\Carbon::parse($value)->format('Y-m-d\TH:i') : '' }}"
-                               class="form-control">
+                        @php
+                            $inputFormat = $f['input_format'] ?? 'd/m/Y H:i';
+                            $displayValue = $value instanceof \DateTimeInterface
+                                ? \Illuminate\Support\Carbon::parse($value)->format($inputFormat)
+                                : $value;
+                        @endphp
+                        <input type="text" name="{{ $name }}" value="{{ $displayValue }}"
+                               placeholder="{{ $f['placeholder'] ?? 'dd/mm/yyyy HH:MM' }}" class="form-control">
 
                     @elseif($type === 'integer')
                         <input type="number" name="{{ $name }}" value="{{ $value }}" class="form-control">

@@ -220,7 +220,8 @@ abstract class BaseCrudController extends Controller
                         . '</button>';
                 });
             } elseif (in_array($type, ['date', 'datetime'], true)) {
-                $dt->editColumn($name, fn ($row) => optional($row->{$name})->format('Y-m-d'));
+                // Format tampilan dapat disesuaikan per-field (mis. d/m/Y H:i).
+                $dt->editColumn($name, fn ($row) => optional($row->{$name})->format($f['format'] ?? 'Y-m-d'));
             } elseif ($type === 'select' && ! empty($f['options'])) {
                 $dt->editColumn($name, fn ($row) => ($f['options'][$row->{$name}] ?? $row->{$name}));
             } elseif ($type === 'relation' && ! empty($f['relation'])) {
