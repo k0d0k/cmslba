@@ -217,16 +217,36 @@ function dataTablesLanguage() {
  * Dibuat generik supaya tersedia otomatis pada semua tabel (.js-datatable).
  * Kolom nomor (#) dan kolom aksi tetap selalu tampil.
  */
-function initColumnToggle(dt, table, dataColCount) {
-    if (!dataColCount) return;
+function dataTableColumnTitle(dt, table, index, column) {
+    const headerSources = [
+        dt.column(index).header(),
+        dt.table().container().querySelector('.dt-scroll-head thead tr:first-child')?.cells[index],
+        table.tHead?.rows?.[0]?.cells[index],
+    ];
+
+    for (const source of headerSources) {
+        if (!source) continue;
+        const clone = source.cloneNode(true);
+        clone.querySelectorAll('input, button, .dt-column-order').forEach((element) => element.remove());
+        const title = clone.textContent.trim();
+        if (title) return title;
+    }
+
+    const fallback = String(column.title || column.data || column.name || '')
+        .replace(/[_\.]+/g, ' ')
+        .replace(/\b\w/g, (character) => character.toUpperCase())
+        .trim();
+    return fallback || `Kolom ${index}`;
+}
+
+function initColumnToggle(dt, table, columns) {
+    if (!columns.length) return;
 
     const t = (window.LB && window.LB.dt) || {};
     const label = t.columns ?? 'Kolom';
-
-    const headerCells = Array.from(table.tHead?.rows?.[0]?.cells ?? []);
     const items = [];
-    for (let i = 1; i <= dataColCount; i++) {
-        items.push({ idx: i, title: (headerCells[i]?.textContent || '').trim() || ('#' + i) });
+    for (let i = 1; i <= columns.length; i++) {
+        items.push({ idx: i, title: dataTableColumnTitle(dt, table, i, columns[i - 1]) });
     }
 
     const ddId = 'dt-colvis-' + Math.random().toString(36).slice(2, 8);
@@ -375,7 +395,7 @@ async function initDataTables() {
         });
 
         // Tombol pemilih kolom di kanan atas (semua menu yang memakai DataTables).
-        initColumnToggle(dt, table, columns.length);
+        initColumnToggle(dt, table, columns);
     });
 }
 
