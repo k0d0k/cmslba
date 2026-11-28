@@ -3,6 +3,8 @@
 return [
     // ==================== Teks kontrol DataTables ====================
     'search_placeholder' => 'Cari...',
+    'column_search_placeholder' => 'Cari kolom...',
+    'column_search'      => 'Cari',
     'length_menu'        => 'Tampilkan _MENU_ data',
     'info'               => 'Menampilkan _START_ - _END_ dari _TOTAL_ data',
     'info_empty'         => 'Tidak ada data',

@@ -183,6 +183,25 @@ body {
 /* Tabel: lebar dibiarkan dikelola DataTables agar bisa lebih lebar dari layar
    (geser horizontal / table-responsive), bukan dipaksa 100%. */
 table.dataTable { width: 100%; border-collapse: collapse; margin: 0 !important; }
+.dt-container table.dataTable > thead > tr.dt-column-search-row > th { padding: .35rem .5rem; background: #fff; }
+.dt-container .dt-column-search-input {
+    width: 100%;
+    min-width: 7rem;
+    padding: .4rem .55rem;
+    border: 1px solid #cbd5e1;
+    border-radius: .375rem;
+    background: #fff;
+    color: #334155;
+    font-size: .75rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+}
+.dt-container .dt-column-search-input:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
 .dt-container table.dataTable > thead > tr > th,
 .dt-container table.dataTable > thead > tr > td {
     background: #f9fafb;

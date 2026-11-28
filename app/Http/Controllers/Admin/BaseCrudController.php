@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -208,6 +209,21 @@ abstract class BaseCrudController extends Controller
                 $dt->editColumn($name, fn ($row) => $row->{$name}
                     ? '<span class="badge bg-success">' . __('common.yes') . '</span>'
                     : '<span class="badge bg-secondary">' . __('common.no') . '</span>');
+                $dt->filterColumn($name, function ($query, $keyword) use ($name) {
+                    $yes = mb_stripos(__('common.yes'), $keyword) !== false;
+                    $no = mb_stripos(__('common.no'), $keyword) !== false;
+                    $query->where(function ($q) use ($name, $yes, $no) {
+                        if ($yes) {
+                            $q->orWhere($name, true);
+                        }
+                        if ($no) {
+                            $q->orWhere($name, false);
+                        }
+                        if (! $yes && ! $no) {
+                            $q->whereRaw('1 = 0');
+                        }
+                    });
+                });
             } elseif ($type === 'image') {
                 $dt->editColumn($name, function ($row) use ($name) {
                     if (! $row->{$name}) {
@@ -222,18 +238,83 @@ abstract class BaseCrudController extends Controller
             } elseif (in_array($type, ['date', 'datetime'], true)) {
                 // Format tampilan dapat disesuaikan per-field (mis. d/m/Y H:i).
                 $dt->editColumn($name, fn ($row) => optional($row->{$name})->format($f['format'] ?? 'Y-m-d'));
+                $format = $f['format'] ?? 'Y-m-d';
+                $dt->filterColumn($name, function ($query, $keyword) use ($name, $type, $format) {
+                    $parsed = null;
+                    $matchedFormat = null;
+                    $formats = array_unique([
+                        $format, 'd/m/Y H:i:s', 'd/m/Y H:i', 'd/m/Y',
+                        'd-m-Y H:i:s', 'd-m-Y H:i', 'd-m-Y',
+                        'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d',
+                    ]);
+                    foreach ($formats as $candidate) {
+                        try {
+                            $parsed = Carbon::createFromFormat('!' . ltrim($candidate, '!'), trim($keyword));
+                            $matchedFormat = $candidate;
+                            break;
+                        } catch (\Throwable $e) {
+                            // Coba format tampilan atau format tanggal lain.
+                        }
+                    }
+
+                    if (! $parsed) {
+                        $query->where($name, 'like', '%' . $keyword . '%');
+                    } elseif ($type === 'date' || ! str_contains($matchedFormat, 'H')) {
+                        $query->whereDate($name, $parsed->toDateString());
+                    } else {
+                        $unit = str_contains($matchedFormat, 's') ? 'second' : 'minute';
+                        $query->where($name, '>=', $parsed->copy()->startOf($unit))
+                            ->where($name, '<', $parsed->copy()->startOf($unit)->add(1, $unit));
+                    }
+                });
             } elseif ($type === 'select' && ! empty($f['options'])) {
                 $dt->editColumn($name, fn ($row) => ($f['options'][$row->{$name}] ?? $row->{$name}));
+                $dt->filterColumn($name, function ($query, $keyword) use ($name, $f) {
+                    $matchingValues = collect($f['options'])
+                        ->filter(fn ($label, $value) => mb_stripos((string) $label, $keyword) !== false
+                            || mb_stripos((string) $value, $keyword) !== false)
+                        ->keys()
+                        ->all();
+                    if ($matchingValues) {
+                        $query->whereIn($name, $matchingValues);
+                    } else {
+                        $query->whereRaw('1 = 0');
+                    }
+                });
             } elseif ($type === 'relation' && ! empty($f['relation'])) {
                 $rel = $f['relation']['name'] ?? Str::of($name)->replace('_id', '')->camel()->toString();
                 $labelCol = $f['relation']['label'] ?? 'name';
                 $dt->editColumn($name, fn ($row) => optional($row->{$rel})->{$labelCol});
+
+                $relatedModel = $f['relation']['model'] ?? null;
+                if ($relatedModel && class_exists($relatedModel)) {
+                    $searchColumns = $f['relation']['search'] ?? (
+                        $labelCol === 'name_with_role' ? ['name', 'email'] : [$labelCol]
+                    );
+                    $searchColumns = is_array($searchColumns) ? $searchColumns : [$searchColumns];
+                    $dt->filterColumn($name, function ($query, $keyword) use ($f, $relatedModel, $searchColumns, $name) {
+                        $relatedQuery = $relatedModel::query();
+                        $searchQuery = $f['relation']['search_query'] ?? ($f['relation']['query'] ?? null);
+                        if (is_callable($searchQuery)) {
+                            $relatedQuery = call_user_func($searchQuery, $relatedQuery) ?: $relatedQuery;
+                        }
+                        $relatedQuery->where(function ($related) use ($searchColumns, $keyword) {
+                            foreach ($searchColumns as $index => $column) {
+                                $method = $index === 0 ? 'where' : 'orWhere';
+                                $related->{$method}($column, 'like', '%' . $keyword . '%');
+                            }
+                        });
+                        $keyName = $relatedQuery->getModel()->getKeyName();
+                        $query->whereIn($name, $relatedQuery->pluck($keyName));
+                    });
+                }
             }
         }
 
         // Tombol aksi ditampilkan sejajar (bukan dropdown) agar mudah diklik.
         $dt->addColumn('actions', function ($row) {
             $html = '<div class="flex flex-wrap items-center gap-2">';
+            $html .= $this->rowActionsBeforeUpdate($row);
 
             if ($this->can('update')) {
                 $html .= '<a href="' . route($this->routeName . '.edit', $row->getRouteKey()) . '" class="btn btn-sm btn-primary"><i data-lucide="pencil"></i> ' . __('common.edit') . '</a>';
@@ -263,6 +344,12 @@ abstract class BaseCrudController extends Controller
 
     /** Aksi tambahan per baris pada tabel (dapat dioverride subclass). */
     protected function rowActions($row): string
+    {
+        return '';
+    }
+
+    /** Aksi yang perlu ditampilkan sebelum tombol Edit (dapat dioverride). */
+    protected function rowActionsBeforeUpdate($row): string
     {
         return '';
     }

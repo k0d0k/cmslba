@@ -63,6 +63,8 @@
         'locale' => app()->getLocale(),
         'dt' => [
             'searchPlaceholder' => __('datatables.search_placeholder'),
+            'columnSearchPlaceholder' => __('datatables.column_search_placeholder'),
+            'columnSearch'      => __('datatables.column_search'),
             'lengthMenu'        => __('datatables.length_menu'),
             'info'              => __('datatables.info'),
             'infoEmpty'         => __('datatables.info_empty'),

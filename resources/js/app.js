@@ -278,6 +278,49 @@ function initColumnToggle(dt, table, dataColCount) {
     if (window.initIcons) window.initIcons(wrap);
 }
 
+/**
+ * Tambahkan pencarian per kolom pada header semua DataTables.
+ * Kolom yang disetel searchable:false (nomor, aksi, dan nilai turunan) dilewati.
+ */
+function initColumnSearch(dt, table, columns) {
+    const t = (window.LB && window.LB.dt) || {};
+    const container = dt.table().container();
+    const thead = container.querySelector('.dt-scroll-head thead') || dt.table().header();
+    const titleRow = thead?.rows?.[0];
+    if (!thead || !titleRow || thead.querySelector('.dt-column-search-row')) return;
+
+    const searchRow = document.createElement('tr');
+    searchRow.className = 'dt-column-search-row';
+
+    columns.forEach((column, index) => {
+        const cell = document.createElement('th');
+        const title = (titleRow.cells[index]?.textContent || '').trim();
+
+        if (column.searchable !== false) {
+            const input = document.createElement('input');
+            input.type = 'search';
+            input.className = 'dt-column-search-input';
+            input.placeholder = t.columnSearchPlaceholder ?? 'Cari kolom...';
+            input.setAttribute('aria-label', `${t.columnSearch ?? 'Cari'} ${title}`);
+            input.addEventListener('click', (event) => event.stopPropagation());
+            input.addEventListener('keydown', (event) => event.stopPropagation());
+
+            let timer;
+            input.addEventListener('input', () => {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(() => {
+                    dt.column(index).search(input.value).draw();
+                }, 300);
+            });
+            cell.appendChild(input);
+        }
+
+        searchRow.appendChild(cell);
+    });
+
+    thead.appendChild(searchRow);
+}
+
 async function initDataTables() {
     if (!document.querySelector('.js-datatable')) return;
     const { default: DataTable } = await import('datatables.net-dt');
@@ -318,6 +361,9 @@ async function initDataTables() {
             pageLength: 10,
             // Rekonversi ikon lucide pada sel aksi setiap tabel selesai digambar.
             drawCallback: () => { if (window.initIcons) window.initIcons(table); },
+            initComplete: function () {
+                initColumnSearch(this.api(), table, cols);
+            },
             pagingType: 'simple_numbers',
             layout: {
                 topStart: 'pageLength',

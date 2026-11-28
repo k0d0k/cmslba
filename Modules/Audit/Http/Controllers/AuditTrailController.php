@@ -3,6 +3,7 @@
 namespace Modules\Audit\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Carbon;
 use Modules\Audit\Models\AuditLog;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
@@ -75,6 +76,43 @@ class AuditTrailController extends Controller
         }
 
         $dt = DataTables::eloquent($query)->addIndexColumn();
+        $eventOptions = $this->eventOptions();
+        $dt->filterColumn('event', function ($query, $keyword) use ($eventOptions) {
+            $matchingEvents = collect($eventOptions)
+                ->filter(fn ($label, $key) => mb_stripos((string) $label, $keyword) !== false
+                    || mb_stripos((string) $key, $keyword) !== false)
+                ->keys()
+                ->all();
+
+            if ($matchingEvents) {
+                $query->whereIn('event', $matchingEvents);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        });
+        $dt->filterColumn('user_name', function ($query, $keyword) {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('user_name', 'like', '%' . $keyword . '%')
+                    ->orWhere('user_email', 'like', '%' . $keyword . '%');
+            });
+        });
+        $dt->filterColumn('created_at', function ($query, $keyword) {
+            foreach (['d-m-Y H:i:s', 'd-m-Y', 'Y-m-d H:i:s', 'Y-m-d'] as $format) {
+                try {
+                    $date = Carbon::createFromFormat('!' . $format, trim($keyword));
+                    if (str_contains($format, 'H')) {
+                        $query->where('created_at', '>=', $date)
+                            ->where('created_at', '<', $date->copy()->addSecond());
+                    } else {
+                        $query->whereDate('created_at', $date->toDateString());
+                    }
+                    return;
+                } catch (\Throwable $e) {
+                    // Coba format tanggal lain atau pencarian teks biasa.
+                }
+            }
+            $query->where('created_at', 'like', '%' . $keyword . '%');
+        });
 
         $dt->editColumn('created_at', fn ($row) => optional($row->created_at)->format('d-m-Y H:i:s'));
         $dt->editColumn('event', fn ($row) => '<span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium '

@@ -127,6 +127,14 @@ class SinaController extends Controller
 
         return DataTables::eloquent($query)
             ->addIndexColumn()
+            ->filterColumn('total_credits', function ($query, $keyword) {
+                $digits = preg_replace('/\D+/', '', $keyword);
+                if ($digits === '') {
+                    $query->whereRaw('1 = 0');
+                    return;
+                }
+                $query->whereRaw('CAST(unit_price_credits * credit_units AS CHAR) LIKE ?', ['%' . $digits . '%']);
+            })
             ->editColumn('recorded_at', fn ($r) => optional($r->recorded_at)->format('Y-m-d H:i'))
             ->addColumn('total_credits', fn ($r) => number_format((int) $r->unit_price_credits * (int) $r->credit_units))
             ->rawColumns([])
@@ -142,8 +150,19 @@ class SinaController extends Controller
         $query = AiTopup::query()
             ->when($mitra, fn ($q) => $q->where('mitra_id', $mitra->id), fn ($q) => $q->whereRaw('1 = 0'));
 
-        return DataTables::eloquent($query)
-            ->addIndexColumn()
+        $dt = DataTables::eloquent($query)->addIndexColumn();
+        foreach (['credits', 'price_per_credit', 'total_amount'] as $column) {
+            $dt->filterColumn($column, function ($query, $keyword) use ($column) {
+                $digits = preg_replace('/\D+/', '', $keyword);
+                if ($digits === '') {
+                    $query->whereRaw('1 = 0');
+                    return;
+                }
+                $query->whereRaw("CAST({$column} AS CHAR) LIKE ?", ['%' . $digits . '%']);
+            });
+        }
+
+        return $dt
             ->editColumn('created_at', fn ($r) => optional($r->created_at)->format('Y-m-d H:i'))
             ->editColumn('credits', fn ($r) => number_format((int) $r->credits))
             ->editColumn('price_per_credit', fn ($r) => number_format((int) $r->price_per_credit) . ' /chat')

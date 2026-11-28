@@ -15,4 +15,11 @@ return [
     'status_completed'   => 'Completed',
     'status_cancelled'   => 'Cancelled',
     'status_no_show'     => 'No Show',
+    'action_confirm'     => 'Confirm',
+    'action_check_in'    => 'Check-in',
+    'action_cancel'      => 'Cancel',
+    'action_set_status'  => 'Set :status',
+    'status_updated'     => 'Appointment status updated.',
+    'history'            => 'Status History',
+    'no_history'         => 'No status history yet.',
 ];

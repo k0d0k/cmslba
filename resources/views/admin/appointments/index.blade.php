@@ -7,8 +7,14 @@
         $tableFields = collect($fields)
             ->reject(fn ($f) => !empty($f['hide_in_table']) || ($f['type'] ?? null) === 'section' || empty($f['name']))
             ->values();
-        $columns = $tableFields->map(fn ($f) => ['data' => $f['name'], 'name' => $f['name']])->all();
-        $hasActions = $canUpdate || $canDelete;
+        $columns = $tableFields->map(fn ($f) => [
+            'data' => $f['name'],
+            'name' => $f['name'],
+            'searchable' => ($f['searchable'] ?? true) && ($f['type'] ?? null) !== 'image',
+        ])->all();
+        // Halaman ini mensyaratkan izin lihat; kolom aksi tetap diperlukan
+        // untuk tautan detail meski pengguna tidak memiliki izin ubah/hapus.
+        $hasActions = true;
         // Hanya filter terisi yang diteruskan ke endpoint DataTables.
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
         $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];

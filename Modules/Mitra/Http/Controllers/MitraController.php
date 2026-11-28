@@ -66,6 +66,12 @@ class MitraController extends Controller
 
         return DataTables::eloquent($query)
             ->addIndexColumn()
+            ->filterColumn('brand', function ($query, $keyword) {
+                $query->whereHas('brands', fn ($brands) => $brands->where('brands.name', 'like', '%' . $keyword . '%'));
+            })
+            ->filterColumn('langganan', function ($query, $keyword) {
+                $query->whereHas('subscriptions.subscription', fn ($subscription) => $subscription->where('name', 'like', '%' . $keyword . '%'));
+            })
             ->editColumn('logo', function ($m) {
                 if (! $m->logo) {
                     return '<span class="text-slate-400">-</span>';

@@ -15,4 +15,11 @@ return [
     'status_completed'   => 'Selesai',
     'status_cancelled'   => 'Dibatalkan',
     'status_no_show'     => 'Tidak Hadir',
+    'action_confirm'     => 'Sahkan',
+    'action_check_in'    => 'Daftar Masuk',
+    'action_cancel'      => 'Batalkan',
+    'action_set_status'  => 'Tetapkan :status',
+    'status_updated'     => 'Status temu janji berjaya dikemas kini.',
+    'history'            => 'Sejarah Status',
+    'no_history'         => 'Belum ada sejarah status.',
 ];

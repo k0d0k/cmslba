@@ -3,6 +3,8 @@
 return [
     // ==================== DataTables control text ====================
     'search_placeholder' => 'Search...',
+    'column_search_placeholder' => 'Search column...',
+    'column_search'      => 'Search',
     'length_menu'        => 'Show _MENU_ entries',
     'info'               => 'Showing _START_ - _END_ of _TOTAL_ entries',
     'info_empty'         => 'No data',

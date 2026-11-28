@@ -18,7 +18,7 @@
                 ['data' => 'model_name',         'name' => 'model_name'],
                 ['data' => 'unit_price_credits', 'name' => 'unit_price_credits'],
                 ['data' => 'credit_units',       'name' => 'credit_units'],
-                ['data' => 'total_credits',      'name' => 'total_credits', 'orderable' => false, 'searchable' => false],
+                ['data' => 'total_credits',      'name' => 'total_credits', 'orderable' => false],
             ];
             $topupColumns = [
                 ['data' => 'created_at',       'name' => 'created_at'],

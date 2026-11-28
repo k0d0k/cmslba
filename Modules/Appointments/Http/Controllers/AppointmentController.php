@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
@@ -28,6 +29,7 @@ class AppointmentController extends BaseCrudController
     protected string $routeName = 'admin.appointments';
     protected string $menuKey = 'appointments';
     protected bool $hasCabang = false;
+    protected ?Collection $statusOptionsForActions = null;
 
     /** Format tanggal yang dipakai pada input & tampilan tabel (dd/mm/yyyy). */
     public const INPUT_DATETIME_FORMAT = 'd/m/Y H:i';
@@ -56,7 +58,8 @@ class AppointmentController extends BaseCrudController
             // Staf: akun role `operator` pada mitra & cabang yang login.
             ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'), 'nullable' => true,
                 'relation' => ['model' => \Modules\User\Models\User::class, 'label' => 'name_with_role', 'with' => ['roles'],
-                    'query' => fn (Builder $query) => $this->scopeStaff($query)]],
+                    'query' => fn (Builder $query) => $this->scopeStaff($query),
+                    'search_query' => fn (Builder $query) => $this->scopeStaffToMitra($query)]],
             ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('appointments.starts_at'), 'nullable' => false,
                 'format' => self::INPUT_DATETIME_FORMAT, 'input_format' => self::INPUT_DATETIME_FORMAT,
                 'placeholder' => 'dd/mm/yyyy HH:MM', 'default' => now()->format(self::INPUT_DATETIME_FORMAT)],
@@ -131,6 +134,67 @@ class AppointmentController extends BaseCrudController
         ]);
     }
 
+    public function show($slug)
+    {
+        $this->authorizeAbility('view');
+        $record = $this->accessibleAppointments()
+            ->with([
+                'patient', 'branch', 'event', 'staffUser', 'status', 'serviceType',
+                'statusHistories.fromStatus', 'statusHistories.toStatus', 'statusHistories.changedBy',
+            ])
+            ->where($this->routeKeyName(), $slug)
+            ->firstOrFail();
+
+        return view($this->view . '.show', [
+            'record' => $record,
+            'routeName' => $this->routeName,
+            'title' => $this->title(),
+            'canUpdate' => $this->can('update'),
+        ]);
+    }
+
+    public function changeStatus(Request $request, $slug)
+    {
+        $this->authorizeAbility('update');
+        $data = $request->validate([
+            'status_id' => ['required', 'integer'],
+        ]);
+
+        $newStatus = AppointmentStatus::findOrFail((int) $data['status_id']);
+
+        DB::connection('tenant')->transaction(function () use ($slug, $newStatus) {
+            $record = $this->accessibleAppointments()
+                ->where($this->routeKeyName(), $slug)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $oldStatusId = $record->status_id;
+            if ((int) $oldStatusId === (int) $newStatus->id) {
+                return;
+            }
+
+            $record->update(['status_id' => $newStatus->id]);
+            AppointmentStatusHistory::create([
+                'appointment_id' => $record->id,
+                'from_status_id' => $oldStatusId,
+                'to_status_id' => $newStatus->id,
+                'changed_by' => (string) $this->user()?->id,
+                'changed_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', __('appointments.status_updated'));
+    }
+
+    protected function accessibleAppointments()
+    {
+        $query = Appointment::query();
+        if ($uuid = $this->currentMitra()?->uuid) {
+            $query->where('mitra_uuid', $uuid);
+        }
+
+        return $query;
+    }
+
     /** Filter yang dikirim dari form/querystring index. */
     protected function filters(Request $request): array
     {
@@ -146,8 +210,11 @@ class AppointmentController extends BaseCrudController
     /** Terapkan filter mitra/cabang/event dan rentang tanggal pada query. */
     protected function applyFilters($query, array $filters)
     {
+        // Jika mitra aktif tersedia, abaikan mitra dari querystring agar tidak
+        // dapat membaca appointment tenant lain dengan mengubah URL.
+        $mitraUuid = $this->currentMitra()?->uuid ?: ($filters['mitra_uuid'] ?? null);
         $query = $query
-            ->when(! empty($filters['mitra_uuid']), fn ($q) => $q->where('mitra_uuid', $filters['mitra_uuid']))
+            ->when(! empty($mitraUuid), fn ($q) => $q->where('mitra_uuid', $mitraUuid))
             ->when(! empty($filters['cabang_id']), fn ($q) => $q->where('branch_id', $filters['cabang_id']))
             ->when(! empty($filters['events_id']), fn ($q) => $q->where('events_id', $filters['events_id']));
 
@@ -260,16 +327,63 @@ class AppointmentController extends BaseCrudController
     /** Batasi pilihan staf: role operator + mitra & cabang yang login. */
     protected function scopeStaff(Builder $query): Builder
     {
-        $query->whereHas('roles', fn ($role) => $role->where('name', 'operator'));
+        $query = $this->scopeStaffToMitra($query);
 
-        if ($id = $this->currentMitra()?->id) {
-            $query->where('mitra_id', $id);
-        }
         if ($id = $this->currentCabangId()) {
             $query->where('cabang_id', $id);
         }
 
         return $query;
+    }
+
+    protected function scopeStaffToMitra(Builder $query): Builder
+    {
+        $query->whereHas('roles', fn ($role) => $role->where('name', 'operator'));
+
+        if ($id = $this->currentMitra()?->id) {
+            $query->where('mitra_id', $id);
+        }
+
+        return $query;
+    }
+
+    protected function rowActionsBeforeUpdate($row): string
+    {
+        return '<a href="' . route($this->routeName . '.show', $row->getRouteKey())
+            . '" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">'
+            . '<i data-lucide="eye"></i> ' . e(__('common.view')) . '</a>';
+    }
+
+    protected function rowActions($row): string
+    {
+        if (! $this->can('update')) {
+            return '';
+        }
+
+        $this->statusOptionsForActions ??= AppointmentStatus::orderBy('id')->get();
+        $html = '';
+        foreach ($this->statusOptionsForActions as $status) {
+            if ((int) $status->id === (int) $row->status_id) {
+                continue;
+            }
+
+            [$label, $icon, $color] = match (strtolower(trim($status->name))) {
+                'konfirmasi', 'dikonfirmasi' => [__('appointments.action_confirm'), 'circle-check', 'text-blue-600'],
+                'hadir', 'check-in', 'checkin' => [__('appointments.action_check_in'), 'log-in', 'text-orange-600'],
+                'dibatalkan', 'batalkan' => [__('appointments.action_cancel'), 'circle-x', 'text-red-600'],
+                'tidak hadir' => [__('appointments.status_no_show'), 'user-round-x', 'text-red-600'],
+                default => [__('appointments.action_set_status', ['status' => $status->name]), 'badge-check', 'text-teal-700'],
+            };
+
+            $html .= '<form method="POST" action="' . route($this->routeName . '.status', $row->getRouteKey()) . '" class="inline-flex">'
+                . '<input type="hidden" name="_token" value="' . e(csrf_token()) . '">'
+                . '<input type="hidden" name="status_id" value="' . (int) $status->id . '">'
+                . '<button type="submit" class="inline-flex items-center gap-1 text-sm ' . $color . ' hover:underline whitespace-nowrap">'
+                . '<i data-lucide="' . $icon . '"></i> ' . e($label)
+                . '</button></form>';
+        }
+
+        return $html;
     }
 
     /**
