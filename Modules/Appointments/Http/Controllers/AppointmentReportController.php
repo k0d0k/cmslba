@@ -4,6 +4,7 @@ namespace Modules\Appointments\Http\Controllers;
 
 use Illuminate\Support\Carbon;
 use Modules\Appointments\Models\Appointment;
+use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Appointments\Models\AppointmentStatus;
 use Modules\Cabang\Models\Cabang;
 use Modules\Events\Models\Event;
@@ -73,11 +74,12 @@ class AppointmentReportController extends AppointmentController
             ->get();
 
         $statuses = AppointmentStatus::orderBy('id')->get();
+        $allServiceTypes = AppointmentServiceType::orderBy('name')->get();
 
-        $statusCounts = function ($rows) use ($statuses) {
+        $zeroCounts = function () use ($statuses) {
             $counts = [];
             foreach ($statuses as $status) {
-                $counts[$status->id] = $rows->where('status_id', $status->id)->count();
+                $counts[$status->id] = 0;
             }
             return $counts;
         };
@@ -90,32 +92,46 @@ class AppointmentReportController extends AppointmentController
             ];
         });
 
-        $staffResume = $appointments->groupBy('branch_id')->map(function ($branchAppointments) use ($statusCounts) {
-            $rows = $branchAppointments->groupBy(fn ($a) => $a->staff_user_id ?: 'none')
-                ->map(function ($staffAppointments) use ($statusCounts) {
-                    return [
-                        'label' => $staffAppointments->first()->staffUser?->name ?? __('appointments.no_staff'),
-                        'counts' => $statusCounts($staffAppointments),
-                    ];
-                })
-                ->values();
+        $staffResume = $appointments->groupBy('branch_id')->map(function ($branchAppointments) use ($zeroCounts, $selectedMitra) {
+            $branch = $branchAppointments->first()->branch;
+            $branchId = $branch?->id;
+
+            $staffMembers = User::query()
+                ->whereHas('roles', fn ($q) => $q->where('name', 'operator'))
+                ->when($selectedMitra, fn ($q, $m) => $q->where('mitra_id', $m->id))
+                ->when($branchId, fn ($q, $id) => $q->where('cabang_id', $id))
+                ->orderBy('name')
+                ->get();
+
+            $rows = $staffMembers->map(function ($staff) use ($branchAppointments, $zeroCounts) {
+                $staffAppointments = $branchAppointments->where('staff_user_id', $staff->id);
+                $counts = $zeroCounts();
+                foreach ($staffAppointments as $appointment) {
+                    $counts[$appointment->status_id] = ($counts[$appointment->status_id] ?? 0) + 1;
+                }
+                return ['label' => $staff->name, 'counts' => $counts];
+            });
+
             return [
-                'branch' => $branchAppointments->first()->branch,
+                'branch' => $branch,
                 'rows' => $rows,
             ];
         })->values();
 
-        $serviceResume = $appointments->groupBy('branch_id')->map(function ($branchAppointments) use ($statusCounts) {
-            $rows = $branchAppointments->groupBy(fn ($a) => $a->service_type_id ?: 'none')
-                ->map(function ($serviceAppointments) use ($statusCounts) {
-                    return [
-                        'label' => $serviceAppointments->first()->serviceType?->name ?? __('appointments.no_service_type'),
-                        'counts' => $statusCounts($serviceAppointments),
-                    ];
-                })
-                ->values();
+        $serviceResume = $appointments->groupBy('branch_id')->map(function ($branchAppointments) use ($zeroCounts, $allServiceTypes) {
+            $branch = $branchAppointments->first()->branch;
+
+            $rows = $allServiceTypes->map(function ($serviceType) use ($branchAppointments, $zeroCounts) {
+                $serviceAppointments = $branchAppointments->where('service_type_id', $serviceType->id);
+                $counts = $zeroCounts();
+                foreach ($serviceAppointments as $appointment) {
+                    $counts[$appointment->status_id] = ($counts[$appointment->status_id] ?? 0) + 1;
+                }
+                return ['label' => $serviceType->name, 'counts' => $counts];
+            });
+
             return [
-                'branch' => $branchAppointments->first()->branch,
+                'branch' => $branch,
                 'rows' => $rows,
             ];
         })->values();
