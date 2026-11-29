@@ -10,6 +10,8 @@ return [
     'period'       => 'Period',
     'open_date_picker' => 'Open date picker',
     'report_title' => 'Appointment Report',
+    'report_resume_title' => 'Appointment Report Summary',
+    'report_date_period' => 'Date Period',
     'print_report' => 'Print Report',
     'number_short' => 'No.',
     'no_event' => 'No Event',

@@ -6,6 +6,8 @@
     @php
         $statusCount = max(1, $statuses->count());
         $tableColumnCount = 2 + $statusCount + 1;
+        $resumeStatusCount = max(1, $resumeStatuses->count());
+        $resumeColumnCount = 2 + $resumeStatusCount;
     @endphp
 
     <div class="card mb-4 appointment-report-no-print">
@@ -196,10 +198,60 @@
             <div class="appointment-report-empty">{{ __('appointments.report_empty') }}</div>
         @endforelse
 
+        <p class="appointment-report-total">{{ __('common.total') }}: {{ $appointmentCount }}</p>
+
+        <section class="appointment-report-resume">
+            <header class="appointment-report-resume-heading">
+                <h2>{{ __('appointments.report_resume_title') }}</h2>
+                <p>
+                    {{ __('appointments.report_date_period') }}:
+                    {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}
+                </p>
+            </header>
+
+            <div class="appointment-report-table-wrap">
+                <table class="appointment-report-table appointment-report-resume-table">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">{{ __('appointments.number_short') }}</th>
+                            <th rowspan="2">{{ __('common.branch') }}</th>
+                            <th colspan="{{ $resumeStatusCount }}">{{ __('common.status') }}</th>
+                        </tr>
+                        <tr>
+                            @forelse($resumeStatuses as $status)
+                                <th>{{ $status->name }}</th>
+                            @empty
+                                <th>&ndash;</th>
+                            @endforelse
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($resumeRows as $row)
+                            <tr>
+                                <td class="appointment-report-number">{{ $loop->iteration }}</td>
+                                <td>{{ $row['branch']?->name ?? __('appointments.no_branch') }}</td>
+                                @forelse($resumeStatuses as $status)
+                                    <td class="appointment-report-status">{{ $row['counts'][$status->id] ?? 0 }}</td>
+                                @empty
+                                    <td class="appointment-report-status">0</td>
+                                @endforelse
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ $resumeColumnCount }}" class="appointment-report-empty">
+                                    {{ __('appointments.report_empty') }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <footer class="appointment-report-staff">
             <span>{{ __('appointments.report_staff') }}</span>
-            <strong>{{ $selectedStaff?->name ?? __('appointments.all_staff') }}</strong>
+            <div class="appointment-report-signature-line" aria-hidden="true"></div>
+            <strong>{{ $reportingUserName ?: '—' }}</strong>
         </footer>
-        <p class="appointment-report-total">{{ __('common.total') }}: {{ $appointmentCount }}</p>
     </article>
 @endsection

@@ -176,7 +176,17 @@ body {
 .appointment-report-subtotal td:not(:first-child) { text-align: center; }
 .appointment-report-empty { padding: 2rem 1rem; color: #64748b; text-align: center; }
 .appointment-report-staff { display: grid; gap: .4rem; margin-top: 3rem; font-size: .9rem; }
+.appointment-report-signature-line {
+    width: min(100%, 14rem);
+    height: 3.5rem;
+    border-bottom: 1px solid #94a3b8;
+}
 .appointment-report-total { margin: 1.25rem 0 0; color: #475569; font-size: .8rem; text-align: right; }
+.appointment-report-resume { margin-top: 2rem; }
+.appointment-report-resume-heading { margin-bottom: 1rem; }
+.appointment-report-resume-heading h2 { margin: 0 0 .3rem; font-size: 1rem; font-weight: 700; }
+.appointment-report-resume-heading p { margin: 0; font-size: .85rem; }
+.appointment-report-resume-table { min-width: 0; }
 
 /* ================= Halaman autentikasi ================= */
 .auth-page {
@@ -436,6 +446,12 @@ body {
     .appointment-report-table th,
     .appointment-report-table td { padding: 2.5pt; }
     .appointment-report-branch { break-inside: avoid; }
+    .appointment-report-resume {
+        break-before: page;
+        page-break-before: always;
+        break-inside: avoid;
+    }
+    .appointment-report-staff { break-inside: avoid; margin-top: 1.5rem; }
     .appointment-report-table thead { display: table-header-group; }
 }
 

@@ -95,6 +95,16 @@ class AppointmentReportController extends AppointmentController
             ->when($filters['cabang_id'], fn ($query, $id) => $query->where('cabang_id', $id))
             ->orderBy('name')
             ->get();
+        $statuses = AppointmentStatus::orderBy('id')->get();
+        $resumeStatuses = $this->resumeStatuses($statuses);
+        $resumeRows = $sections->map(function ($section) use ($resumeStatuses) {
+            return [
+                'branch' => $section['branch'],
+                'counts' => $resumeStatuses->mapWithKeys(fn ($status) => [
+                    $status->id => $section['appointments']->where('status_id', $status->id)->count(),
+                ]),
+            ];
+        });
 
         return view('admin.appointments.report', [
             'title' => __('appointments.report_title'),
@@ -105,11 +115,42 @@ class AppointmentReportController extends AppointmentController
             'filterStaff' => $staff,
             'selectedMitra' => $selectedMitra,
             'selectedStaff' => $staff->firstWhere('id', (int) $filters['staff_user_id']),
-            'statuses' => AppointmentStatus::orderBy('id')->get(),
+            'statuses' => $statuses,
+            'resumeStatuses' => $resumeStatuses,
+            'resumeRows' => $resumeRows,
+            'reportingUserName' => $this->user()?->name,
             'sections' => $sections,
             'appointmentCount' => $appointments->count(),
             'rangeStart' => $rangeStart,
             'rangeEnd' => $rangeEnd,
         ]);
+    }
+
+    protected function resumeStatuses($statuses)
+    {
+        $preferredNames = [
+            ['terjadwal', 'scheduled', 'dijadualkan'],
+            ['konfirmasi', 'dikonfirmasi', 'confirmed', 'disahkan'],
+            ['hadir', 'present', 'check in'],
+            ['tidak hadir', 'no show'],
+            ['dibatalkan', 'batalkan', 'cancelled', 'canceled'],
+        ];
+        $ordered = collect();
+
+        foreach ($preferredNames as $names) {
+            $status = $statuses->first(function ($status) use ($names) {
+                $name = strtolower(preg_replace('/[-_]+/', ' ', trim($status->name)));
+
+                return in_array($name, $names, true);
+            });
+
+            if ($status && ! $ordered->contains('id', $status->id)) {
+                $ordered->push($status);
+            }
+        }
+
+        return $ordered
+            ->concat($statuses->reject(fn ($status) => $ordered->contains('id', $status->id)))
+            ->values();
     }
 }

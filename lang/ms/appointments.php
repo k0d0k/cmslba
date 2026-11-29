@@ -10,6 +10,8 @@ return [
     'period'       => 'Tempoh',
     'open_date_picker' => 'Buka pemilih tarikh',
     'report_title' => 'Laporan Temu Janji',
+    'report_resume_title' => 'Ringkasan Laporan Temu Janji',
+    'report_date_period' => 'Tempoh Tarikh',
     'print_report' => 'Cetak Laporan',
     'number_short' => 'No.',
     'no_event' => 'Tiada Acara',
