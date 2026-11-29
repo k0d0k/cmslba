@@ -125,6 +125,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->belongsTo(\Modules\Mitra\Models\Mitra::class, 'mitra_id');
     }
 
+    public function cabang(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'cabang_id');
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';

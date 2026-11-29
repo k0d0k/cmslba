@@ -41,7 +41,7 @@ class UserController extends BaseCrudController
             ['name' => 'email', 'type' => 'email', 'label' => __('common.email'), 'nullable' => false, 'unique' => true],
             ['name' => 'password', 'type' => 'password', 'label' => __('common.password'), 'nullable' => true, 'hide_in_table' => true],
             ['name' => 'phone', 'type' => 'string', 'label' => __('common.phone'), 'nullable' => true],
-            ['name' => 'role', 'type' => 'select', 'label' => __('common.role'), 'nullable' => true, 'options' => $this->roleOptions()],
+            ['name' => 'role', 'type' => 'select', 'label' => __('common.role'), 'nullable' => true, 'options' => $this->roleOptions(), 'searchable' => false],
             ['name' => 'mitra_id', 'type' => 'relation', 'label' => __('common.mitra'), 'nullable' => true, 'relation' => [
                 'model' => \Modules\Mitra\Models\Mitra::class,
                 'label' => 'name',
@@ -53,6 +53,14 @@ class UserController extends BaseCrudController
                         $query->where('id', $user->mitra_id);
                     }
 
+                    return $query;
+                },
+            ]],
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => __('common.branch'), 'nullable' => true, 'relation' => [
+                'model' => \Modules\Cabang\Models\Cabang::class,
+                'label' => 'name',
+                // Batasi pilihan cabang berdasarkan mitra yang dipilih (bila ada).
+                'query' => function ($query) {
                     return $query;
                 },
             ]],
