@@ -133,8 +133,8 @@
                 <thead>
                     <tr>
                         <th rowspan="2">{{ __('appointments.number_short') }}</th>
-                        <th rowspan="2">{{ __('common.branch') }}</th>
-                        <th rowspan="2">{{ __('appointments.staff_doctor') }}</th>
+                        <th rowspan="2" width="10%">{{ __('common.branch') }}</th>
+                        <th rowspan="2" width="20%">{{ __('appointments.staff_doctor') }}</th>
                         <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
                     </tr>
                     <tr>
@@ -182,8 +182,8 @@
                 <thead>
                     <tr>
                         <th rowspan="2">{{ __('appointments.number_short') }}</th>
-                        <th rowspan="2">{{ __('common.branch') }}</th>
-                        <th rowspan="2">{{ __('appointments.service_type_col') }}</th>
+                        <th rowspan="2" width="10%">{{ __('common.branch') }}</th>
+                        <th rowspan="2" width="20%">{{ __('appointments.service_type_col') }}</th>
                         <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
                     </tr>
                     <tr>
@@ -220,10 +220,7 @@
             </table>
         </div>
 
-        <footer class="appointment-report-staff">
-            <span>{{ __('appointments.report_staff') }}</span>
-            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
-        </footer>
+       
     </article>
 
     {{-- ============= HALAMAN 2 DST: LAPORAN BERDASARKAN TANGGAL ============= --}}
@@ -306,6 +303,10 @@
         @empty
             <div class="appointment-report-empty">{{ __('appointments.report_empty') }}</div>
         @endforelse
+         <footer class="appointment-report-staff">
+            <span>{{ __('appointments.report_staff') }}</span>
+            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
+        </footer>
     </article>
     </div>
 @endsection
