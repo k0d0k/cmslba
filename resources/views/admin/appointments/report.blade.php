@@ -1,0 +1,205 @@
+@extends('layouts.admin')
+
+@section('title', $title)
+
+@section('content')
+    @php
+        $statusCount = max(1, $statuses->count());
+        $tableColumnCount = 2 + $statusCount + 1;
+    @endphp
+
+    <div class="card mb-4 appointment-report-no-print">
+        <div class="card-body">
+            <form method="GET" action="{{ route('admin.appointments.report') }}"
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                <div>
+                    <label class="form-label" for="report-mitra">{{ __('common.mitra') }}</label>
+                    <select id="report-mitra" name="mitra_uuid" class="form-control">
+                        <option value="">{{ __('common.all') }}</option>
+                        @foreach($filterMitras as $mitra)
+                            <option value="{{ $mitra->uuid }}" @selected((string) ($filters['mitra_uuid'] ?? '') === (string) $mitra->uuid)>
+                                {{ $mitra->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="report-cabang">{{ __('common.branch') }}</label>
+                    <select id="report-cabang" name="cabang_id" class="form-control">
+                        <option value="">{{ __('common.all_branches') }}</option>
+                        @foreach($filterCabangs as $cabang)
+                            <option value="{{ $cabang->id }}" @selected((string) ($filters['cabang_id'] ?? '') === (string) $cabang->id)>
+                                {{ $cabang->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="report-event">{{ __('events.title') }}</label>
+                    <select id="report-event" name="events_id" class="form-control">
+                        <option value="">{{ __('common.all') }}</option>
+                        @foreach($filterEvents as $event)
+                            <option value="{{ $event->id }}" @selected((string) ($filters['events_id'] ?? '') === (string) $event->id)>
+                                {{ $event->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="report-staff">{{ __('common.staff') }}</label>
+                    <select id="report-staff" name="staff_user_id" class="form-control">
+                        <option value="">{{ __('common.all') }}</option>
+                        @foreach($filterStaff as $staff)
+                            <option value="{{ $staff->id }}" @selected((string) ($filters['staff_user_id'] ?? '') === (string) $staff->id)>
+                                {{ $staff->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="report-start-date">{{ __('appointments.date_from') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="report-start-date" type="date" name="start_date" lang="{{ app()->getLocale() }}"
+                               value="{{ $filters['start_date'] }}" class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="report-end-date">{{ __('appointments.date_to') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="report-end-date" type="date" name="end_date" lang="{{ app()->getLocale() }}"
+                               value="{{ $filters['end_date'] }}" class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="lg:col-span-4 flex flex-wrap items-center gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i data-lucide="filter" aria-hidden="true"></i> {{ __('common.filter') }}
+                    </button>
+                    <a href="{{ route('admin.appointments.report') }}" class="btn btn-secondary btn-sm">
+                        <i data-lucide="rotate-ccw" aria-hidden="true"></i> {{ __('common.reset') }}
+                    </a>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+                        <i data-lucide="printer" aria-hidden="true"></i> {{ __('appointments.print_report') }}
+                    </button>
+                    <span class="ml-auto text-xs text-slate-500">
+                        {{ __('appointments.period') }}:
+                        {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}
+                    </span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <article class="appointment-report-sheet">
+        <header class="appointment-report-header">
+            <div class="appointment-report-logo">
+                @if($selectedMitra?->logo)
+                    <img src="{{ \Illuminate\Support\Facades\Storage::url($selectedMitra->logo) }}"
+                         alt="{{ $selectedMitra->name }}">
+                @else
+                    <span>{{ $selectedMitra?->name ?? __('common.mitra') }}</span>
+                @endif
+            </div>
+            <div class="appointment-report-mitra">
+                <strong>{{ $selectedMitra?->name ?? __('common.mitra') }}</strong>
+                @if($selectedMitra?->address)
+                    <span>{{ $selectedMitra->address }}</span>
+                @endif
+                <span>
+                    {{ $selectedMitra?->phone ?? '' }}
+                    @if($selectedMitra?->phone && $selectedMitra?->email) &middot; @endif
+                    {{ $selectedMitra?->email ?? '' }}
+                </span>
+            </div>
+        </header>
+
+        <div class="appointment-report-heading">
+            <h1>{{ $title }}</h1>
+            <p>{{ __('appointments.period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
+        </div>
+
+        @forelse($sections as $section)
+            @php
+                $branchName = $section['branch']?->name ?? __('appointments.no_branch');
+            @endphp
+            <section class="appointment-report-branch">
+                <div class="appointment-report-branch-title">
+                    <span>{{ __('common.branch') }}</span>
+                    <strong>{{ $branchName }}</strong>
+                    <span class="appointment-report-branch-number">{{ $loop->iteration }}</span>
+                </div>
+
+                <div class="appointment-report-table-wrap">
+                    <table class="appointment-report-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">{{ __('appointments.number_short') }}</th>
+                                <th rowspan="2">{{ __('common.patient') }}</th>
+                                <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
+                                <th rowspan="2">{{ __('appointments.remark') }}</th>
+                            </tr>
+                            <tr>
+                                @forelse($statuses as $status)
+                                    <th>{{ $status->name }}</th>
+                                @empty
+                                    <th>&ndash;</th>
+                                @endforelse
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($section['events'] as $eventAppointments)
+                                <tr class="appointment-report-event">
+                                    <td colspan="{{ $tableColumnCount }}">
+                                        {{ $eventAppointments->first()->event?->name ?? __('appointments.no_event') }}
+                                    </td>
+                                </tr>
+                                @foreach($eventAppointments as $appointment)
+                                    <tr>
+                                        <td class="appointment-report-number">{{ $loop->iteration }}</td>
+                                        <td>{{ $appointment->patient?->name ?? '—' }}</td>
+                                        @forelse($statuses as $status)
+                                            <td class="appointment-report-status">
+                                                @if((string) $appointment->status_id === (string) $status->id)
+                                                    <span aria-label="{{ $status->name }}">&#10003;</span>
+                                                @endif
+                                            </td>
+                                        @empty
+                                            <td class="appointment-report-status">&ndash;</td>
+                                        @endforelse
+                                        <td class="appointment-report-note">
+                                            {{ $appointment->latestStatusHistory?->note ?: '—' }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @endforeach
+                            <tr class="appointment-report-subtotal">
+                                <td colspan="2">{{ __('appointments.branch_subtotal', ['branch' => $branchName]) }}</td>
+                                @forelse($statuses as $status)
+                                    <td>{{ $section['appointments']->where('status_id', $status->id)->count() }}</td>
+                                @empty
+                                    <td>0</td>
+                                @endforelse
+                                <td>&ndash;</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @empty
+            <div class="appointment-report-empty">{{ __('appointments.report_empty') }}</div>
+        @endforelse
+
+        <footer class="appointment-report-staff">
+            <span>{{ __('appointments.report_staff') }}</span>
+            <strong>{{ $selectedStaff?->name ?? __('appointments.all_staff') }}</strong>
+        </footer>
+        <p class="appointment-report-total">{{ __('common.total') }}: {{ $appointmentCount }}</p>
+    </article>
+@endsection

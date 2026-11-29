@@ -743,6 +743,26 @@ function initWebsiteBuilder() {
     });
 }
 
+function initAppointmentDatePickers() {
+    if (!('showPicker' in HTMLInputElement.prototype)) return;
+
+    document.documentElement.classList.add('supports-native-date-picker');
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-open-date-picker]');
+        if (!trigger) return;
+
+        const input = trigger.parentElement?.querySelector('input[type="date"], input[type="datetime-local"]');
+        if (!input) return;
+
+        try {
+            input.showPicker();
+        } catch {
+            input.focus();
+            input.click();
+        }
+    });
+}
+
 window.initWebsiteBuilder = initWebsiteBuilder;
 
 function initPasswordToggles() {
@@ -785,6 +805,7 @@ function boot() {
     initModal();
     initPasswordToggles();
     initIconPickers();
+    initAppointmentDatePickers();
     initWebsiteBuilder();
 }
 

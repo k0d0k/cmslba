@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Appointments\Http\Controllers\AppointmentController;
+use Modules\Appointments\Http\Controllers\AppointmentReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -19,6 +20,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         $controller = AppointmentController::class;
 
         Route::get('appointments', [$controller, 'index'])->name('appointments.index');
+        Route::get('appointments/report', [AppointmentReportController::class, 'report'])->name('appointments.report');
         Route::get('appointments/data', [$controller, 'data'])->name('appointments.data');
         Route::get('appointments/create', [$controller, 'create'])->name('appointments.create');
         Route::post('appointments', [$controller, 'store'])->name('appointments.store');

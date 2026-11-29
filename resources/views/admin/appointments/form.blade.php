@@ -5,6 +5,36 @@
 @section('content')
     @php
         $action = $record ? route($routeName . '.update', $record->getRouteKey()) : route($routeName . '.store');
+        $toPickerValue = function ($value, bool $withTime = false): string {
+            if (blank($value)) {
+                return '';
+            }
+
+            $outputFormat = $withTime ? 'Y-m-d\TH:i' : 'Y-m-d';
+            if ($value instanceof \DateTimeInterface) {
+                return \Illuminate\Support\Carbon::parse($value)->format($outputFormat);
+            }
+
+            $formats = $withTime
+                ? ['!d/m/Y H:i', '!d/m/Y H:i:s', '!Y-m-d\TH:i', '!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d']
+                : ['!d/m/Y', '!Y-m-d'];
+            foreach ($formats as $format) {
+                try {
+                    $date = \Illuminate\Support\Carbon::createFromFormat($format, (string) $value);
+                    if ($date) {
+                        return $date->format($outputFormat);
+                    }
+                } catch (\Throwable) {
+                    // Coba format masukan berikutnya.
+                }
+            }
+
+            try {
+                return \Illuminate\Support\Carbon::parse($value)->format($outputFormat);
+            } catch (\Throwable) {
+                return '';
+            }
+        };
     @endphp
 
     <div class="card max-w-3xl">
@@ -41,7 +71,9 @@
                 @endphp
 
                 <div>
-                    <label class="form-label">{{ $f['label'] ?? $name }}</label>
+                    <label class="form-label" @if(in_array($type, ['date', 'datetime'], true)) for="{{ $name }}" @endif>
+                        {{ $f['label'] ?? $name }}
+                    </label>
 
                     @if($type === 'text')
                         <textarea name="{{ $name }}" rows="3" class="form-control">{{ $value }}</textarea>
@@ -99,19 +131,27 @@
                         <input type="file" name="{{ $name }}" accept="image/*" class="form-control">
 
                     @elseif($type === 'date')
-                        <input type="date" name="{{ $name }}"
-                               value="{{ $value ? \Illuminate\Support\Carbon::parse($value)->format('Y-m-d') : '' }}"
-                               class="form-control">
+                        <div class="appointment-date-picker">
+                            <input id="{{ $name }}" type="date" name="{{ $name }}" lang="{{ app()->getLocale() }}"
+                                   value="{{ $toPickerValue($value) }}"
+                                   class="form-control appointment-date-input">
+                            <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                    aria-label="{{ __('appointments.open_date_picker') }}">
+                                <i data-lucide="calendar-days" aria-hidden="true"></i>
+                            </button>
+                        </div>
 
                     @elseif($type === 'datetime')
-                        @php
-                            $inputFormat = $f['input_format'] ?? 'd/m/Y H:i';
-                            $displayValue = $value instanceof \DateTimeInterface
-                                ? \Illuminate\Support\Carbon::parse($value)->format($inputFormat)
-                                : $value;
-                        @endphp
-                        <input type="text" name="{{ $name }}" value="{{ $displayValue }}"
-                               placeholder="{{ $f['placeholder'] ?? 'dd/mm/yyyy HH:MM' }}" class="form-control">
+                        <div class="appointment-date-picker">
+                            <input id="{{ $name }}" type="datetime-local" name="{{ $name }}" lang="{{ app()->getLocale() }}"
+                                   step="60"
+                                   value="{{ $toPickerValue($value, true) }}"
+                                   class="form-control appointment-date-input">
+                            <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                    aria-label="{{ __('appointments.open_date_picker') }}">
+                                <i data-lucide="calendar-days" aria-hidden="true"></i>
+                            </button>
+                        </div>
 
                     @elseif($type === 'integer')
                         <input type="number" name="{{ $name }}" value="{{ $value }}" class="form-control">

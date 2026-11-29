@@ -80,6 +80,103 @@ body {
 }
 .form-control:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent); }
 .form-check { width: 1rem; height: 1rem; }
+.appointment-date-picker { position: relative; }
+.appointment-date-input { padding-right: 2.75rem; }
+.supports-native-date-picker .appointment-date-input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    right: .35rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    opacity: 0;
+    cursor: pointer;
+}
+.appointment-date-trigger {
+    position: absolute;
+    top: 50%;
+    right: .55rem;
+    display: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    transform: translateY(-50%);
+    place-items: center;
+    border: 0;
+    border-radius: .25rem;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+}
+.supports-native-date-picker .appointment-date-trigger { display: grid; }
+.appointment-date-trigger:hover { color: var(--color-primary); }
+.appointment-date-trigger svg { width: 1rem; height: 1rem; }
+.appointment-report-sheet {
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    background: #fff;
+    padding: clamp(1rem, 2vw, 2rem);
+    color: #111827;
+}
+.appointment-report-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 1rem;
+}
+.appointment-report-logo {
+    display: grid;
+    width: 9rem;
+    min-height: 4rem;
+    flex: 0 0 9rem;
+    place-items: center;
+    color: #64748b;
+    text-align: center;
+}
+.appointment-report-logo img { max-width: 100%; max-height: 4rem; object-fit: contain; }
+.appointment-report-mitra { display: grid; gap: .2rem; font-size: .8rem; line-height: 1.4; }
+.appointment-report-mitra strong { font-size: 1rem; }
+.appointment-report-heading { margin: 1rem 0 1.5rem; }
+.appointment-report-heading h1 { margin: 0 0 .25rem; font-size: 1.2rem; font-weight: 700; }
+.appointment-report-heading p { margin: 0; font-size: .85rem; }
+.appointment-report-branch { margin-top: 1.5rem; }
+.appointment-report-branch-title {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) 2rem;
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .25rem;
+    border-bottom: 1px solid #111827;
+    padding: .35rem .25rem;
+    font-size: .85rem;
+}
+.appointment-report-branch-number { text-align: right; }
+.appointment-report-table-wrap { overflow-x: auto; }
+.appointment-report-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: .78rem;
+}
+.appointment-report-table th,
+.appointment-report-table td {
+    border: 1px solid #111827;
+    padding: .35rem .4rem;
+    vertical-align: middle;
+}
+.appointment-report-table th { background: #f8fafc; font-weight: 600; text-align: center; }
+.appointment-report-table thead tr:first-child th:first-child { width: 3rem; }
+.appointment-report-table thead tr:first-child th:nth-child(2) { width: 11rem; }
+.appointment-report-table thead tr:first-child th:last-child { width: 12rem; }
+.appointment-report-event td { background: #f1f5f9; font-weight: 700; }
+.appointment-report-number { text-align: right; }
+.appointment-report-status { width: 5.25rem; text-align: center; }
+.appointment-report-status span { color: #087f80; font-size: 1rem; font-weight: 700; }
+.appointment-report-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.appointment-report-subtotal td { background: #f8fafc; font-weight: 700; }
+.appointment-report-subtotal td:not(:first-child) { text-align: center; }
+.appointment-report-empty { padding: 2rem 1rem; color: #64748b; text-align: center; }
+.appointment-report-staff { display: grid; gap: .4rem; margin-top: 3rem; font-size: .9rem; }
+.appointment-report-total { margin: 1.25rem 0 0; color: #475569; font-size: .8rem; text-align: right; }
 
 /* ================= Halaman autentikasi ================= */
 .auth-page {
@@ -323,6 +420,25 @@ body {
 }
 
 /* ================= Sidebar ================= */
+@media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff !important; }
+    .min-h-screen.flex > #sidebar,
+    #sidebar-backdrop,
+    .min-h-screen.flex > .flex-1 > header,
+    .appointment-report-no-print { display: none !important; }
+    .min-h-screen.flex,
+    .min-h-screen.flex > .flex-1,
+    .appointment-report-sheet { display: block !important; width: 100% !important; min-height: 0 !important; }
+    .appointment-report-sheet { border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+    .appointment-report-table-wrap { overflow: visible; }
+    .appointment-report-table { min-width: 0; font-size: 8pt; }
+    .appointment-report-table th,
+    .appointment-report-table td { padding: 2.5pt; }
+    .appointment-report-branch { break-inside: avoid; }
+    .appointment-report-table thead { display: table-header-group; }
+}
+
 .sidebar { background: var(--color-sidebar); color: #cbd5e1; }
 .sidebar-link {
     display: flex;

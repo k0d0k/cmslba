@@ -115,6 +115,12 @@ class MenuSeeder extends Seeder
                 'route_name' => 'admin.appointments.index', 'resource' => 'Appointment',
                 'module_key' => 'appointments', 'is_crud' => true,
             ],
+            [
+                'key' => 'appointment_report', 'icon' => 'clipboard-list', 'sort' => 1, 'parent' => 'modules_group',
+                'title' => ['id' => 'Menu Laporan Janji Temu', 'en' => 'Appointment Report', 'ms' => 'Laporan Temu Janji'],
+                'route_name' => 'admin.appointments.report',
+                'module_key' => 'appointments',
+            ],
 
             // ── Consultations (group) ───────────────────────────────────
             [
