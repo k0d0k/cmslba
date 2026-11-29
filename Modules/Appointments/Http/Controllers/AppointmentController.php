@@ -70,6 +70,53 @@ class AppointmentController extends BaseCrudController
         return $data;
     }
 
+    public function store(Request $request)
+    {
+        $this->normalizeAppointmentDates($request);
+
+        return parent::store($request);
+    }
+
+    protected function normalizeDates(Request $request): void
+    {
+        $normalized = [];
+        foreach (['starts_at', 'ends_at'] as $field) {
+            if (! $request->filled($field)) {
+                continue;
+            }
+
+            if ($date = $this->parseDateTime($request->input($field))) {
+                $normalized[$field] = $date->format('Y-m-d H:i:s');
+            }
+        }
+
+        if ($normalized) {
+            $request->merge($normalized);
+        }
+    }
+
+    protected function parseDateTime(?string $value): ?Carbon
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        foreach (['!d/m/Y H:i', '!d/m/Y H:i:s', '!d/m/Y', '!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d'] as $format) {
+            try {
+                return Carbon::createFromFormat($format, $value);
+            } catch (\Throwable $exception) {
+                // Try the next supported input format.
+            }
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable $exception) {
+            return null;
+        }
+    }
+
     /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */
     protected function currentMitra(): ?Mitra
     {
@@ -191,6 +238,7 @@ class AppointmentController extends BaseCrudController
     public function update(Request $request, $slug)
     {
         $this->authorizeAbility('update');
+        $this->normalizeDates($request);
         $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
         $oldStatusId = $record->status_id;
 

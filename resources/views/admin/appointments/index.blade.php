@@ -12,6 +12,28 @@
         // Hanya filter terisi yang diteruskan ke endpoint DataTables.
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
         $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
+        $toPickerDate = function ($value): string {
+            if (blank($value)) {
+                return '';
+            }
+
+            foreach (['!d/m/Y', '!Y-m-d'] as $format) {
+                try {
+                    $date = \Illuminate\Support\Carbon::createFromFormat($format, (string) $value);
+                    if ($date) {
+                        return $date->format('Y-m-d');
+                    }
+                } catch (\Throwable) {
+                    // Coba format filter berikutnya.
+                }
+            }
+
+            try {
+                return \Illuminate\Support\Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return '';
+            }
+        };
     @endphp
 
     {{-- Filter dashboard status --}}
@@ -47,12 +69,26 @@
                     </select>
                 </div>
                 <div>
-                    <label class="form-label">{{ __('appointments.date_from') }}</label>
-                    <input type="date" name="start_date" value="{{ $filters['start_date'] ?? '' }}" class="form-control">
+                    <label class="form-label" for="appointment-start-date">{{ __('appointments.date_from') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="appointment-start-date" type="date" name="start_date" lang="{{ app()->getLocale() }}"
+                               value="{{ $toPickerDate($filters['start_date'] ?? null) }}" class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
                 <div>
-                    <label class="form-label">{{ __('appointments.date_to') }}</label>
-                    <input type="date" name="end_date" value="{{ $filters['end_date'] ?? '' }}" class="form-control">
+                    <label class="form-label" for="appointment-end-date">{{ __('appointments.date_to') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="appointment-end-date" type="date" name="end_date" lang="{{ app()->getLocale() }}"
+                               value="{{ $toPickerDate($filters['end_date'] ?? null) }}" class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="lg:col-span-5 flex items-center gap-2">
                     <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>
