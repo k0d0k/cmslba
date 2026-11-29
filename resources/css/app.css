@@ -139,16 +139,16 @@ body {
 .appointment-report-heading p { margin: 0; font-size: .85rem; }
 .appointment-report-branch { margin-top: 1.5rem; }
 .appointment-report-branch-title {
-    display: grid;
-    grid-template-columns: 5rem minmax(0, 1fr) 2rem;
-    gap: .5rem;
+    display: flex;
     align-items: center;
+    gap: .5rem;
     margin-bottom: .25rem;
     border-bottom: 1px solid #111827;
     padding: .35rem .25rem;
     font-size: .85rem;
 }
 .appointment-report-branch-number { text-align: right; }
+.appointment-report-page + .appointment-report-page { margin-top: 2rem; }
 .appointment-report-table-wrap { overflow-x: auto; }
 .appointment-report-table {
     width: 100%;
@@ -164,9 +164,9 @@ body {
     vertical-align: middle;
 }
 .appointment-report-table th { background: #f8fafc; font-weight: 600; text-align: center; }
-.appointment-report-table thead tr:first-child th:first-child { width: 3rem; }
-.appointment-report-table thead tr:first-child th:nth-child(2) { width: 11rem; }
-.appointment-report-table thead tr:first-child th:last-child { width: 12rem; }
+.appointment-report-table th:first-child { width: 3rem; }
+.appointment-report-table th:nth-child(2) { width: 11rem; }
+.appointment-report-table th:last-child { width: 12rem; }
 .appointment-report-event td { background: #f1f5f9; font-weight: 700; }
 .appointment-report-number { text-align: right; }
 .appointment-report-status { width: 5.25rem; text-align: center; }
@@ -176,260 +176,8 @@ body {
 .appointment-report-subtotal td:not(:first-child) { text-align: center; }
 .appointment-report-empty { padding: 2rem 1rem; color: #64748b; text-align: center; }
 .appointment-report-staff { display: grid; gap: .4rem; margin-top: 3rem; font-size: .9rem; }
-.appointment-report-signature-line {
-    width: min(100%, 14rem);
-    height: 3.5rem;
-    border-bottom: 1px solid #94a3b8;
-}
 .appointment-report-total { margin: 1.25rem 0 0; color: #475569; font-size: .8rem; text-align: right; }
-.appointment-report-resume { margin-top: 2rem; }
-.appointment-report-resume-heading { margin-bottom: 1rem; }
-.appointment-report-resume-heading h2 { margin: 0 0 .3rem; font-size: 1rem; font-weight: 700; }
-.appointment-report-resume-heading p { margin: 0; font-size: .85rem; }
-.appointment-report-resume-table { min-width: 0; }
 
-/* ================= Halaman autentikasi ================= */
-.auth-page {
-    min-height: 100vh;
-    background: #f4f7fa;
-    color: #14263d;
-}
-.auth-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    min-height: 100vh;
-}
-.auth-brand-panel {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 100vh;
-    overflow: hidden;
-    padding: clamp(2rem, 5vw, 4rem) clamp(2rem, 5vw, 3.5rem);
-    background-position: center;
-    background-size: cover;
-    color: #f8fafc;
-}
-.auth-brand-top,
-.auth-brand-copy,
-.auth-brand-footnote {
-    position: relative;
-    z-index: 1;
-}
-.auth-brand-top {
-    display: flex;
-    align-items: center;
-    gap: .85rem;
-    min-height: 2.5rem;
-}
-.auth-brand-logo {
-    display: block;
-    max-width: 12rem;
-    max-height: 3rem;
-    object-fit: contain;
-    object-position: left center;
-}
-.auth-brand-mark {
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    place-items: center;
-    color: #72d8d5;
-}
-.auth-brand-mark svg { width: 100%; height: 100%; }
-.auth-brand-name {
-    color: #f8fafc;
-    font-size: .8rem;
-    font-weight: 700;
-    letter-spacing: .24em;
-    text-transform: uppercase;
-}
-.auth-brand-copy {
-    width: min(100%, 34rem);
-    margin: auto 0;
-    padding: 4rem 0;
-}
-.auth-brand-headline {
-    margin: 0 0 1.2rem;
-    color: #f8fafc;
-    font-size: clamp(2.25rem, 4vw, 3.35rem);
-    font-weight: 700;
-    letter-spacing: -.045em;
-    line-height: 1.08;
-}
-.auth-brand-headline span { display: block; }
-.auth-brand-headline .is-accent { color: #79ded9; }
-.auth-brand-description {
-    max-width: 32rem;
-    margin: 0;
-    color: rgba(241, 245, 249, .82);
-    font-size: clamp(.95rem, 1.3vw, 1.08rem);
-    line-height: 1.75;
-}
-.auth-brand-footnote {
-    margin: 0;
-    color: rgba(226, 232, 240, .65);
-    font-size: .75rem;
-}
-.auth-brand-motif {
-    position: absolute;
-    z-index: -1;
-    right: -7rem;
-    bottom: -11rem;
-    width: min(54vw, 31rem);
-    color: #70d7d2;
-    opacity: .55;
-}
-.auth-brand-motif circle:not([fill]) { stroke-opacity: .22; }
-.auth-brand-motif g[stroke] { stroke-opacity: .3; }
-.auth-brand-motif g[fill] { fill-opacity: .8; }
-.auth-main {
-    display: grid;
-    min-width: 0;
-    min-height: 100vh;
-    place-items: center;
-    padding: clamp(2rem, 5vw, 4rem);
-    background: #f7f9fc;
-}
-.auth-content { width: min(100%, 27rem); }
-.auth-form-card { width: 100%; }
-.auth-login-title {
-    margin: 0 0 .55rem;
-    color: #16283e;
-    font-size: clamp(1.65rem, 2.5vw, 2rem);
-    font-weight: 700;
-    letter-spacing: -.035em;
-    line-height: 1.2;
-}
-.auth-login-subtitle {
-    margin: 0 0 2rem;
-    color: #64748b;
-    font-size: .96rem;
-    line-height: 1.6;
-}
-.auth-page .form-label {
-    margin-bottom: .45rem;
-    color: #25364c;
-    font-weight: 600;
-}
-.auth-page .form-control {
-    min-height: 3.15rem;
-    border-color: #d7dee8;
-    border-radius: .65rem;
-    padding: .75rem .9rem;
-    color: #1e293b;
-}
-.auth-page .form-control:focus {
-    border-color: #0e8c8b;
-    box-shadow: 0 0 0 3px rgba(14, 140, 139, .13);
-}
-.auth-page .btn-primary {
-    min-height: 3.1rem;
-    border-radius: .65rem;
-    background: #0e8584;
-}
-.auth-page .btn-primary:hover { background: #0b7272; }
-.auth-page .btn svg { width: 1rem; height: 1rem; }
-.auth-password-wrap { position: relative; }
-.auth-password-wrap .form-control { padding-right: 5.7rem; }
-.auth-password-toggle {
-    position: absolute;
-    top: 50%;
-    right: .75rem;
-    display: inline-flex;
-    align-items: center;
-    gap: .3rem;
-    transform: translateY(-50%);
-    border: 0;
-    background: transparent;
-    color: #0b7778;
-    font-size: .75rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-.auth-password-toggle svg { width: .95rem; height: .95rem; }
-.auth-remember {
-    display: flex;
-    align-items: center;
-    gap: .55rem;
-    color: #475569;
-    font-size: .875rem;
-}
-.auth-remember input { accent-color: #0e8584; }
-.auth-register-link {
-    margin-top: 1.4rem;
-    border-top: 1px solid #e2e8f0;
-    padding-top: 1.25rem;
-    color: #64748b;
-    font-size: .875rem;
-    text-align: center;
-}
-.auth-register-link a {
-    display: inline-flex;
-    align-items: center;
-    gap: .3rem;
-    color: #087f80;
-    font-weight: 700;
-    text-decoration: none;
-}
-.auth-register-link svg { width: .95rem; height: .95rem; }
-.auth-register-link a:hover { text-decoration: underline; }
-.auth-alert {
-    margin-bottom: 1rem;
-    border: 1px solid;
-    border-radius: .65rem;
-    padding: .8rem 1rem;
-    font-size: .875rem;
-}
-.auth-alert ul { margin: 0; padding-left: 1.2rem; }
-.auth-alert-success { border-color: #a7f3d0; background: #ecfdf5; color: #065f46; }
-.auth-alert-error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
-.auth-confirmation { text-align: center; }
-.auth-confirmation-icon {
-    display: grid;
-    width: 3.75rem;
-    height: 3.75rem;
-    margin: 0 auto 1.25rem;
-    place-items: center;
-    border-radius: 9999px;
-    background: #dcfce7;
-    color: #15803d;
-}
-.auth-confirmation-icon svg { width: 1.9rem; height: 1.9rem; }
-.auth-confirmation .auth-login-subtitle { margin-bottom: .75rem; }
-.auth-confirmation-waiting {
-    margin: 0 0 1.75rem;
-    color: #475569;
-    font-size: .95rem;
-    line-height: 1.65;
-}
-.auth-copyright {
-    margin-top: 1.5rem;
-    color: #8793a3;
-    font-size: .75rem;
-    line-height: 1.5;
-    text-align: center;
-}
-
-@media (max-width: 800px) {
-    .auth-layout { grid-template-columns: 1fr; }
-    .auth-brand-panel {
-        min-height: auto;
-        padding: 1.5rem clamp(1.25rem, 6vw, 2.5rem) 2rem;
-    }
-    .auth-brand-top { min-height: 2rem; }
-    .auth-brand-copy { padding: 2.25rem 0 1.25rem; }
-    .auth-brand-headline { max-width: 34rem; font-size: clamp(1.9rem, 7vw, 2.5rem); }
-    .auth-brand-description { max-width: 38rem; font-size: .9rem; }
-    .auth-brand-footnote { display: none; }
-    .auth-brand-motif { right: -6rem; bottom: -10rem; width: 19rem; }
-    .auth-main { min-height: auto; padding: 2.5rem clamp(1.25rem, 6vw, 2.5rem); }
-    .auth-content { width: min(100%, 32rem); }
-}
-
-/* ================= Sidebar ================= */
 @media print {
     @page { size: A4 landscape; margin: 10mm; }
     body { background: #fff !important; }
@@ -446,15 +194,11 @@ body {
     .appointment-report-table th,
     .appointment-report-table td { padding: 2.5pt; }
     .appointment-report-branch { break-inside: avoid; }
-    .appointment-report-resume {
-        break-before: page;
-        page-break-before: always;
-        break-inside: avoid;
-    }
-    .appointment-report-staff { break-inside: avoid; margin-top: 1.5rem; }
     .appointment-report-table thead { display: table-header-group; }
+    .appointment-report-page-break { page-break-before: always; break-before: page; }
 }
 
+/* ================= Halaman autentikasi ================= */
 .sidebar { background: var(--color-sidebar); color: #cbd5e1; }
 .sidebar-link {
     display: flex;
@@ -553,28 +297,8 @@ body {
 .dt-container .dt-colvis .btn { white-space: nowrap; }
 .dt-container .dt-colvis .form-check { accent-color: var(--color-primary); }
 
-/* Tabel: lebar dibiarkan dikelola DataTables agar bisa lebih lebar dari layar
-   (geser horizontal / table-responsive), bukan dipaksa 100%. */
-table.dataTable { width: 100%; border-collapse: collapse; margin: 0 !important; }
-.dt-container table.dataTable > thead > tr.dt-column-search-row > th { padding: .35rem .5rem; background: #fff; }
-.dt-container .dt-column-search-input {
-    width: 100%;
-    min-width: 7rem;
-    padding: .4rem .55rem;
-    border: 1px solid #cbd5e1;
-    border-radius: .375rem;
-    background: #fff;
-    color: #334155;
-    font-size: .75rem;
-    font-weight: 400;
-    letter-spacing: normal;
-    text-transform: none;
-}
-.dt-container .dt-column-search-input:focus {
-    border-color: var(--color-primary);
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
-}
+/* Tabel */
+table.dataTable { width: 100% !important; border-collapse: collapse; margin: 0 !important; }
 .dt-container table.dataTable > thead > tr > th,
 .dt-container table.dataTable > thead > tr > td {
     background: #f9fafb;

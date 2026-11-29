@@ -5,11 +5,10 @@
 @section('content')
     @php
         $statusCount = max(1, $statuses->count());
-        $tableColumnCount = 2 + $statusCount + 1;
-        $resumeStatusCount = max(1, $resumeStatuses->count());
-        $resumeColumnCount = 2 + $resumeStatusCount;
+        $reportingUser = $reportingUserName ?? '';
     @endphp
 
+    {{-- Form filter (tidak ikut cetak) --}}
     <div class="card mb-4 appointment-report-no-print">
         <div class="card-body">
             <form method="GET" action="{{ route('admin.appointments.report') }}"
@@ -86,7 +85,7 @@
                     </button>
                     <a href="{{ route('admin.appointments.report') }}" class="btn btn-secondary btn-sm">
                         <i data-lucide="rotate-ccw" aria-hidden="true"></i> {{ __('common.reset') }}
-                    </a>
+                    </button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
                         <i data-lucide="printer" aria-hidden="true"></i> {{ __('appointments.print_report') }}
                     </button>
@@ -99,7 +98,8 @@
         </div>
     </div>
 
-    <article class="appointment-report-sheet">
+    {{-- ============= HALAMAN 1: LAPORAN BERDASARKAN TANGGAL ============= --}}
+    <article class="appointment-report-sheet appointment-report-page">
         <header class="appointment-report-header">
             <div class="appointment-report-logo">
                 @if($selectedMitra?->logo)
@@ -124,6 +124,7 @@
 
         <div class="appointment-report-heading">
             <h1>{{ $title }}</h1>
+            <p>{{ __('appointments.report_by_date') }}</p>
             <p>{{ __('appointments.period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
         </div>
 
@@ -133,9 +134,8 @@
             @endphp
             <section class="appointment-report-branch">
                 <div class="appointment-report-branch-title">
-                    <span>{{ __('common.branch') }}</span>
-                    <strong>{{ $branchName }}</strong>
-                    <span class="appointment-report-branch-number">{{ $loop->iteration }}</span>
+                    <span>{{ __('appointments.branch_name') }}</span>
+                    <strong>: {{ $branchName }}</strong>
                 </div>
 
                 <div class="appointment-report-table-wrap">
@@ -144,8 +144,8 @@
                             <tr>
                                 <th rowspan="2">{{ __('appointments.number_short') }}</th>
                                 <th rowspan="2">{{ __('common.patient') }}</th>
+                                <th rowspan="2">{{ __('appointments.staff_doctor') }}</th>
                                 <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
-                                <th rowspan="2">{{ __('appointments.remark') }}</th>
                             </tr>
                             <tr>
                                 @forelse($statuses as $status)
@@ -158,7 +158,7 @@
                         <tbody>
                             @foreach($section['events'] as $eventAppointments)
                                 <tr class="appointment-report-event">
-                                    <td colspan="{{ $tableColumnCount }}">
+                                    <td colspan="{{ 3 + $statusCount }}">
                                         {{ $eventAppointments->first()->event?->name ?? __('appointments.no_event') }}
                                     </td>
                                 </tr>
@@ -166,6 +166,7 @@
                                     <tr>
                                         <td class="appointment-report-number">{{ $loop->iteration }}</td>
                                         <td>{{ $appointment->patient?->name ?? '—' }}</td>
+                                        <td>{{ $appointment->staffUser?->name ?? '—' }}</td>
                                         @forelse($statuses as $status)
                                             <td class="appointment-report-status">
                                                 @if((string) $appointment->status_id === (string) $status->id)
@@ -175,20 +176,17 @@
                                         @empty
                                             <td class="appointment-report-status">&ndash;</td>
                                         @endforelse
-                                        <td class="appointment-report-note">
-                                            {{ $appointment->latestStatusHistory?->note ?: '—' }}
-                                        </td>
                                     </tr>
                                 @endforeach
                             @endforeach
                             <tr class="appointment-report-subtotal">
                                 <td colspan="2">{{ __('appointments.branch_subtotal', ['branch' => $branchName]) }}</td>
+                                <td></td>
                                 @forelse($statuses as $status)
                                     <td>{{ $section['appointments']->where('status_id', $status->id)->count() }}</td>
                                 @empty
                                     <td>0</td>
                                 @endforelse
-                                <td>&ndash;</td>
                             </tr>
                         </tbody>
                     </table>
@@ -197,61 +195,114 @@
         @empty
             <div class="appointment-report-empty">{{ __('appointments.report_empty') }}</div>
         @endforelse
+    </article>
 
-        <p class="appointment-report-total">{{ __('common.total') }}: {{ $appointmentCount }}</p>
+    {{-- ============= HALAMAN 2: RESUME BERDASARKAN PETUGAS/DOKTER ============= --}}
+    <article class="appointment-report-sheet appointment-report-page appointment-report-page-break">
+        <div class="appointment-report-heading">
+            <h1>{{ __('appointments.resume_title') }}</h1>
+            <p>{{ __('appointments.resume_by_staff') }}</p>
+            <p>{{ __('appointments.period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
+        </div>
 
-        <section class="appointment-report-resume">
-            <header class="appointment-report-resume-heading">
-                <h2>{{ __('appointments.report_resume_title') }}</h2>
-                <p>
-                    {{ __('appointments.report_date_period') }}:
-                    {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}
-                </p>
-            </header>
-
-            <div class="appointment-report-table-wrap">
-                <table class="appointment-report-table appointment-report-resume-table">
-                    <thead>
-                        <tr>
-                            <th rowspan="2">{{ __('appointments.number_short') }}</th>
-                            <th rowspan="2">{{ __('common.branch') }}</th>
-                            <th colspan="{{ $resumeStatusCount }}">{{ __('common.status') }}</th>
-                        </tr>
-                        <tr>
-                            @forelse($resumeStatuses as $status)
-                                <th>{{ $status->name }}</th>
-                            @empty
-                                <th>&ndash;</th>
-                            @endforelse
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($resumeRows as $row)
+        <div class="appointment-report-table-wrap">
+            <table class="appointment-report-table">
+                <thead>
+                    <tr>
+                        <th rowspan="2">{{ __('appointments.number_short') }}</th>
+                        <th rowspan="2">{{ __('common.branch') }}</th>
+                        <th rowspan="2">{{ __('appointments.staff_doctor') }}</th>
+                        <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
+                    </tr>
+                    <tr>
+                        @forelse($statuses as $status)
+                            <th>{{ $status->name }}</th>
+                        @empty
+                            <th>&ndash;</th>
+                        @endforelse
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($staffResume as $branchGroup)
+                        @php $branchName = $branchGroup['branch']?->name ?? __('appointments.no_branch'); @endphp
+                        @foreach($branchGroup['rows'] as $rowIndex => $row)
                             <tr>
-                                <td class="appointment-report-number">{{ $loop->iteration }}</td>
-                                <td>{{ $row['branch']?->name ?? __('appointments.no_branch') }}</td>
-                                @forelse($resumeStatuses as $status)
+                                @if($rowIndex === 0)
+                                    <td class="appointment-report-number" rowspan="{{ $branchGroup['rows']->count() }}">{{ $loop->parent->iteration }}</td>
+                                    <td rowspan="{{ $branchGroup['rows']->count() }}">{{ $branchName }}</td>
+                                @endif
+                                <td>{{ $row['label'] }}</td>
+                                @forelse($statuses as $status)
                                     <td class="appointment-report-status">{{ $row['counts'][$status->id] ?? 0 }}</td>
                                 @empty
-                                    <td class="appointment-report-status">0</td>
+                                    <td>0</td>
                                 @endforelse
                             </tr>
+                        @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="{{ 3 + $statusCount }}" class="appointment-report-empty">{{ __('appointments.report_empty') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    {{-- ============= HALAMAN 3: RESUME BERDASARKAN JENIS LAYANAN ============= --}}
+    <article class="appointment-report-sheet appointment-report-page appointment-report-page-break">
+        <div class="appointment-report-heading">
+            <h1>{{ __('appointments.resume_title') }}</h1>
+            <p>{{ __('appointments.resume_by_service') }}</p>
+            <p>{{ __('appointments.period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
+        </div>
+
+        <div class="appointment-report-table-wrap">
+            <table class="appointment-report-table">
+                <thead>
+                    <tr>
+                        <th rowspan="2">{{ __('appointments.number_short') }}</th>
+                        <th rowspan="2">{{ __('common.branch') }}</th>
+                        <th rowspan="2">{{ __('appointments.service_type_col') }}</th>
+                        <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
+                    </tr>
+                    <tr>
+                        @forelse($statuses as $status)
+                            <th>{{ $status->name }}</th>
                         @empty
-                            <tr>
-                                <td colspan="{{ $resumeColumnCount }}" class="appointment-report-empty">
-                                    {{ __('appointments.report_empty') }}
-                                </td>
-                            </tr>
+                            <th>&ndash;</th>
                         @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($serviceResume as $branchGroup)
+                        @php $branchName = $branchGroup['branch']?->name ?? __('appointments.no_branch'); @endphp
+                        @foreach($branchGroup['rows'] as $rowIndex => $row)
+                            <tr>
+                                @if($rowIndex === 0)
+                                    <td class="appointment-report-number" rowspan="{{ $branchGroup['rows']->count() }}">{{ $loop->parent->iteration }}</td>
+                                    <td rowspan="{{ $branchGroup['rows']->count() }}">{{ $branchName }}</td>
+                                @endif
+                                <td>{{ $row['label'] }}</td>
+                                @forelse($statuses as $status)
+                                    <td class="appointment-report-status">{{ $row['counts'][$status->id] ?? 0 }}</td>
+                                @empty
+                                    <td>0</td>
+                                @endforelse
+                            </tr>
+                        @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="{{ 3 + $statusCount }}" class="appointment-report-empty">{{ __('appointments.report_empty') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
         <footer class="appointment-report-staff">
             <span>{{ __('appointments.report_staff') }}</span>
-            <div class="appointment-report-signature-line" aria-hidden="true"></div>
-            <strong>{{ $reportingUserName ?: '—' }}</strong>
+            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
         </footer>
     </article>
 @endsection

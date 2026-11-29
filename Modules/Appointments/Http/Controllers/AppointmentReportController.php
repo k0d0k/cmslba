@@ -58,6 +58,8 @@ class AppointmentReportController extends AppointmentController
                 'branch',
                 'event',
                 'status',
+                'staffUser',
+                'serviceType',
                 'latestStatusHistory',
             ])
             ->when($filters['mitra_uuid'], fn ($query, $uuid) => $query->where('mitra_uuid', $uuid))
@@ -70,6 +72,16 @@ class AppointmentReportController extends AppointmentController
             ->orderBy('starts_at')
             ->get();
 
+        $statuses = AppointmentStatus::orderBy('id')->get();
+
+        $statusCounts = function ($rows) use ($statuses) {
+            $counts = [];
+            foreach ($statuses as $status) {
+                $counts[$status->id] = $rows->where('status_id', $status->id)->count();
+            }
+            return $counts;
+        };
+
         $sections = $appointments->groupBy('branch_id')->map(function ($branchAppointments) {
             return [
                 'branch' => $branchAppointments->first()->branch,
@@ -77,6 +89,36 @@ class AppointmentReportController extends AppointmentController
                 'events' => $branchAppointments->groupBy(fn ($appointment) => $appointment->events_id ?: 'none'),
             ];
         });
+
+        $staffResume = $appointments->groupBy('branch_id')->map(function ($branchAppointments) use ($statusCounts) {
+            $rows = $branchAppointments->groupBy(fn ($a) => $a->staff_user_id ?: 'none')
+                ->map(function ($staffAppointments) use ($statusCounts) {
+                    return [
+                        'label' => $staffAppointments->first()->staffUser?->name ?? __('appointments.no_staff'),
+                        'counts' => $statusCounts($staffAppointments),
+                    ];
+                })
+                ->values();
+            return [
+                'branch' => $branchAppointments->first()->branch,
+                'rows' => $rows,
+            ];
+        })->values();
+
+        $serviceResume = $appointments->groupBy('branch_id')->map(function ($branchAppointments) use ($statusCounts) {
+            $rows = $branchAppointments->groupBy(fn ($a) => $a->service_type_id ?: 'none')
+                ->map(function ($serviceAppointments) use ($statusCounts) {
+                    return [
+                        'label' => $serviceAppointments->first()->serviceType?->name ?? __('appointments.no_service_type'),
+                        'counts' => $statusCounts($serviceAppointments),
+                    ];
+                })
+                ->values();
+            return [
+                'branch' => $branchAppointments->first()->branch,
+                'rows' => $rows,
+            ];
+        })->values();
 
         $cabangs = Cabang::query()
             ->when($filters['mitra_uuid'], fn ($query, $uuid) => $query->where('mitra_uuid', $uuid))
@@ -95,16 +137,6 @@ class AppointmentReportController extends AppointmentController
             ->when($filters['cabang_id'], fn ($query, $id) => $query->where('cabang_id', $id))
             ->orderBy('name')
             ->get();
-        $statuses = AppointmentStatus::orderBy('id')->get();
-        $resumeStatuses = $this->resumeStatuses($statuses);
-        $resumeRows = $sections->map(function ($section) use ($resumeStatuses) {
-            return [
-                'branch' => $section['branch'],
-                'counts' => $resumeStatuses->mapWithKeys(fn ($status) => [
-                    $status->id => $section['appointments']->where('status_id', $status->id)->count(),
-                ]),
-            ];
-        });
 
         return view('admin.appointments.report', [
             'title' => __('appointments.report_title'),
@@ -116,41 +148,13 @@ class AppointmentReportController extends AppointmentController
             'selectedMitra' => $selectedMitra,
             'selectedStaff' => $staff->firstWhere('id', (int) $filters['staff_user_id']),
             'statuses' => $statuses,
-            'resumeStatuses' => $resumeStatuses,
-            'resumeRows' => $resumeRows,
-            'reportingUserName' => $this->user()?->name,
             'sections' => $sections,
+            'staffResume' => $staffResume,
+            'serviceResume' => $serviceResume,
             'appointmentCount' => $appointments->count(),
             'rangeStart' => $rangeStart,
             'rangeEnd' => $rangeEnd,
+            'reportingUserName' => auth()->user()?->name,
         ]);
-    }
-
-    protected function resumeStatuses($statuses)
-    {
-        $preferredNames = [
-            ['terjadwal', 'scheduled', 'dijadualkan'],
-            ['konfirmasi', 'dikonfirmasi', 'confirmed', 'disahkan'],
-            ['hadir', 'present', 'check in'],
-            ['tidak hadir', 'no show'],
-            ['dibatalkan', 'batalkan', 'cancelled', 'canceled'],
-        ];
-        $ordered = collect();
-
-        foreach ($preferredNames as $names) {
-            $status = $statuses->first(function ($status) use ($names) {
-                $name = strtolower(preg_replace('/[-_]+/', ' ', trim($status->name)));
-
-                return in_array($name, $names, true);
-            });
-
-            if ($status && ! $ordered->contains('id', $status->id)) {
-                $ordered->push($status);
-            }
-        }
-
-        return $ordered
-            ->concat($statuses->reject(fn ($status) => $ordered->contains('id', $status->id)))
-            ->values();
     }
 }
