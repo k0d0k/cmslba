@@ -227,28 +227,6 @@
 
     {{-- ============= HALAMAN 2 DST: LAPORAN BERDASARKAN TANGGAL ============= --}}
     <article class="appointment-report-sheet appointment-report-page appointment-report-page-break">
-        <header class="appointment-report-header">
-            <div class="appointment-report-logo">
-                @if($selectedMitra?->logo)
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($selectedMitra->logo) }}"
-                         alt="{{ $selectedMitra->name }}">
-                @else
-                    <span>{{ $selectedMitra?->name ?? __('common.mitra') }}</span>
-                @endif
-            </div>
-            <div class="appointment-report-mitra">
-                <strong>{{ $selectedMitra?->name ?? __('common.mitra') }}</strong>
-                @if($selectedMitra?->address)
-                    <span>{{ $selectedMitra->address }}</span>
-                @endif
-                <span>
-                    {{ $selectedMitra?->phone ?? '' }}
-                    @if($selectedMitra?->phone && $selectedMitra?->email) &middot; @endif
-                    {{ $selectedMitra?->email ?? '' }}
-                </span>
-            </div>
-        </header>
-
         <div class="appointment-report-heading">
             <h1>{{ $title }}</h1>
             <p>{{ __('appointments.report_by_date') }}</p>
@@ -273,6 +251,7 @@
                                 <th rowspan="2">{{ __('common.patient') }}</th>
                                 <th rowspan="2">{{ __('appointments.staff_doctor') }}</th>
                                 <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
+                                <th rowspan="2">{{ __('appointments.remark') }}</th>
                             </tr>
                             <tr>
                                 @forelse($statuses as $status)
@@ -285,7 +264,7 @@
                         <tbody>
                             @foreach($section['events'] as $eventAppointments)
                                 <tr class="appointment-report-event">
-                                    <td colspan="{{ 3 + $statusCount }}">
+                                    <td colspan="{{ 4 + $statusCount }}">
                                         {{ $eventAppointments->first()->event?->name ?? __('appointments.no_event') }}
                                     </td>
                                 </tr>
@@ -303,6 +282,9 @@
                                         @empty
                                             <td class="appointment-report-status">&ndash;</td>
                                         @endforelse
+                                        <td class="appointment-report-note">
+                                            {{ $appointment->latestStatusHistory?->note ?: '—' }}
+                                        </td>
                                     </tr>
                                 @endforeach
                             @endforeach
@@ -314,6 +296,7 @@
                                 @empty
                                     <td>0</td>
                                 @endforelse
+                                <td></td>
                             </tr>
                         </tbody>
                     </table>
