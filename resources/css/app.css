@@ -139,16 +139,16 @@ body {
 .appointment-report-heading p { margin: 0; font-size: .85rem; }
 .appointment-report-branch { margin-top: 1.5rem; }
 .appointment-report-branch-title {
-    display: grid;
-    grid-template-columns: 5rem minmax(0, 1fr) 2rem;
-    gap: .5rem;
+    display: flex;
     align-items: center;
+    gap: .5rem;
     margin-bottom: .25rem;
     border-bottom: 1px solid #111827;
     padding: .35rem .25rem;
     font-size: .85rem;
 }
 .appointment-report-branch-number { text-align: right; }
+.appointment-report-page + .appointment-report-page { margin-top: 2rem; }
 .appointment-report-table-wrap { overflow-x: auto; }
 .appointment-report-table {
     width: 100%;
@@ -195,6 +195,7 @@ body {
     .appointment-report-table td { padding: 2.5pt; }
     .appointment-report-branch { break-inside: avoid; }
     .appointment-report-table thead { display: table-header-group; }
+    .appointment-report-page-break { page-break-before: always; break-before: page; }
 }
 
 /* ================= Halaman autentikasi ================= */
