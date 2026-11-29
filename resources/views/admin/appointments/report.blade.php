@@ -218,6 +218,37 @@
                 </tbody>
             </table>
         </div>
+
+        <footer class="appointment-report-staff">
+            <span>{{ __('appointments.report_staff') }}</span>
+            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
+        </footer>
+    </article>
+
+    {{-- ============= HALAMAN 2 DST: LAPORAN BERDASARKAN TANGGAL ============= --}}
+    <article class="appointment-report-sheet appointment-report-page appointment-report-page-break">
+        <header class="appointment-report-header">
+            <div class="appointment-report-logo">
+                @if($selectedMitra?->logo)
+                    <img src="{{ \Illuminate\Support\Facades\Storage::url($selectedMitra->logo) }}"
+                         alt="{{ $selectedMitra->name }}">
+                @else
+                    <span>{{ $selectedMitra?->name ?? __('common.mitra') }}</span>
+                @endif
+            </div>
+            <div class="appointment-report-mitra">
+                <strong>{{ $selectedMitra?->name ?? __('common.mitra') }}</strong>
+                @if($selectedMitra?->address)
+                    <span>{{ $selectedMitra->address }}</span>
+                @endif
+                <span>
+                    {{ $selectedMitra?->phone ?? '' }}
+                    @if($selectedMitra?->phone && $selectedMitra?->email) &middot; @endif
+                    {{ $selectedMitra?->email ?? '' }}
+                </span>
+            </div>
+        </header>
+
         <div class="appointment-report-heading">
             <h1>{{ $title }}</h1>
             <p>{{ __('appointments.report_by_date') }}</p>
@@ -291,12 +322,5 @@
         @empty
             <div class="appointment-report-empty">{{ __('appointments.report_empty') }}</div>
         @endforelse
-
-        <footer class="appointment-report-staff">
-            <span>{{ __('appointments.report_staff') }}</span>
-            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
-        </footer>
     </article>
-
-   
 @endsection
