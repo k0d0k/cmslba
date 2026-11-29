@@ -113,6 +113,17 @@ body {
     padding: clamp(1rem, 2vw, 2rem);
     color: #111827;
 }
+.appointment-report-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 1.5rem;
+}
+.appointment-report-wrapper > .appointment-report-page {
+    width: 100%;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+}
 .appointment-report-header {
     display: flex;
     align-items: flex-start;
@@ -186,6 +197,7 @@ body {
     .min-h-screen.flex,
     .min-h-screen.flex > .flex-1,
     .appointment-report-sheet { display: block !important; width: 100% !important; min-height: 0 !important; }
+    .appointment-report-wrapper { display: block !important; width: 100% !important; }
     .appointment-report-sheet { border: 0; border-radius: 0; box-shadow: none; padding: 0; }
     .appointment-report-table-wrap { overflow: visible; }
     .appointment-report-table { min-width: 0; width: 100%; font-size: 7pt; }

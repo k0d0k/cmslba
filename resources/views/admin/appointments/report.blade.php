@@ -98,6 +98,7 @@
         </div>
     </div>
 
+    <div class="appointment-report-wrapper">
     {{-- ============= HALAMAN 1: RESUME PETUGAS + JENIS LAYANAN ============= --}}
     <article class="appointment-report-sheet appointment-report-page">
          <header class="appointment-report-header">
@@ -306,4 +307,5 @@
             <div class="appointment-report-empty">{{ __('appointments.report_empty') }}</div>
         @endforelse
     </article>
+    </div>
 @endsection
