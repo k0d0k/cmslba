@@ -4,7 +4,7 @@ return [
     // ==================== Menu & judul ====================
     'title'            => 'Pemeriksaan LBA',
     'examinations'     => 'Pemeriksaan LBA',
-    'assessments'      => 'Pemeriksaan LBA',
+    'assessments'      => 'Penilaian LBA',
     'images'           => 'Gambar LBA',
     'reports'          => 'Laporan LBA',
     'reviews'          => 'Review LBA',

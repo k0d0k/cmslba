@@ -5,68 +5,49 @@ namespace Modules\Lba\Http\Controllers;
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Modules\Appointments\Models\Appointment;
-use Modules\Appointments\Models\AppointmentServiceType;
-use Modules\Appointments\Models\AppointmentStatus;
 use Modules\Cabang\Models\Cabang;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
-use Modules\Lba\Models\LbaExaminationStatus;
 use Modules\Mitra\Models\Mitra;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
 
 /**
- * Menu Pemeriksaan LBA (admin/lba_assessments).
+ * Menu Penilaian LBA (admin/lba_assessments).
  *
- * Halaman index menampilkan janji temu dengan jenis layanan "Pemeriksaan LBA"
- * beserta tombol "Mulai Pemeriksaan". Menekan tombol tersebut (setelah
- * konfirmasi) membuat catatan `lba_examinations` berstatus "Sedang Berlangsung"
- * (status = 2) dengan nomor urut otomatis (`lba-yymmdd-nnn`), lalu membuka form
- * pemeriksaan. Setelah disimpan, pengguna diarahkan ke halaman penilaian LBA.
+ * Menampilkan daftar pemeriksaan LBA yang sudah dimulai beserta tautan ke
+ * halaman penilaian LBA (workspace penilaian). Alur pembuatan pemeriksaan
+ * berada pada menu Pemeriksaan LBA (admin/lba_examinations).
  *
  * Route didaftarkan oleh LbaServiceProvider (Routes/web.php).
  */
 class LbaAssessmentController extends BaseCrudController
 {
-    protected string $model = Appointment::class;
+    protected string $model = LbaExamination::class;
     protected string $view = 'admin.lba_assessments';
     protected string $routeName = 'admin.lba_assessments';
     protected string $menuKey = 'lba_assessments';
     protected bool $hasCabang = false;
-
-    /** Nama jenis layanan janji temu yang diperlakukan sebagai pemeriksaan LBA. */
-    protected const EXAM_SERVICE = 'Pemeriksaan LBA';
-
-    /** id status janji temu "Hadir" (appointments_status). */
-    protected const APPOINTMENT_STATUS_HADIR = 3;
-
-    /** id status pemeriksaan "Sedang Berlangsung" (lba_examinations_status). */
-    protected const STATUS_IN_PROGRESS_ID = LbaExamination::STATUS_IN_PROGRESS_ID;
 
     protected function title(): string
     {
         return __('lba.assessments');
     }
 
-    /** Kolom tabel index (berbasis janji temu). */
+    /** Kolom tabel index (daftar pemeriksaan LBA). */
     protected function fields(): array
     {
         return [
-            ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut')],
+            ['name' => 'no_urut', 'type' => 'text', 'label' => __('lba.no_urut')],
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'),
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
-            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('lba.schedule')],
-            ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('lba.service_type'),
-                'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
-            ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'),
+            ['name' => 'captured_at', 'type' => 'datetime', 'label' => __('lba.captured_at')],
+            ['name' => 'operator_user_id', 'type' => 'relation', 'label' => __('lba.operator'),
                 'relation' => ['model' => User::class, 'label' => 'name_with_role']],
-            ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'),
-                'relation' => ['name' => 'status', 'model' => AppointmentStatus::class, 'label' => 'name']],
-            ['name' => 'examination_status', 'type' => 'text', 'label' => __('lba.status'),
-                'orderable' => false, 'searchable' => false],
+            ['name' => 'status', 'type' => 'relation', 'label' => __('lba.status'),
+                'relation' => ['name' => 'examinationStatus', 'model' => \Modules\Lba\Models\LbaExaminationStatus::class, 'label' => 'name']],
         ];
     }
 
@@ -82,29 +63,24 @@ class LbaAssessmentController extends BaseCrudController
         ];
     }
 
-    /**
-     * Query janji temu jenis layanan "Pemeriksaan LBA". Hanya pasien yang sudah
-     * Hadir (status = 3) dan sudah memiliki nomor urut, diurutkan menaik.
-     */
+    /** Query daftar pemeriksaan LBA (berdasarkan tanggal pemeriksaan). */
     protected function query()
     {
         $filters = $this->filters(request());
 
-        $query = Appointment::query()
-            ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'examination.status'])
-            ->where('status_id', self::APPOINTMENT_STATUS_HADIR)
+        $query = LbaExamination::query()
+            ->with(['patient', 'branch', 'operator', 'examinationStatus'])
             ->whereNotNull('no_urut')
-            ->whereHas('serviceType', fn ($q) => $q->where('name', self::EXAM_SERVICE))
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
 
         if (! empty($filters['start_date'])) {
-            $query->where('starts_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
+            $query->where('captured_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
         }
         if (! empty($filters['end_date'])) {
-            $query->where('starts_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
+            $query->where('captured_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
-        return $query->orderBy('no_urut');
+        return $query->orderByDesc('no_urut');
     }
 
     public function index(Request $request)
@@ -128,42 +104,23 @@ class LbaAssessmentController extends BaseCrudController
 
         $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
-        $dt->editColumn('starts_at', fn ($row) => optional($row->starts_at)->format('d/m/Y H:i'));
-        $dt->editColumn('service_type_id', fn ($row) => optional($row->serviceType)->name);
-        $dt->editColumn('staff_user_id', fn ($row) => optional($row->staffUser)->name);
-        $dt->editColumn('status_id', fn ($row) => optional($row->status)->name);
-        $dt->addColumn('examination_status', fn ($row) => optional(optional($row->examination)->status)->name ?: '-');
+        $dt->editColumn('captured_at', fn ($row) => optional($row->captured_at)->format('d/m/Y H:i'));
+        $dt->editColumn('operator_user_id', fn ($row) => optional($row->operator)->name);
+        $dt->editColumn('status', fn ($row) => optional($row->examinationStatus)->name);
 
         // Pencarian kolom relasi (nama) alih-alih id.
         $dt->filterColumn('patient_id', fn ($q, $kw) => $q->whereHas('patient', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         $dt->filterColumn('branch_id', fn ($q, $kw) => $q->whereHas('branch', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
-        $dt->filterColumn('service_type_id', fn ($q, $kw) => $q->whereHas('serviceType', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
-        $dt->filterColumn('status_id', fn ($q, $kw) => $q->whereHas('status', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
-        $dt->filterColumn('staff_user_id', function ($q, $kw) {
+        $dt->filterColumn('status', fn ($q, $kw) => $q->whereHas('examinationStatus', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        // Operator berada pada database pusat (users) → cari id yang cocok lalu filter whereIn.
+        $dt->filterColumn('operator_user_id', function ($q, $kw) {
             $ids = User::where('name', 'like', "%{$kw}%")->pluck('id')->all();
-            $q->whereIn('staff_user_id', $ids ?: ['__none__']);
+            $q->whereIn('operator_user_id', $ids ?: ['__none__']);
         });
 
         $dt->addColumn('actions', function ($row) {
-            $examination = $row->examination;
-            $statusId = $examination ? (int) $examination->status : null;
-
-            // Tombol "Lihat Pemeriksaan" muncul bila pemeriksaan sudah Selesai (3)
-            // atau Dibatalkan (4). Selain itu tampilkan "Mulai Pemeriksaan".
-            if ($examination && in_array($statusId, [LbaExamination::STATUS_DONE_ID, LbaExamination::STATUS_CANCELLED_ID], true)) {
-                return '<a href="' . route($this->routeName . '.review', $examination->getRouteKey()) . '" class="btn btn-sm btn-secondary">'
-                    . '<i data-lucide="eye"></i> ' . __('lba.view') . '</a>';
-            }
-
-            return '<form method="POST" action="' . route($this->routeName . '.begin', $row->getRouteKey()) . '"'
-                . ' class="js-confirm inline"'
-                . ' data-title="' . e(__('lba.confirm_start_title')) . '"'
-                . ' data-confirm="' . e(__('lba.confirm_start')) . '"'
-                . ' data-confirm-text="' . e(__('lba.confirm_start_yes')) . '">'
-                . '<input type="hidden" name="_token" value="' . csrf_token() . '">'
-                . '<button type="submit" class="btn btn-sm btn-primary">'
-                . '<i data-lucide="play"></i> ' . __('lba.start') . '</button>'
-                . '</form>';
+            return '<a href="' . route($this->routeName . '.review', $row->getRouteKey()) . '" class="btn btn-sm btn-primary">'
+                . '<i data-lucide="clipboard-check"></i> ' . __('lba.review_title') . '</a>';
         });
 
         $dt->rawColumns(['actions']);
@@ -171,178 +128,13 @@ class LbaAssessmentController extends BaseCrudController
         return $dt->toJson();
     }
 
-    /** Halaman create: arahkan ke form pemeriksaan bila `?appointment=` diisi. */
-    public function create(Request $request)
-    {
-        $appointment = $request->query('appointment');
-        if ($appointment) {
-            return $this->showForm($appointment);
-        }
-
-        return redirect()->route($this->routeName . '.index');
-    }
-
-    /** Form pemeriksaan LBA (profil pendaftar + jenis janji temu). */
-    public function start($appointment)
-    {
-        return $this->showForm($appointment);
-    }
-
-    /**
-     * Bangun halaman form pemeriksaan. Pemeriksaan dibuat lebih dulu oleh
-     * beginSession(); di sini ditampilkan data pendaftar, jenis janji temu,
-     * serta detail pemeriksaan yang dapat diubah.
-     */
-    protected function showForm($appointment)
-    {
-        $this->authorizeAbility('create');
-
-        $appointment = Appointment::with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'event'])
-            ->findOrFail($appointment);
-
-        $examination = LbaExamination::with(['status', 'operator'])
-            ->where('appointment_id', $appointment->id)
-            ->first();
-
-        if (! $examination) {
-            return redirect()
-                ->route($this->routeName . '.index')
-                ->with('error', __('lba.invalid_examination'));
-        }
-
-        $events = LbaExaminationEvent::where('examination_id', $examination->id)
-            ->orderByDesc('occurred_at')
-            ->orderByDesc('created_at')
-            ->get();
-
-        return view($this->view . '.form', [
-            'title'          => __('lba.start_title'),
-            'routeName'      => $this->routeName,
-            'appointment'    => $appointment,
-            'patient'        => $appointment->patient,
-            'examination'    => $examination,
-            'operators'      => $this->operatorOptions(),
-            'statuses'       => LbaExaminationStatus::orderBy('id')->get(),
-            'cabangs'        => Cabang::orderBy('name')->get(),
-            'modes'          => ['manual' => __('lba.mode_manual'), 'assisted' => __('lba.mode_assisted')],
-            'events'         => $events,
-            'startedAt'      => $examination->captured_at ?: ($appointment->starts_at ?: now()),
-            'defaultBranch'  => session('active_cabang_id') ?: $examination->branch_id ?? $appointment->branch_id,
-            'defaultOperator' => $examination->operator_user_id ?: $appointment->staff_user_id,
-        ]);
-    }
-
-    /**
-     * Mulai pemeriksaan (dipanggil dari tombol "Mulai Pemeriksaan" pada index
-     * setelah konfirmasi). Membuat/memperbarui catatan `lba_examinations` dengan
-     * status "Sedang Berlangsung" (2), nomor urut otomatis, lalu mencatat audit
-     * pada `lba_examination_events` dan membuka form pemeriksaan.
-     */
-    public function beginSession($appointment)
-    {
-        $this->authorizeAbility('create');
-
-        $appointment = Appointment::findOrFail($appointment);
-
-        $status = LbaExaminationStatus::find(self::STATUS_IN_PROGRESS_ID)
-            ?? LbaExaminationStatus::firstOrCreate(['name' => 'Sedang Berlangsung']);
-
-        $existing = LbaExamination::where('appointment_id', $appointment->id)->first();
-
-        $attributes = [
-            'patient_id'       => $appointment->patient_id,
-            'branch_id'        => session('active_cabang_id') ?: ($existing->branch_id ?? $appointment->branch_id),
-            'operator_user_id' => $existing->operator_user_id ?? $appointment->staff_user_id,
-            'mode'             => $existing->mode ?? 'manual',
-            'status'           => $status->id,
-        ];
-
-        // Nomor urut hanya digenerate sekali, mengikuti tanggal kehadiran.
-        if (! $existing) {
-            $attributes['no_urut'] = LbaExamination::generateNoUrut($appointment->starts_at);
-        }
-
-        $examination = LbaExamination::updateOrCreate(
-            ['appointment_id' => $appointment->id],
-            $attributes,
-        );
-
-        // Audit perubahan status pemeriksaan.
-        $this->recordEvent($examination, $existing, $status, null);
-
-        // Pastikan janji temu ditandai Hadir.
-        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
-
-        return redirect()
-            ->route($this->routeName . '.start', $appointment->getRouteKey())
-            ->with('success', __('lba.session_started'));
-    }
-
-    /**
-     * Simpan pemeriksaan. Setelah tersimpan diarahkan ke halaman penilaian LBA.
-     */
-    public function store(Request $request)
-    {
-        $this->authorizeAbility('create');
-
-        $data = $request->validate([
-            'appointment_id'   => ['required', 'string'],
-            'branch_id'        => ['required', 'string'],
-            'operator_user_id' => ['nullable', 'string'],
-            'mode'             => ['nullable', 'string'],
-            'status'           => ['nullable', 'integer'],
-            'captured_at'      => ['nullable', 'date'],
-            'instrument'       => ['nullable', 'string', 'max:255'],
-            'magnification'    => ['nullable', 'string', 'max:255'],
-            'notes'            => ['nullable', 'string', 'max:5000'],
-        ]);
-
-        $appointment = Appointment::findOrFail($data['appointment_id']);
-        $existing = LbaExamination::where('appointment_id', $appointment->id)->first();
-
-        $status = LbaExaminationStatus::find($data['status'] ?? null)
-            ?? ($existing?->status ? LbaExaminationStatus::find($existing->status) : null)
-            ?? LbaExaminationStatus::find(self::STATUS_IN_PROGRESS_ID)
-            ?? LbaExaminationStatus::firstOrCreate(['name' => 'Sedang Berlangsung']);
-
-        $attributes = [
-            'patient_id'       => $appointment->patient_id,
-            'branch_id'        => $data['branch_id'],
-            'operator_user_id' => $data['operator_user_id'] ?: $appointment->staff_user_id,
-            'mode'             => $data['mode'] ?: ($existing->mode ?? 'manual'),
-            'status'           => $status->id,
-            'captured_at'      => ! empty($data['captured_at']) ? Carbon::parse($data['captured_at']) : ($existing?->captured_at ?: now()),
-            'instrument'       => $data['instrument'] ?? null,
-            'magnification'    => $data['magnification'] ?? null,
-            'notes'            => $data['notes'] ?? null,
-        ];
-
-        if (! $existing) {
-            $attributes['no_urut'] = LbaExamination::generateNoUrut($appointment->starts_at);
-        }
-
-        $examination = LbaExamination::updateOrCreate(
-            ['appointment_id' => $appointment->id],
-            $attributes,
-        );
-
-        $this->recordEvent($examination, $existing, $status, $data['notes'] ?? null);
-
-        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
-
-        // Arahkan ke halaman penilaian LBA.
-        return redirect()
-            ->route($this->routeName . '.review', $examination->getRouteKey())
-            ->with('success', __('lba.session_saved'));
-    }
-
-    /** Halaman penilaian LBA (setelah pemeriksaan disimpan). */
+    /** Halaman penilaian LBA (read-only) untuk satu pemeriksaan. */
     public function review($examination)
     {
         $this->authorizeAbility('view');
 
         $examination = LbaExamination::with([
-            'patient', 'branch', 'status', 'operator', 'latestAssessment',
+            'patient', 'branch', 'examinationStatus', 'operator', 'latestAssessment',
             'appointment.patient', 'appointment.branch', 'appointment.serviceType',
             'appointment.staffUser', 'appointment.status', 'appointment.event',
         ])->findOrFail($examination);
@@ -361,37 +153,6 @@ class LbaAssessmentController extends BaseCrudController
             'events'       => $events,
             'selectedMitra' => $this->currentMitra(),
         ]);
-    }
-
-    /**
-     * Catat audit perubahan status pemeriksaan ke `lba_examination_events`.
-     */
-    protected function recordEvent(LbaExamination $examination, ?LbaExamination $existing, LbaExaminationStatus $status, ?string $note): void
-    {
-        $fromName = $existing?->status
-            ? optional(LbaExaminationStatus::find($existing->status))->name
-            : null;
-
-        LbaExaminationEvent::create([
-            'examination_id' => $examination->id,
-            'from_status'    => $fromName,
-            'to_status'      => $status->name,
-            'actor_id'       => auth()->id(),
-            'note'           => $note,
-            'occurred_at'    => now(),
-        ]);
-    }
-
-    /** Pilihan petugas: user dengan role `operator` sesuai mitra yang login. */
-    protected function operatorOptions()
-    {
-        $mitra = $this->currentMitra();
-
-        return User::query()
-            ->whereHas('roles', fn ($q) => $q->where('name', 'operator'))
-            ->when($mitra, fn ($q) => $q->where('mitra_id', $mitra->id))
-            ->orderBy('name')
-            ->get();
     }
 
     /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */

@@ -116,7 +116,7 @@
                 <div>
                     <label class="form-label">{{ __('lba.status') }}</label>
                     <div class="form-control bg-slate-50 text-slate-600">
-                        <span class="badge badge-secondary">{{ optional($examination->status)->name ?: '-' }}</span>
+                        <span class="badge badge-secondary">{{ optional($examination->examinationStatus)->name ?: '-' }}</span>
                     </div>
                 </div>
                 <div>
@@ -245,7 +245,7 @@
             <table class="appointment-report-table lba-detail-table">
                 <tbody>
                     <tr><th>{{ __('lba.no_urut') }}</th><td>{{ $examination->no_urut ?: '-' }}</td></tr>
-                    <tr><th>{{ __('lba.status') }}</th><td>{{ optional($examination->status)->name ?: '-' }}</td></tr>
+                    <tr><th>{{ __('lba.status') }}</th><td>{{ optional($examination->examinationStatus)->name ?: '-' }}</td></tr>
                     <tr><th>{{ __('common.branch') }}</th><td>{{ optional($examination->branch)->name ?: '-' }}</td></tr>
                     <tr><th>{{ __('lba.operator') }}</th><td>{{ optional($examination->operator)->name ?: '-' }}</td></tr>
                     <tr><th>{{ __('lba.mode') }}</th><td>{{ $examination->mode === 'assisted' ? __('lba.mode_assisted') : __('lba.mode_manual') }}</td></tr>

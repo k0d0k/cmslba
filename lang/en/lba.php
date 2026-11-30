@@ -4,7 +4,7 @@ return [
     // ==================== Menu & titles ====================
     'title'            => 'LBA Examination',
     'examinations'     => 'LBA Examinations',
-    'assessments'      => 'LBA Examination',
+    'assessments'      => 'LBA Assessment',
     'images'           => 'LBA Images',
     'reports'          => 'LBA Reports',
     'reviews'          => 'LBA Reviews',
