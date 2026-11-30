@@ -7,6 +7,7 @@
         $sexLabels = ['male' => __('lba.sex_male'), 'female' => __('lba.sex_female')];
         $fmt = fn ($value, string $format = 'd/m/Y') => $value ? \Illuminate\Support\Carbon::parse($value)->format($format) : '-';
         $assessment = $examination->latestAssessment;
+        $modeLabels = ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')];
     @endphp
 
     <style>
@@ -130,7 +131,7 @@
                 <div>
                     <label class="form-label">{{ __('lba.mode') }}</label>
                     <div class="form-control bg-slate-50 text-slate-600">
-                        {{ $examination->mode === 'assisted' ? __('lba.mode_assisted') : __('lba.mode_manual') }}
+                        {{ $modeLabels[$examination->mode] ?? ($examination->mode ?: '-') }}
                     </div>
                 </div>
                 <div>
@@ -248,7 +249,7 @@
                     <tr><th>{{ __('lba.status') }}</th><td>{{ optional($examination->examinationStatus)->name ?: '-' }}</td></tr>
                     <tr><th>{{ __('common.branch') }}</th><td>{{ optional($examination->branch)->name ?: '-' }}</td></tr>
                     <tr><th>{{ __('lba.operator') }}</th><td>{{ optional($examination->operator)->name ?: '-' }}</td></tr>
-                    <tr><th>{{ __('lba.mode') }}</th><td>{{ $examination->mode === 'assisted' ? __('lba.mode_assisted') : __('lba.mode_manual') }}</td></tr>
+                    <tr><th>{{ __('lba.mode') }}</th><td>{{ $modeLabels[$examination->mode] ?? ($examination->mode ?: '-') }}</td></tr>
                     <tr><th>{{ __('lba.captured_at') }}</th><td>{{ $fmt($examination->captured_at, 'd/m/Y H:i') }}</td></tr>
                     <tr><th>{{ __('lba.instrument') }}</th><td>{{ $examination->instrument ?: '-' }}</td></tr>
                     <tr><th>{{ __('lba.magnification') }}</th><td>{{ $examination->magnification ?: '-' }}</td></tr>

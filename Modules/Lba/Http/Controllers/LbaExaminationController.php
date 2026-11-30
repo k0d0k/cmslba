@@ -224,7 +224,7 @@ class LbaExaminationController extends BaseCrudController
             'operators'      => $this->operatorOptions(),
             'statuses'       => LbaExaminationStatus::orderBy('id')->get(),
             'cabangs'        => Cabang::orderBy('name')->get(),
-            'modes'          => ['manual' => __('lba.mode_manual'), 'assisted' => __('lba.mode_assisted')],
+            'modes'          => ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')],
             'events'         => $events,
             'startedAt'      => $examination->captured_at ?: ($appointment->starts_at ?: now()),
             'defaultBranch'  => session('active_cabang_id') ?: ($examination->branch_id ?? $appointment->branch_id),
