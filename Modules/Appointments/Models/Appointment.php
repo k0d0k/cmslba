@@ -76,6 +76,12 @@ class Appointment extends Model
         return $this->belongsTo(AppointmentServiceType::class, 'service_type_id');
     }
 
+    /** Catatan konsultasi untuk janji temu ini (menu Konsultasi). */
+    public function consultation(): HasOne
+    {
+        return $this->hasOne(\Modules\Consultation\Models\Consultation::class, 'appointment_id');
+    }
+
     public function statusHistories(): HasMany
     {
         return $this->hasMany(AppointmentStatusHistory::class, 'appointment_id');
