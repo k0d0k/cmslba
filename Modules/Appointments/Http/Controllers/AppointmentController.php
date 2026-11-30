@@ -47,6 +47,9 @@ class AppointmentController extends BaseCrudController
             ['name' => 'mitra_uuid', 'type' => 'relation', 'label' => __('common.mitra'), 'nullable' => true,
                 'hide_in_form' => true, 'hide_in_table' => true,
                 'relation' => ['name' => 'mitra', 'model' => Mitra::class, 'label' => 'name']],
+            // Nomor urut kehadiran (diisi otomatis saat status jadi "Hadir").
+            ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut'), 'nullable' => true,
+                'hide_in_form' => true],
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'), 'nullable' => false,
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
             // Pilihan cabang dibatasi cabang milik mitra yang login.
@@ -70,9 +73,6 @@ class AppointmentController extends BaseCrudController
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
             ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'), 'nullable' => false,
                 'relation' => ['name' => 'status', 'model' => AppointmentStatus::class, 'label' => 'name']],
-            // Nomor urut kehadiran (diisi otomatis saat status jadi "Hadir").
-            ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut'), 'nullable' => true,
-                'hide_in_form' => true],
             ['name' => 'notes', 'type' => 'text', 'label' => __('common.note'), 'nullable' => true],
         ];
     }

@@ -5,15 +5,16 @@
 @section('content')
     @php
         $details = [
-            __('common.patient') => optional($record->patient)->name,
-            __('common.branch') => optional($record->branch)->name,
-            __('events.title') => optional($record->event)->name,
-            __('common.staff') => optional($record->staffUser)->name_with_role,
-            __('appointments.starts_at') => $record->starts_at?->format('d/m/Y H:i'),
-            __('appointments.ends_at') => $record->ends_at?->format('d/m/Y H:i'),
-            __('appointments.service_type') => optional($record->serviceType)->name,
-            __('common.status') => optional($record->status)->name,
-            __('common.note') => $record->notes,
+            ['label' => __('common.patient'), 'value' => optional($record->patient)->name],
+            ['label' => __('common.branch'), 'value' => optional($record->branch)->name],
+            ['label' => __('events.title'), 'value' => optional($record->event)->name],
+            ['label' => __('common.staff'), 'value' => optional($record->staffUser)->name_with_role],
+            ['label' => __('appointments.starts_at'), 'value' => $record->starts_at?->format('d/m/Y H:i')],
+            ['label' => __('appointments.ends_at'), 'value' => $record->ends_at?->format('d/m/Y H:i')],
+            ['label' => __('appointments.service_type'), 'value' => optional($record->serviceType)->name],
+            ['label' => __('common.status'), 'value' => optional($record->status)->name,
+                'sub_label' => __('appointments.no_urut'), 'sub_value' => $record->no_urut],
+            ['label' => __('common.note'), 'value' => $record->notes],
         ];
     @endphp
 
@@ -33,10 +34,14 @@
                 </div>
             </div>
             <div class="card-body grid grid-cols-1 md:grid-cols-2 gap-4">
-                @foreach($details as $label => $value)
+                @foreach($details as $detail)
                     <div>
-                        <div class="text-xs text-slate-500 mb-1">{{ $label }}</div>
-                        <div class="text-sm text-slate-800 whitespace-pre-line">{{ filled($value) ? $value : '-' }}</div>
+                        <div class="text-xs text-slate-500 mb-1">{{ $detail['label'] }}</div>
+                        <div class="text-sm text-slate-800 whitespace-pre-line">{{ filled($detail['value']) ? $detail['value'] : '-' }}</div>
+                        @isset($detail['sub_label'])
+                            <div class="text-xs text-slate-500 mt-2 mb-1">{{ $detail['sub_label'] }}</div>
+                            <div class="text-sm text-slate-800">{{ filled($detail['sub_value']) ? $detail['sub_value'] : '-' }}</div>
+                        @endisset
                     </div>
                 @endforeach
             </div>
