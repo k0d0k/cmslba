@@ -271,6 +271,10 @@
                         <th>{{ __('common.status') }}</th>
                         <td>{{ optional(optional($appointment)->status)->name ?: '-' }}</td>
                     </tr>
+                    <tr>
+                        <th>{{ __('appointments.no_urut') }}</th>
+                        <td>{{ optional($appointment)->no_urut ?: '-' }}</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
