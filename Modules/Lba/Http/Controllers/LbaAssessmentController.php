@@ -83,7 +83,7 @@ class LbaAssessmentController extends BaseCrudController
         return $query->orderByDesc('no_urut');
     }
 
-    public function index(Request $request)
+    public function index()
     {
         $this->authorizeAbility('view');
 
@@ -91,12 +91,12 @@ class LbaAssessmentController extends BaseCrudController
             'fields'        => $this->fields(),
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
-            'filters'       => $this->filters($request),
+            'filters'       => $this->filters(request()),
             'filterCabangs' => Cabang::orderBy('name')->get(),
         ]);
     }
 
-    public function data(Request $request)
+    public function data()
     {
         $this->authorizeAbility('view');
 
