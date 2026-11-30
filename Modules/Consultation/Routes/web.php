@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Route;
 | Route didaftarkan sendiri oleh modul (bukan generator menu di
 | AppServiceProvider) sehingga modul bersifat mandiri. Nama route tetap
 | mengikuti konvensi inti: admin.consultations.*
+|
+| Menu Konsultasi menampilkan janji temu berjenis layanan "Konsultasi" dan
+| menyediakan tombol "Mulai Konsultasi" untuk mencatat sesi konsultasi.
 */
 
 Route::middleware(['web', 'auth', 'tenant'])
@@ -19,9 +22,6 @@ Route::middleware(['web', 'auth', 'tenant'])
 
         Route::get('consultations', [$controller, 'index'])->name('consultations.index');
         Route::get('consultations/data', [$controller, 'data'])->name('consultations.data');
-        Route::get('consultations/create', [$controller, 'create'])->name('consultations.create');
+        Route::get('consultations/start/{appointment}', [$controller, 'start'])->name('consultations.start');
         Route::post('consultations', [$controller, 'store'])->name('consultations.store');
-        Route::get('consultations/{slug}/edit', [$controller, 'edit'])->name('consultations.edit');
-        Route::put('consultations/{slug}', [$controller, 'update'])->name('consultations.update');
-        Route::delete('consultations/{slug}', [$controller, 'destroy'])->name('consultations.destroy');
     });
