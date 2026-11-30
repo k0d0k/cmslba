@@ -215,7 +215,7 @@
                         <dt>{{ __('lba.instrument') }}</dt>
                         <dd>{{ $examination->instrument ?: '-' }}</dd>
                         <dt>{{ __('lba.magnification') }}</dt>
-                        <dd>{{ $examination->magnification ?: '-' }}</dd>
+                        <dd data-ws-exam-magnification>{{ $examination->magnification ?: '-' }}</dd>
                         <dt>{{ __('lba.ws_images') }}</dt>
                         <dd>{{ $imageCount }}</dd>
                     </dl>
@@ -285,6 +285,10 @@
                         <label class="form-label" for="lba-ws-upload-instrument">{{ __('lba.instrument') }}</label>
                         <input class="form-control" id="lba-ws-upload-instrument" type="text" maxlength="255" value="{{ $examination->instrument }}" data-ws-upload-instrument>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="lba-ws-upload-magnification">{{ __('lba.magnification') }}</label>
+                        <input class="form-control" id="lba-ws-upload-magnification" type="text" maxlength="255" value="{{ $examination->magnification }}" data-ws-upload-magnification>
+                    </div>
                     <p class="hidden text-sm text-rose-600" data-ws-upload-error></p>
                     <p class="hidden text-sm text-slate-500" data-ws-upload-progress>
                         {{ __('lba.ws_uploading') }} <span data-ws-upload-percent></span>
@@ -353,6 +357,7 @@
                 metaCaptured: $('[data-ws-meta-captured]'),
                 metaInstrument: $('[data-ws-meta-instrument]'),
                 metaChecksum: $('[data-ws-meta-checksum]'),
+                examMagnification: $('[data-ws-exam-magnification]'),
                 label: $('[data-ws-label]'),
                 notes: $('[data-ws-notes]'),
                 selectedHint: $('[data-ws-selected-hint]'),
@@ -380,6 +385,11 @@
             }[src] || src || '-');
 
             const typeLabel = (type) => (labels.type && labels.type[type]) || type;
+
+            // Perbarui baris "Pembesaran" pada kartu Pemeriksaan setelah unggahan.
+            const applyExamMagnification = (value) => {
+                if (els.examMagnification && value) els.examMagnification.textContent = value;
+            };
 
             const headers = () => ({
                 'Content-Type': 'application/json',
@@ -1003,6 +1013,7 @@
                 form.append('image', file);
                 form.append('source', 'camera');
                 form.append('instrument_label', camDeviceLabel());
+                if (up.magnification && up.magnification.value) form.append('magnification', up.magnification.value);
 
                 // XMLHttpRequest dipakai agar progres unggah dapat ditampilkan.
                 const xhr = new XMLHttpRequest();
@@ -1023,6 +1034,7 @@
                                 state.images.push(data.image);
                                 state.currentImageId = data.image.id;
                                 state.selectedId = null;
+                                applyExamMagnification(data.magnification);
                                 render();
                             }
                         } catch (err) {
@@ -1047,6 +1059,7 @@
                 openBtn: $('[data-ws-upload-open]'),
                 file: $('[data-ws-upload-file]'),
                 instrument: $('[data-ws-upload-instrument]'),
+                magnification: $('[data-ws-upload-magnification]'),
                 progress: $('[data-ws-upload-progress]'),
                 percent: $('[data-ws-upload-percent]'),
                 error: $('[data-ws-upload-error]'),
@@ -1072,10 +1085,12 @@
                 }
 
                 upError('');
+                const magValue = up.magnification ? up.magnification.value : '';
                 const body = new FormData();
                 body.append('image', up.file.files[0]);
                 body.append('source', 'upload');
                 if (up.instrument && up.instrument.value) body.append('instrument_label', up.instrument.value);
+                if (magValue) body.append('magnification', magValue);
 
                 show(up.progress, true);
                 if (up.percent) up.percent.textContent = '0%';
@@ -1101,6 +1116,7 @@
                                 state.images.push(data.image);
                                 state.currentImageId = data.image.id;
                                 state.selectedId = null;
+                                applyExamMagnification(data.magnification || magValue);
                                 form.reset();
                                 closeUploadModal();
                                 render();
