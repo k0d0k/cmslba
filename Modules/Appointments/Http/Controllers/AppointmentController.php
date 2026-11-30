@@ -371,9 +371,27 @@ class AppointmentController extends BaseCrudController
             . '<i data-lucide="eye"></i> ' . e(__('common.view')) . '</a>';
     }
 
+    /** Saat janji temu sudah Hadir, sembunyikan tombol Edit (hanya tombol Lihat). */
+    protected function canEditRow($row): bool
+    {
+        return (int) $row->status_id !== Appointment::STATUS_HADIR;
+    }
+
+    /** Saat janji temu sudah Hadir, sembunyikan tombol Hapus (hanya tombol Lihat). */
+    protected function canDeleteRow($row): bool
+    {
+        return (int) $row->status_id !== Appointment::STATUS_HADIR;
+    }
+
     protected function rowActions($row): string
     {
         if (! $this->can('update')) {
+            return '';
+        }
+
+        // Janji temu yang sudah "Hadir" hanya menampilkan tombol Lihat,
+        // tombol perubahan status lain disembunyikan.
+        if ((int) $row->status_id === Appointment::STATUS_HADIR) {
             return '';
         }
 

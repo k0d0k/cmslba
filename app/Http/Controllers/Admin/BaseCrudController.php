@@ -316,13 +316,13 @@ abstract class BaseCrudController extends Controller
             $html = '<div class="flex flex-wrap items-center gap-2">';
             $html .= $this->rowActionsBeforeUpdate($row);
 
-            if ($this->can('update')) {
+            if ($this->can('update') && $this->canEditRow($row)) {
                 $html .= '<a href="' . route($this->routeName . '.edit', $row->getRouteKey()) . '" class="btn btn-sm btn-primary"><i data-lucide="pencil"></i> ' . __('common.edit') . '</a>';
             }
 
             $html .= $this->rowActions($row);
 
-            if ($this->can('delete')) {
+            if ($this->can('delete') && $this->canDeleteRow($row)) {
                 $html .= '<button type="button" class="js-delete btn btn-sm btn-danger" data-url="' . route($this->routeName . '.destroy', $row->getRouteKey()) . '"><i data-lucide="trash-2"></i> ' . __('common.delete') . '</button>';
             }
 
@@ -352,6 +352,18 @@ abstract class BaseCrudController extends Controller
     protected function rowActionsBeforeUpdate($row): string
     {
         return '';
+    }
+
+    /** Apakah tombol Edit ditampilkan pada baris ini (dapat dioverride). */
+    protected function canEditRow($row): bool
+    {
+        return true;
+    }
+
+    /** Apakah tombol Hapus ditampilkan pada baris ini (dapat dioverride). */
+    protected function canDeleteRow($row): bool
+    {
+        return true;
     }
 
     public function create()

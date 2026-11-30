@@ -36,4 +36,18 @@ return [
     'status_completed'   => 'Selesai',
     'status_cancelled'   => 'Dibatalkan',
     'status_no_show'     => 'Tidak Hadir',
+
+    'status_updated' => 'Status temu janji berjaya dikemas kini.',
+    'status_modal_title' => 'Tukar Status Temu Janji',
+    'next_status' => 'Status Seterusnya',
+    'status_note_placeholder' => 'Catatan (pilihan)',
+    'status_confirm_button' => 'Sahkan',
+
+    'action_confirm' => 'Sahkan',
+    'action_check_in' => 'Hadir',
+    'action_cancel' => 'Batal',
+    'action_set_status' => 'Jadikan :status',
+
+    'history' => 'Sejarah Status',
+    'no_history' => 'Belum ada sejarah status.',
 ];

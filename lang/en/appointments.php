@@ -36,4 +36,18 @@ return [
     'status_completed'   => 'Completed',
     'status_cancelled'   => 'Cancelled',
     'status_no_show'     => 'No Show',
+
+    'status_updated' => 'Appointment status updated successfully.',
+    'status_modal_title' => 'Change Appointment Status',
+    'next_status' => 'Next Status',
+    'status_note_placeholder' => 'Note (optional)',
+    'status_confirm_button' => 'Confirm',
+
+    'action_confirm' => 'Confirm',
+    'action_check_in' => 'Check In',
+    'action_cancel' => 'Cancel',
+    'action_set_status' => 'Set to :status',
+
+    'history' => 'Status History',
+    'no_history' => 'No status history yet.',
 ];
