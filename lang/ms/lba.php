@@ -136,4 +136,11 @@ return [
     'ws_ai_hint'         => 'Cadangan AI belum disemak dan bukan diagnosis. Operator yang kompeten mesti mengesahkannya sebelum penggunaan klinikal apa-apa.',
     'ws_badge_ai'        => 'AI',
     'ws_badge_human'     => 'Manusia',
+    'ws_upload'          => 'Muat Naik Imej',
+    'ws_upload_title'    => 'Muat Naik Imej Mikroskop',
+    'ws_upload_file'     => 'Fail Imej',
+    'ws_upload_hint'     => 'Format JPG/PNG, maks 20 MB. Imej disimpan secara peribadi pada pemeriksaan ini.',
+    'ws_upload_submit'   => 'Muat Naik',
+    'ws_upload_file_required' => 'Sila pilih fail imej terlebih dahulu.',
+    'ws_upload_error'    => 'Imej gagal dimuat naik. Sila cuba lagi.',
 ];

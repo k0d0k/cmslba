@@ -136,4 +136,11 @@ return [
     'ws_ai_hint'         => 'AI suggestions are unreviewed and not a diagnosis. A competent operator must verify them before any clinical use.',
     'ws_badge_ai'        => 'AI',
     'ws_badge_human'     => 'Human',
+    'ws_upload'          => 'Upload Image',
+    'ws_upload_title'    => 'Upload Microscope Image',
+    'ws_upload_file'     => 'Image File',
+    'ws_upload_hint'     => 'JPG/PNG format, max 20 MB. The image is stored privately under this examination.',
+    'ws_upload_submit'   => 'Upload',
+    'ws_upload_file_required' => 'Please choose an image file first.',
+    'ws_upload_error'    => 'The image could not be uploaded. Please try again.',
 ];

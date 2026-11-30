@@ -224,6 +224,8 @@ class LbaAssessmentController extends BaseCrudController
                 'captureGeneric'  => __('lba.ws_capture_generic'),
                 'uploading'       => __('lba.ws_uploading'),
                 'instrumentFallback' => __('lba.instrument'),
+                'uploadFileRequired' => __('lba.ws_upload_file_required'),
+                'uploadError'        => __('lba.ws_upload_error'),
             ],
             'images' => $images->map(fn (LbaImage $image) => $this->imagePayload($image))->values(),
             'annotations' => $annotations->map(fn (LbaAnnotation $a) => $this->annotationPayload($a))->values(),
