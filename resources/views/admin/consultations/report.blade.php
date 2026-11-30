@@ -111,8 +111,8 @@
                 <thead>
                     <tr>
                         <th rowspan="2">{{ __('consultation.number_short') }}</th>
-                        <th rowspan="2">{{ __('common.branch') }}</th>
-                        <th rowspan="2">{{ __('consultation.staff_col') }}</th>
+                        <th rowspan="2" width="10%">{{ __('common.branch') }}</th>
+                        <th rowspan="2" width="20%">{{ __('consultation.staff_col') }}</th>
                         <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
                     </tr>
                     <tr>
@@ -160,8 +160,8 @@
                 <thead>
                     <tr>
                         <th rowspan="2">{{ __('consultation.number_short') }}</th>
-                        <th rowspan="2">{{ __('common.branch') }}</th>
-                        <th rowspan="2">{{ __('consultation.channel_col') }}</th>
+                        <th rowspan="2" width="10%">{{ __('common.branch') }}</th>
+                        <th rowspan="2" width="20%">{{ __('consultation.channel_col') }}</th>
                         <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
                     </tr>
                     <tr>
@@ -198,10 +198,7 @@
             </table>
         </div>
 
-        <footer class="appointment-report-staff">
-            <span>{{ __('consultation.report_staff') }}</span>
-            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
-        </footer>
+      
     </article>
 
     {{-- ============= HALAMAN 2 DST: LAPORAN BERDASARKAN TANGGAL ============= --}}
@@ -249,8 +246,8 @@
                         <thead>
                             <tr>
                                 <th rowspan="2">{{ __('consultation.number_short') }}</th>
-                                <th rowspan="2">{{ __('common.patient') }}</th>
-                                <th rowspan="2">{{ __('consultation.staff_col') }}</th>
+                                <th rowspan="2" width="15%">{{ __('common.patient') }}</th>
+                                <th rowspan="2" width="15%">{{ __('consultation.staff_col') }}</th>
                                 <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
                             </tr>
                             <tr>
@@ -301,5 +298,9 @@
         @empty
             <div class="appointment-report-empty">{{ __('consultation.report_empty') }}</div>
         @endforelse
+          <footer class="appointment-report-staff">
+            <span>{{ __('consultation.report_staff') }}</span>
+            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
+        </footer>
     </article>
 @endsection
