@@ -136,4 +136,11 @@ return [
     'ws_ai_hint'         => 'Saran AI belum ditinjau dan bukan diagnosis. Operator yang kompeten harus memverifikasinya sebelum penggunaan klinis apa pun.',
     'ws_badge_ai'        => 'AI',
     'ws_badge_human'     => 'Manusia',
+    'ws_upload'          => 'Upload Gambar',
+    'ws_upload_title'    => 'Upload Gambar Mikroskop',
+    'ws_upload_file'     => 'Berkas Gambar',
+    'ws_upload_hint'     => 'Format JPG/PNG, maks 20 MB. Gambar disimpan secara privat pada pemeriksaan ini.',
+    'ws_upload_submit'   => 'Unggah',
+    'ws_upload_file_required' => 'Silakan pilih berkas gambar terlebih dahulu.',
+    'ws_upload_error'    => 'Gambar gagal diunggah. Silakan coba lagi.',
 ];

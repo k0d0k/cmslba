@@ -109,6 +109,11 @@
                 </p>
             </div>
             <div class="lba-ws__bar-actions">
+                @if ($config['canAnnotate'] ?? false)
+                    <button class="lba-ws__btn" type="button" data-modal-target="lba-ws-upload-modal" data-ws-upload-open>
+                        <i data-lucide="upload"></i> {{ __('lba.ws_upload') }}
+                    </button>
+                @endif
                 <a class="lba-ws__btn lba-ws__btn--primary" href="{{ route($routeName . '.review', $examination->getRouteKey()) }}">
                     <i data-lucide="clipboard-check"></i> {{ __('lba.ws_assessment_form') }}
                 </a>
@@ -253,6 +258,44 @@
                     <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
                 </div>
             </aside>
+        </div>
+
+        {{-- ==================== Modal unggah gambar ==================== --}}
+        <div class="modal-overlay" id="lba-ws-upload-modal" data-modal data-ws-upload-modal>
+            <div class="modal-box w-full max-w-lg">
+                <div class="mb-3 flex items-start justify-between gap-3">
+                    <h3 class="text-base font-semibold text-slate-800">{{ __('lba.ws_upload_title') }}</h3>
+                    <button class="text-xl leading-none text-slate-400 hover:text-slate-600" type="button" data-modal-close aria-label="{{ __('common.close') }}">&times;</button>
+                </div>
+                <form data-ws-upload-form>
+                    <div class="mb-3">
+                        <label class="form-label" for="lba-ws-upload-file">{{ __('lba.ws_upload_file') }}</label>
+                        <input class="form-control" id="lba-ws-upload-file" type="file" accept="image/*" required data-ws-upload-file>
+                        <p class="lba-ws__hint mt-1">{{ __('lba.ws_upload_hint') }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="lba-ws-upload-source">{{ __('lba.ws_source') }}</label>
+                        <select class="form-control" id="lba-ws-upload-source" data-ws-upload-source>
+                            <option value="upload">{{ __('lba.source_upload') }}</option>
+                            <option value="manual_import">{{ __('lba.source_manual_import') }}</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="lba-ws-upload-instrument">{{ __('lba.instrument') }}</label>
+                        <input class="form-control" id="lba-ws-upload-instrument" type="text" maxlength="255" value="{{ $examination->instrument }}" data-ws-upload-instrument>
+                    </div>
+                    <p class="hidden text-sm text-rose-600" data-ws-upload-error></p>
+                    <p class="hidden text-sm text-slate-500" data-ws-upload-progress>
+                        {{ __('lba.ws_uploading') }} <span data-ws-upload-percent></span>
+                    </p>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <button class="btn btn-secondary" type="button" data-modal-close>{{ __('common.cancel') }}</button>
+                        <button class="btn btn-primary" type="submit" data-ws-upload-submit>
+                            <i data-lucide="upload"></i> {{ __('lba.ws_upload_submit') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -992,6 +1035,101 @@
                     camError(labels.captureGeneric || '');
                 };
                 xhr.send(form);
+            }
+
+            // ------------------------------------------------------------------
+            // Unggah gambar (modal)
+            // ------------------------------------------------------------------
+            const up = {
+                form: $('[data-ws-upload-form]'),
+                openBtn: $('[data-ws-upload-open]'),
+                file: $('[data-ws-upload-file]'),
+                source: $('[data-ws-upload-source]'),
+                instrument: $('[data-ws-upload-instrument]'),
+                progress: $('[data-ws-upload-progress]'),
+                percent: $('[data-ws-upload-percent]'),
+                error: $('[data-ws-upload-error]'),
+                submit: $('[data-ws-upload-submit]'),
+                modal: $('[data-ws-upload-modal]'),
+            };
+
+            function upError(text) {
+                if (up.error) {
+                    up.error.textContent = text || '';
+                    show(up.error, !!text);
+                }
+            }
+
+            function closeUploadModal() {
+                if (up.modal) up.modal.classList.remove('open');
+            }
+
+            function uploadImage(form) {
+                if (!up.file || !up.file.files || !up.file.files.length) {
+                    upError(labels.uploadFileRequired || '');
+                    return;
+                }
+
+                upError('');
+                const body = new FormData();
+                body.append('image', up.file.files[0]);
+                body.append('source', (up.source && up.source.value) || 'upload');
+                if (up.instrument && up.instrument.value) body.append('instrument_label', up.instrument.value);
+
+                show(up.progress, true);
+                if (up.percent) up.percent.textContent = '0%';
+                if (up.submit) up.submit.disabled = true;
+
+                // XMLHttpRequest dipakai agar progres unggah dapat ditampilkan.
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', cfg.urls.imageStore, true);
+                xhr.setRequestHeader('Accept', 'application/json');
+                xhr.setRequestHeader('X-CSRF-TOKEN', cfg.csrf);
+                xhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable && up.percent) {
+                        up.percent.textContent = Math.round((e.loaded / e.total) * 100) + '%';
+                    }
+                };
+                xhr.onload = function () {
+                    show(up.progress, false);
+                    if (up.submit) up.submit.disabled = false;
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            const data = JSON.parse(xhr.responseText);
+                            if (data.image) {
+                                state.images.push(data.image);
+                                state.currentImageId = data.image.id;
+                                state.selectedId = null;
+                                form.reset();
+                                closeUploadModal();
+                                render();
+                                return;
+                            }
+                        } catch (err) { /* jatuh ke galat umum */ }
+                    }
+                    upError(labels.uploadError || '');
+                };
+                xhr.onerror = function () {
+                    show(up.progress, false);
+                    if (up.submit) up.submit.disabled = false;
+                    upError(labels.uploadError || '');
+                };
+                xhr.send(body);
+            }
+
+            if (up.form) {
+                up.form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    uploadImage(up.form);
+                });
+            }
+
+            if (up.openBtn) {
+                up.openBtn.addEventListener('click', function () {
+                    upError('');
+                    show(up.progress, false);
+                    if (up.form) up.form.reset();
+                });
             }
 
             // ------------------------------------------------------------------
