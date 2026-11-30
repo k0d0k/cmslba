@@ -33,10 +33,10 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('lba_assessments', [$assessment, 'index'])->name('lba_assessments.index');
         Route::get('lba_assessments/data', [$assessment, 'data'])->name('lba_assessments.data');
         Route::get('lba_assessments/create', [$assessment, 'create'])->name('lba_assessments.create');
+        Route::get('lba_assessments/start/{appointment}', [$assessment, 'start'])->name('lba_assessments.start');
+        Route::post('lba_assessments/begin/{appointment}', [$assessment, 'beginSession'])->name('lba_assessments.begin');
+        Route::get('lba_assessments/{examination}/review', [$assessment, 'review'])->name('lba_assessments.review');
         Route::post('lba_assessments', [$assessment, 'store'])->name('lba_assessments.store');
-        Route::get('lba_assessments/{slug}/edit', [$assessment, 'edit'])->name('lba_assessments.edit');
-        Route::put('lba_assessments/{slug}', [$assessment, 'update'])->name('lba_assessments.update');
-        Route::delete('lba_assessments/{slug}', [$assessment, 'destroy'])->name('lba_assessments.destroy');
 
         $image = LbaImageController::class;
         Route::get('lba_images', [$image, 'index'])->name('lba_images.index');

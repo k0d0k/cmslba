@@ -18,6 +18,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         $controller = SinaController::class;
 
         Route::get('sina', [$controller, 'index'])->name('sina.index');
+        Route::get('sina/chat', [$controller, 'chat'])->name('sina.chat');
         Route::get('sina/data', [$controller, 'data'])->name('sina.data');
         Route::get('sina/topups', [$controller, 'topups'])->name('sina.topups');
         Route::post('sina/config', [$controller, 'updateConfig'])->name('sina.config');
