@@ -109,6 +109,10 @@
                     <label class="form-label">{{ __('common.status') }}</label>
                     <div class="form-control bg-slate-50 text-slate-600">{{ optional(optional($appointment)->status)->name ?: '-' }}</div>
                 </div>
+                 <div>
+                    <label class="form-label mt-2">{{ __('appointments.no_urut') }}</label>
+                    <div class="form-control bg-slate-50 text-slate-600">{{ $appointment->no_urut ?: '-' }}</div>
+                </div>
             </div>
         </div>
 

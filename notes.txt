@@ -1,0 +1,4 @@
+ALUR KERJA
+1. Mitra Register => status pending
+2. Admin Principal => Aktifasi (beserta paket dan fitur yang dibilih) => Mitra Aktif
+3. Role Mitra hanya bisa melihat data sesuai mitra dan cabang-cabangnya 
