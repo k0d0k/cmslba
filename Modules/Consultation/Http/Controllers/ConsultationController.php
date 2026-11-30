@@ -155,8 +155,8 @@ class ConsultationController extends BaseCrudController
     }
 
     /**
-     * Form konsultasi (data pendaftar + jenis janji temu) dengan started_at
-     * diambil dari waktu tombol "Mulai Konsultasi" diklik.
+     * Form konsultasi (data pendaftar + jenis janji temu). started_at diisi
+     * dengan tanggal & jam saat halaman form ini ditampilkan.
      */
     public function start($appointment)
     {
@@ -174,6 +174,7 @@ class ConsultationController extends BaseCrudController
             ->limit(50)
             ->get();
 
+        // Waktu halaman form ditampilkan.
         $startedAt = now();
 
         return view($this->view . '.form', [
@@ -185,6 +186,7 @@ class ConsultationController extends BaseCrudController
             'staffs'         => $this->operatorOptions(),
             'serviceTypes'   => AppointmentServiceType::orderBy('name')->get(),
             'channels'       => ConsultationChannel::orderBy('name')->get(),
+            'statuses'       => ConsultationStatus::orderBy('id')->get(),
             'histories'      => $histories,
             'startedAt'      => $startedAt,
             'defaultBranch'  => session('active_cabang_id') ?: $appointment->branch_id,
@@ -192,8 +194,8 @@ class ConsultationController extends BaseCrudController
     }
 
     /**
-     * Simpan konsultasi: started_at diisi saat tombol diklik (dikirim sebagai
-     * input tersembunyi), ended_at diisi saat tombol simpan diklik.
+     * Simpan konsultasi: started_at diambil dari waktu halaman form ditampilkan
+     * (dikirim sebagai input), ended_at diisi saat tombol simpan diklik.
      */
     public function store(Request $request)
     {
@@ -205,6 +207,7 @@ class ConsultationController extends BaseCrudController
             'staff_user_id'  => ['nullable', 'string'],
             'type'           => ['nullable'],
             'channel_id'     => ['required', 'integer'],
+            'status'         => ['nullable', 'integer'],
             'started_at'     => ['nullable', 'date'],
             'reason'         => ['nullable', 'string', 'max:2000'],
             'summary'        => ['nullable', 'string', 'max:5000'],
@@ -219,7 +222,9 @@ class ConsultationController extends BaseCrudController
         $appointment = Appointment::findOrFail($data['appointment_id']);
         $startedAt = ! empty($data['started_at']) ? Carbon::parse($data['started_at']) : now();
 
-        $completedStatusId = ConsultationStatus::firstOrCreate(['name' => self::STATUS_COMPLETED])->id;
+        // Status konsultasi: pakai pilihan pada form, fallback ke "Selesai".
+        $status = ConsultationStatus::find($data['status'] ?? null)
+            ?? ConsultationStatus::firstOrCreate(['name' => self::STATUS_COMPLETED]);
 
         $consultation = Consultation::create([
             'appointment_id' => $appointment->id,
@@ -228,7 +233,7 @@ class ConsultationController extends BaseCrudController
             'staff_user_id'  => $data['staff_user_id'] ?: $appointment->staff_user_id,
             'type'           => $data['type'] ?: $appointment->service_type_id,
             'channel_id'     => $data['channel_id'],
-            'status'         => $completedStatusId,
+            'status'         => $status->id,
             'started_at'     => $startedAt,
             'ended_at'       => now(),
             'reason'         => $data['reason'] ?? null,
@@ -239,7 +244,7 @@ class ConsultationController extends BaseCrudController
         ConsultationStatusHistory::create([
             'consultation_id' => $consultation->id,
             'from_status'     => self::STATUS_SCHEDULED,
-            'to_status'       => self::STATUS_COMPLETED,
+            'to_status'       => $status->name,
             'changed_by'      => auth()->id(),
             'note'            => $data['summary'] ?? null,
             'changed_at'      => now(),
