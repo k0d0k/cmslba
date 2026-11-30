@@ -21,6 +21,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         $controller = \Modules\Consultation\Http\Controllers\ConsultationController::class;
 
         Route::get('consultations', [$controller, 'index'])->name('consultations.index');
+        Route::get('consultations/report', [\Modules\Consultation\Http\Controllers\ConsultationReportController::class, 'report'])->name('consultations.report');
         Route::get('consultations/data', [$controller, 'data'])->name('consultations.data');
         Route::get('consultations/start/{appointment}', [$controller, 'start'])->name('consultations.start');
         Route::post('consultations/begin/{appointment}', [$controller, 'beginSession'])->name('consultations.begin');
