@@ -7,16 +7,12 @@
         $tableFields = collect($fields)
             ->reject(fn ($f) => !empty($f['hide_in_table']) || ($f['type'] ?? null) === 'section' || empty($f['name']))
             ->values();
-        $columns = $tableFields->map(fn ($f) => [
-            'data' => $f['name'],
-            'name' => $f['name'],
-            'searchable' => ($f['searchable'] ?? true) && ($f['type'] ?? null) !== 'image',
-        ])->all();
-        // Halaman ini mensyaratkan izin lihat; kolom aksi tetap diperlukan
-        // untuk tautan detail meski pengguna tidak memiliki izin ubah/hapus.
-        $hasActions = true;
+        $columns = $tableFields->map(fn ($f) => ['data' => $f['name'], 'name' => $f['name']])->all();
+        $hasActions = $canUpdate || $canDelete;
         // Hanya filter terisi yang diteruskan ke endpoint DataTables.
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+        $filterQuery = $activeFilters;
+        $activeStatusId = (string) ($filters['status_id'] ?? '');
         $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
         $toPickerDate = function ($value): string {
             if (blank($value)) {
@@ -107,10 +103,14 @@
         </div>
     </div>
 
-    {{-- Dashboard jumlah per status --}}
+    {{-- Dashboard jumlah per status (klik kartu untuk menyaring tabel) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
         @foreach($statusCards as $i => $card)
-            <div class="card">
+            @php $isActive = $activeStatusId === (string) $card['id']; @endphp
+            <a href="{{ route($routeName . '.index', array_merge($filterQuery, ['status_id' => $card['id']])) }}"
+               class="card block transition hover:shadow-md"
+               title="{{ $card['name'] }}"
+               @if($isActive) style="box-shadow: 0 0 0 2px var(--color-primary);" @endif>
                 <div class="card-body">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $palette[$i % count($palette)] }}"></span>
@@ -118,7 +118,7 @@
                     </div>
                     <div class="mt-1 text-2xl font-semibold text-slate-700">{{ $card['total'] }}</div>
                 </div>
-            </div>
+            </a>
         @endforeach
         <div class="card">
             <div class="card-body">
@@ -157,48 +157,6 @@
                 </thead>
                 <tbody></tbody>
             </table>
-        </div>
-    </div>
-
-    <div id="appointment-status-modal" class="modal-overlay" data-modal>
-        <div class="modal-box w-full max-w-2xl">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-                <h3 class="text-lg font-semibold text-slate-800">{{ __('appointments.status_modal_title') }}</h3>
-                <button type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none" data-modal-close>&times;</button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-                @foreach([
-                    __('common.patient') => 'patient',
-                    __('appointments.starts_at') => 'starts-at',
-                    __('appointments.ends_at') => 'ends-at',
-                    __('events.title') => 'event',
-                    __('common.branch') => 'branch',
-                    __('common.staff') => 'staff',
-                    __('appointments.service_type') => 'service',
-                    __('common.status') => 'current-status',
-                    __('appointments.next_status') => 'next-status',
-                ] as $label => $key)
-                    <div class="rounded-md bg-slate-50 p-3">
-                        <div class="text-xs text-slate-500">{{ $label }}</div>
-                        <div class="text-sm font-medium text-slate-800 mt-1" data-appointment-status-detail="{{ $key }}">-</div>
-                    </div>
-                @endforeach
-            </div>
-
-            <form method="POST" action="#" data-appointment-status-form class="space-y-4">
-                @csrf
-                <input type="hidden" name="status_id" value="">
-                <div>
-                    <label class="form-label" for="appointment-status-note">{{ __('common.note') }}</label>
-                    <textarea id="appointment-status-note" name="note" rows="3" maxlength="5000"
-                              class="form-control" placeholder="{{ __('appointments.status_note_placeholder') }}"></textarea>
-                </div>
-                <div class="flex justify-end gap-2">
-                    <button type="button" class="btn btn-secondary" data-modal-close>{{ __('common.cancel') }}</button>
-                    <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> {{ __('appointments.status_confirm_button') }}</button>
-                </div>
-            </form>
         </div>
     </div>
 @endsection

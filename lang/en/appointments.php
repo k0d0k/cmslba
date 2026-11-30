@@ -2,6 +2,7 @@
 
 return [
     'title'        => 'Appointment',
+    'no_urut'      => 'Queue No.',
     'starts_at'    => 'Start',
     'ends_at'      => 'End',
     'service_type' => 'Service Type',

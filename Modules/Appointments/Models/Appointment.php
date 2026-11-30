@@ -16,13 +16,16 @@ class Appointment extends Model
 {
     use HasUlids;
 
+    /** id status "Hadir" pada master appointments_status. */
+    public const STATUS_HADIR = 3;
+
     protected $connection = 'tenant';
 
     protected $table = 'appointments';
 
     protected $fillable = [
         'mitra_uuid', 'patient_id', 'branch_id', 'events_id', 'staff_user_id', 'starts_at', 'ends_at',
-        'service_type_id', 'status_id', 'notes', 'created_by',
+        'service_type_id', 'status_id', 'no_urut', 'notes', 'created_by',
     ];
 
     protected $casts = [
@@ -37,6 +40,34 @@ class Appointment extends Model
                 $appointment->created_by = (string) auth()->id();
             }
         });
+
+        // Saat status menjadi "Hadir", isi no_urut bila belum ada.
+        static::saving(function (Appointment $appointment) {
+            if ((int) $appointment->status_id === self::STATUS_HADIR && blank($appointment->no_urut)) {
+                $appointment->no_urut = static::generateNoUrut();
+            }
+        });
+    }
+
+    /**
+     * Nomor urut kehadiran dengan format `yymmdd-nnn` (mis. 261130-001).
+     * Nomor urut dimulai dari 1 dan direset setiap hari sesuai tanggal kehadiran.
+     */
+    public static function generateNoUrut(): string
+    {
+        $prefix = now()->format('ymd');
+
+        $last = static::query()
+            ->where('no_urut', 'like', $prefix . '-%')
+            ->orderByDesc('no_urut')
+            ->value('no_urut');
+
+        $next = 1;
+        if ($last && preg_match('/-(\d+)$/', $last, $matches)) {
+            $next = (int) $matches[1] + 1;
+        }
+
+        return $prefix . '-' . str_pad((string) $next, 3, '0', STR_PAD_LEFT);
     }
 
     /** Relasi ke mitra pada database pusat (mitras.uuid). */
