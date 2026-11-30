@@ -49,6 +49,12 @@ class ConsultationController extends BaseCrudController
     /** id status konsultasi "Sedang Berlangsung" (= 2) pada master consultation_status. */
     protected const STATUS_IN_PROGRESS_ID = 2;
 
+    /** id status konsultasi "Selesai" (= 3) pada master consultation_status. */
+    protected const STATUS_DONE_ID = 3;
+
+    /** id status konsultasi "Dibatalkan" (= 4) pada master consultation_status. */
+    protected const STATUS_CANCELLED_ID = 4;
+
     /** id status janji temu "Hadir" (appointments_status). */
     protected const APPOINTMENT_STATUS_HADIR = 3;
 
@@ -160,9 +166,9 @@ class ConsultationController extends BaseCrudController
         $dt->addColumn('actions', function ($row) {
             $consultation = $row->consultation;
 
-            // Bila konsultasi sudah ada dan statusnya bukan "Terjadwal", tampilkan
-            // tombol "Lihat Konsultasi"; selain itu tampilkan "Mulai Konsultasi".
-            if ($consultation && (int) $consultation->status !== self::STATUS_SCHEDULED_ID) {
+            // Tombol "Lihat Konsultasi" hanya muncul bila konsultasi sudah
+            // Selesai (3) atau Dibatalkan (4); selain itu "Mulai Konsultasi".
+            if ($consultation && in_array((int) $consultation->status, [self::STATUS_DONE_ID, self::STATUS_CANCELLED_ID], true)) {
                 return '<a href="' . route($this->routeName . '.review', $consultation->getRouteKey()) . '" class="btn btn-sm btn-secondary">'
                     . '<i data-lucide="eye"></i> ' . __('consultation.view') . '</a>';
             }
@@ -254,6 +260,7 @@ class ConsultationController extends BaseCrudController
             'patient'      => $consultation->patient,
             'histories'    => $histories,
             'showEdit'     => request()->boolean('edit'),
+            'selectedMitra' => $this->currentMitra(),
         ]);
     }
 

@@ -133,6 +133,12 @@ class MenuSeeder extends Seeder
                 'route_name' => 'admin.consultations.index', 'resource' => 'Consultation',
                 'module_key' => 'consultations', 'is_crud' => true,
             ],
+            [
+                'key' => 'consultation_report', 'icon' => 'clipboard-list', 'sort' => 1, 'parent' => 'consultations_group',
+                'title' => ['id' => 'Menu Laporan Konsultasi', 'en' => 'Consultation Report', 'ms' => 'Laporan Konsultasi'],
+                'route_name' => 'admin.consultations.report',
+                'module_key' => 'consultations',
+            ],
 
             // ── Commerce (group) ────────────────────────────────────────
             [
