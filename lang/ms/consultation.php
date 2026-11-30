@@ -31,4 +31,8 @@ return [
     'history_note'     => 'Catatan',
     'history_result'   => 'Hasil Konsultasi',
     'history_empty'    => 'Tiada riwayat konsultasi lagi.',
+    'confirm_start'    => 'Adakah anda ingin memulakan Konsultasi?',
+    'confirm_start_title' => 'Pengesahan',
+    'confirm_start_yes'   => 'Ya, Mula',
+    'session_started'     => 'Konsultasi telah dimulakan.',
 ];

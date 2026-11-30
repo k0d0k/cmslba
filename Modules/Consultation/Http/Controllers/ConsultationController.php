@@ -43,6 +43,12 @@ class ConsultationController extends BaseCrudController
     /** id status konsultasi "Terjadwal" (= 1) pada master consultation_status. */
     protected const STATUS_SCHEDULED_ID = 1;
 
+    /** Nama status konsultasi "Sedang Berlangsung" pada master consultation_status. */
+    protected const STATUS_IN_PROGRESS = 'Sedang Berlangsung';
+
+    /** id status konsultasi "Sedang Berlangsung" (= 2) pada master consultation_status. */
+    protected const STATUS_IN_PROGRESS_ID = 2;
+
     /** id status janji temu "Hadir" (appointments_status). */
     protected const APPOINTMENT_STATUS_HADIR = 3;
 
@@ -161,8 +167,15 @@ class ConsultationController extends BaseCrudController
                     . '<i data-lucide="eye"></i> ' . __('consultation.view') . '</a>';
             }
 
-            return '<a href="' . route($this->routeName . '.start', $row->getRouteKey()) . '" class="btn btn-sm btn-primary">'
-                . '<i data-lucide="message-square-plus"></i> ' . __('consultation.start') . '</a>';
+            return '<form method="POST" action="' . route($this->routeName . '.begin', $row->getRouteKey()) . '"'
+                . ' class="js-confirm inline"'
+                . ' data-title="' . e(__('consultation.confirm_start_title')) . '"'
+                . ' data-confirm="' . e(__('consultation.confirm_start')) . '"'
+                . ' data-confirm-text="' . e(__('consultation.confirm_start_yes')) . '">'
+                . '<input type="hidden" name="_token" value="' . csrf_token() . '">'
+                . '<button type="submit" class="btn btn-sm btn-primary">'
+                . '<i data-lucide="message-square-plus"></i> ' . __('consultation.start') . '</button>'
+                . '</form>';
         });
 
         $dt->rawColumns(['actions']);
@@ -242,6 +255,56 @@ class ConsultationController extends BaseCrudController
             'histories'    => $histories,
             'showEdit'     => request()->boolean('edit'),
         ]);
+    }
+
+    /**
+     * Mulai sesi konsultasi (dipanggil dari tombol "Mulai Konsultasi" pada index
+     * setelah konfirmasi). Membuat/memperbarui catatan konsultasi dengan status
+     * "Sedang Berlangsung" dan `started_at` saat ini, lalu membuka form konsultasi
+     * agar detail lain (kanal, keluhan, ringkasan) dapat dilengkapi.
+     */
+    public function beginSession($appointment)
+    {
+        $this->authorizeAbility('create');
+
+        $appointment = Appointment::findOrFail($appointment);
+
+        $status = ConsultationStatus::find(self::STATUS_IN_PROGRESS_ID)
+            ?? ConsultationStatus::firstOrCreate(['name' => self::STATUS_IN_PROGRESS]);
+
+        $existing = Consultation::where('appointment_id', $appointment->id)->first();
+
+        $consultation = Consultation::updateOrCreate(
+            ['appointment_id' => $appointment->id],
+            [
+                'patient_id'    => $appointment->patient_id,
+                'branch_id'     => $appointment->branch_id,
+                'staff_user_id' => $appointment->staff_user_id,
+                'type'          => $appointment->service_type_id,
+                'channel_id'    => optional($existing)->channel_id,
+                'status'        => $status->id,
+                'started_at'    => now(),
+                'reason'        => optional($existing)->reason,
+                'summary'       => optional($existing)->summary,
+            ],
+        );
+
+        // Catat riwayat perubahan status konsultasi.
+        ConsultationStatusHistory::create([
+            'consultation_id' => $consultation->id,
+            'from_status'     => optional(optional($existing)->consultationStatus)->name,
+            'to_status'       => $status->name,
+            'changed_by'      => auth()->id(),
+            'note'            => null,
+            'changed_at'      => now(),
+        ]);
+
+        // Pastikan janji temu ditandai Hadir.
+        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+
+        return redirect()
+            ->route($this->routeName . '.start', $appointment->getRouteKey())
+            ->with('success', __('consultation.session_started'));
     }
 
     /**
