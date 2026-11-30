@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Cabang\Models\Cabang;
 use Modules\Lba\Models\LbaAnalysisJob;
 use Modules\Lba\Models\LbaAnnotation;
+use Modules\Lba\Models\LbaAssessment;
 use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
@@ -157,7 +158,63 @@ class LbaAssessmentController extends BaseCrudController
             'patient'      => $examination->patient,
             'events'       => $events,
             'selectedMitra' => $this->currentMitra(),
+            'canCreate'    => $this->can('create'),
+            'canUpdate'    => $this->can('update'),
         ]);
+    }
+
+    /**
+     * Simpan (buat/perbarui) penilaian LBA untuk sebuah pemeriksaan.
+     *
+     * Bila `assessment_id` dikirim dan memang milik pemeriksaan ini, data penilaian
+     * tersebut diperbarui; jika tidak, penilaian baru dibuat. Field yang disimpan
+     * sama dengan yang ditampilkan pada kartu "Penilaian LBA" di halaman review.
+     */
+    public function saveAssessment(Request $request, $examination)
+    {
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'assessment_id'   => ['nullable', 'string'],
+            'catalog_version' => ['required', 'string', 'max:255'],
+            'status'          => ['nullable', 'string', 'max:255'],
+            'program_phase'   => ['nullable', 'string', 'max:255'],
+            'notes'           => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $assessment = null;
+        if (! empty($data['assessment_id'])) {
+            $assessment = LbaAssessment::where('examination_id', $examination->id)
+                ->findOrFail($data['assessment_id']);
+        }
+
+        $this->authorizeAbility($assessment ? 'update' : 'create');
+
+        if ($assessment) {
+            $assessment->fill([
+                'catalog_version' => $data['catalog_version'],
+                'status'          => $data['status'] ?: 'draft',
+                'program_phase'   => $data['program_phase'] ?: 'not_specified',
+                'notes'           => $data['notes'] ?? null,
+                'last_saved_at'   => now(),
+            ])->save();
+        } else {
+            LbaAssessment::create([
+                'examination_id'  => $examination->id,
+                'catalog_version' => $data['catalog_version'],
+                'mode'            => $examination->mode ?: 'manual',
+                'status'          => $data['status'] ?: 'draft',
+                'program_phase'   => $data['program_phase'] ?: 'not_specified',
+                'notes'           => $data['notes'] ?? null,
+                'assessed_by'     => auth()->id(),
+                'last_saved_at'   => now(),
+                'created_by'      => auth()->id(),
+            ]);
+        }
+
+        return redirect()
+            ->route($this->routeName . '.review', $examination->getRouteKey())
+            ->with('success', __('lba.assessment_saved'));
     }
 
     /**

@@ -158,7 +158,15 @@
 
         {{-- ==================== Penilaian LBA ==================== --}}
         <div class="card">
-            <div class="card-header">{{ __('lba.assessment_section') }}</div>
+            <div class="card-header flex items-center justify-between gap-2">
+                <span>{{ __('lba.assessment_section') }}</span>
+                @if($assessment ? $canUpdate : $canCreate)
+                    <button type="button" class="btn btn-primary btn-sm" data-modal-target="lba-assessment-modal">
+                        <i data-lucide="{{ $assessment ? 'pencil' : 'plus' }}"></i>
+                        {{ $assessment ? __('lba.assessment_edit') : __('lba.assessment_add') }}
+                    </button>
+                @endif
+            </div>
             <div class="card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 @if($assessment)
                     <div>
@@ -212,6 +220,46 @@
                     </table>
                 </div>
             </div>
+        </div>
+    </div>
+
+    {{-- ==================== Modal penilaian LBA ==================== --}}
+    <div class="modal-overlay" id="lba-assessment-modal" data-modal>
+        <div class="modal-box w-full max-w-lg">
+            <div class="mb-3 flex items-start justify-between gap-3">
+                <h3 class="text-base font-semibold text-slate-800">
+                    {{ $assessment ? __('lba.assessment_edit') : __('lba.assessment_add') }}
+                </h3>
+                <button class="text-xl leading-none text-slate-400 hover:text-slate-600" type="button" data-modal-close aria-label="{{ __('common.close') }}">&times;</button>
+            </div>
+            <form method="POST" action="{{ route($routeName . '.assessment.save', $examination->getRouteKey()) }}">
+                @csrf
+                @if($assessment)
+                    <input type="hidden" name="assessment_id" value="{{ $assessment->id }}">
+                @endif
+                <div class="mb-3">
+                    <label class="form-label" for="lba-assessment-catalog">{{ __('lba.catalog_version') }}</label>
+                    <input class="form-control" id="lba-assessment-catalog" name="catalog_version" type="text" maxlength="255" required value="{{ old('catalog_version', $assessment->catalog_version ?? 'default') }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="lba-assessment-status">{{ __('common.status') }}</label>
+                    <input class="form-control" id="lba-assessment-status" name="status" type="text" maxlength="255" value="{{ old('status', $assessment->status ?? 'draft') }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="lba-assessment-phase">{{ __('lba.program_phase') }}</label>
+                    <input class="form-control" id="lba-assessment-phase" name="program_phase" type="text" maxlength="255" value="{{ old('program_phase', $assessment->program_phase ?? 'not_specified') }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="lba-assessment-notes">{{ __('lba.notes') }}</label>
+                    <textarea class="form-control" id="lba-assessment-notes" name="notes" rows="4" maxlength="5000">{{ old('notes', $assessment->notes ?? '') }}</textarea>
+                </div>
+                <div class="mt-4 flex justify-end gap-2">
+                    <button class="btn btn-secondary" type="button" data-modal-close>{{ __('common.cancel') }}</button>
+                    <button class="btn btn-primary" type="submit">
+                        <i data-lucide="save"></i> {{ __('lba.save') }}
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
