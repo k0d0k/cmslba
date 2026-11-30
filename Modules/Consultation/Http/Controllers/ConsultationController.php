@@ -57,6 +57,7 @@ class ConsultationController extends BaseCrudController
     protected function fields(): array
     {
         return [
+            ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut')],
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'),
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
@@ -87,6 +88,9 @@ class ConsultationController extends BaseCrudController
 
     /**
      * Query janji temu dengan jenis layanan Konsultasi + filter index.
+     *
+     * Hanya menampilkan pasien yang sudah Hadir (appointments.status = 3) dan
+     * sudah memiliki nomor urut, diurutkan menaik berdasarkan no_urut.
      */
     protected function query()
     {
@@ -94,6 +98,8 @@ class ConsultationController extends BaseCrudController
 
         $query = Appointment::query()
             ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'consultation.consultationStatus'])
+            ->where('status_id', self::APPOINTMENT_STATUS_HADIR)
+            ->whereNotNull('no_urut')
             ->whereHas('serviceType', fn ($q) => $q->where('name', self::CONSULTATION_SERVICE))
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
 
@@ -104,7 +110,7 @@ class ConsultationController extends BaseCrudController
             $query->where('starts_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
-        return $query->orderByDesc('starts_at');
+        return $query->orderBy('no_urut');
     }
 
     public function index()

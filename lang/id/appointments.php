@@ -2,6 +2,7 @@
 
 return [
     'title'        => 'Janji Temu',
+    'no_urut'      => 'No. Urut',
     'starts_at'    => 'Mulai',
     'ends_at'      => 'Selesai',
     'service_type' => 'Jenis Layanan',

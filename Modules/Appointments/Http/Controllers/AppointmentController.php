@@ -56,6 +56,9 @@ class AppointmentController extends BaseCrudController
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
             ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'), 'nullable' => false,
                 'relation' => ['name' => 'status', 'model' => AppointmentStatus::class, 'label' => 'name']],
+            // Nomor urut kehadiran (diisi otomatis saat status jadi "Hadir").
+            ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut'), 'nullable' => true,
+                'hide_in_form' => true],
             ['name' => 'notes', 'type' => 'text', 'label' => __('common.note'), 'nullable' => true],
         ];
     }
@@ -66,6 +69,9 @@ class AppointmentController extends BaseCrudController
 
         // mitra_uuid selalu mengikuti mitra yang sedang aktif (tidak dari input form).
         $data['mitra_uuid'] = $this->currentMitra()?->uuid;
+
+        // no_urut dikelola otomatis oleh model (saat status menjadi Hadir).
+        unset($data['no_urut']);
 
         return $data;
     }
@@ -167,6 +173,7 @@ class AppointmentController extends BaseCrudController
             'mitra_uuid' => $request->input('mitra_uuid'),
             'cabang_id'  => $request->input('cabang_id'),
             'events_id'  => $request->input('events_id'),
+            'status_id'  => $request->input('status_id'),
             'start_date' => $request->input('start_date'),
             'end_date'   => $request->input('end_date'),
         ];
@@ -188,6 +195,11 @@ class AppointmentController extends BaseCrudController
         $filters = $this->filters(request());
 
         $query = $this->applyRelationFilters($query, $filters);
+
+        // Filter status (dipakai saat kartu status pada dashboard diklik).
+        if (! empty($filters['status_id'])) {
+            $query->where('status_id', $filters['status_id']);
+        }
 
         if (! empty($filters['start_date'])) {
             $query->where('starts_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());

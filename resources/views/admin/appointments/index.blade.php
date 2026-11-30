@@ -11,6 +11,8 @@
         $hasActions = $canUpdate || $canDelete;
         // Hanya filter terisi yang diteruskan ke endpoint DataTables.
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+        $filterQuery = $activeFilters;
+        $activeStatusId = (string) ($filters['status_id'] ?? '');
         $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
         $toPickerDate = function ($value): string {
             if (blank($value)) {
@@ -101,10 +103,14 @@
         </div>
     </div>
 
-    {{-- Dashboard jumlah per status --}}
+    {{-- Dashboard jumlah per status (klik kartu untuk menyaring tabel) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
         @foreach($statusCards as $i => $card)
-            <div class="card">
+            @php $isActive = $activeStatusId === (string) $card['id']; @endphp
+            <a href="{{ route($routeName . '.index', array_merge($filterQuery, ['status_id' => $card['id']])) }}"
+               class="card block transition hover:shadow-md"
+               title="{{ $card['name'] }}"
+               @if($isActive) style="box-shadow: 0 0 0 2px var(--color-primary);" @endif>
                 <div class="card-body">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $palette[$i % count($palette)] }}"></span>
@@ -112,7 +118,7 @@
                     </div>
                     <div class="mt-1 text-2xl font-semibold text-slate-700">{{ $card['total'] }}</div>
                 </div>
-            </div>
+            </a>
         @endforeach
         <div class="card">
             <div class="card-body">
