@@ -83,6 +83,9 @@ return [
     'sex_female'   => 'Female',
     'assessment_empty' => 'No assessment for this examination yet.',
     'invalid_examination' => 'Examination not found.',
+    'assessment_add'   => 'Add Assessment',
+    'assessment_edit'  => 'Edit Assessment',
+    'assessment_saved' => 'LBA assessment saved successfully.',
 
     // ==================== Microscope Workspace ====================
     'workspace'          => 'Examination',

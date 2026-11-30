@@ -83,6 +83,9 @@ return [
     'sex_female'   => 'Perempuan',
     'assessment_empty' => 'Belum ada penilaian untuk pemeriksaan ini.',
     'invalid_examination' => 'Pemeriksaan tidak ditemukan.',
+    'assessment_add'   => 'Tambah Penilaian',
+    'assessment_edit'  => 'Ubah Penilaian',
+    'assessment_saved' => 'Penilaian LBA berhasil disimpan.',
 
     // ==================== Ruang Kerja Mikroskop ====================
     'workspace'          => 'Pemeriksaan',

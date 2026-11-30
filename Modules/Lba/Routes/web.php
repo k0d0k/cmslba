@@ -43,6 +43,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::post('lba_assessments/{examination}/images', [$assessment, 'storeImage'])->name('lba_assessments.images.store');
 
         Route::get('lba_assessments/{examination}/review', [$assessment, 'review'])->name('lba_assessments.review');
+        Route::post('lba_assessments/{examination}/assessment', [$assessment, 'saveAssessment'])->name('lba_assessments.assessment.save');
 
         $image = LbaImageController::class;
         Route::get('lba_images', [$image, 'index'])->name('lba_images.index');
