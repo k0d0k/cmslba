@@ -21,4 +21,11 @@ return [
     'save'             => 'Simpan & Selesai',
     'sex_male'         => 'Lelaki',
     'sex_female'       => 'Perempuan',
+    'history_title'    => 'Riwayat Konsultasi',
+    'history_date'     => 'Tarikh',
+    'history_status'   => 'Status',
+    'history_change'   => 'Perubahan Status',
+    'history_note'     => 'Catatan',
+    'history_result'   => 'Hasil Konsultasi',
+    'history_empty'    => 'Tiada riwayat konsultasi lagi.',
 ];
