@@ -3,8 +3,10 @@
 namespace Modules\Appointments\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
@@ -27,6 +29,11 @@ class AppointmentController extends BaseCrudController
     protected string $routeName = 'admin.appointments';
     protected string $menuKey = 'appointments';
     protected bool $hasCabang = false;
+    protected ?Collection $statusOptionsForActions = null;
+
+    /** Format tanggal yang dipakai pada input & tampilan tabel (dd/mm/yyyy). */
+    public const INPUT_DATETIME_FORMAT = 'd/m/Y H:i';
+    public const INPUT_DATE_FORMAT = 'd/m/Y';
 
     protected function title(): string
     {
@@ -42,16 +49,23 @@ class AppointmentController extends BaseCrudController
                 'relation' => ['name' => 'mitra', 'model' => Mitra::class, 'label' => 'name']],
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'), 'nullable' => false,
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
+            // Pilihan cabang dibatasi cabang milik mitra yang login.
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'), 'nullable' => false,
-                'relation' => ['model' => Cabang::class, 'label' => 'name']],
+                'relation' => ['model' => Cabang::class, 'label' => 'name',
+                    'query' => fn (Builder $query) => $this->scopeCabang($query)]],
             ['name' => 'events_id', 'type' => 'relation', 'label' => __('events.title'), 'nullable' => true,
                 'relation' => ['name' => 'event', 'model' => Event::class, 'label' => 'name']],
-            // Staf hanya boleh diisi akun dengan role `operator` (id 7).
+            // Staf: akun role `operator` pada mitra & cabang yang login.
             ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'), 'nullable' => true,
                 'relation' => ['model' => \Modules\User\Models\User::class, 'label' => 'name_with_role', 'with' => ['roles'],
-                    'query' => fn ($query) => $query->whereHas('roles', fn ($role) => $role->where('name', 'operator'))]],
-            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('appointments.starts_at'), 'nullable' => false],
-            ['name' => 'ends_at', 'type' => 'datetime', 'label' => __('appointments.ends_at'), 'nullable' => false],
+                    'query' => fn (Builder $query) => $this->scopeStaff($query),
+                    'search_query' => fn (Builder $query) => $this->scopeStaffToMitra($query)]],
+            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('appointments.starts_at'), 'nullable' => false,
+                'format' => self::INPUT_DATETIME_FORMAT, 'input_format' => self::INPUT_DATETIME_FORMAT,
+                'placeholder' => 'dd/mm/yyyy HH:MM', 'default' => now()->format(self::INPUT_DATETIME_FORMAT)],
+            ['name' => 'ends_at', 'type' => 'datetime', 'label' => __('appointments.ends_at'), 'nullable' => false,
+                'format' => self::INPUT_DATETIME_FORMAT, 'input_format' => self::INPUT_DATETIME_FORMAT,
+                'placeholder' => 'dd/mm/yyyy HH:MM', 'default' => now()->format(self::INPUT_DATETIME_FORMAT)],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'), 'nullable' => false,
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
             ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'), 'nullable' => false,
@@ -78,61 +92,9 @@ class AppointmentController extends BaseCrudController
 
     public function store(Request $request)
     {
-        $this->normalizeAppointmentDates($request);
+        $this->normalizeDates($request);
 
         return parent::store($request);
-    }
-
-    protected function normalizeDates(Request $request): void
-    {
-        $normalized = [];
-        foreach (['starts_at', 'ends_at'] as $field) {
-            if (! $request->filled($field)) {
-                continue;
-            }
-
-            if ($date = $this->parseDateTime($request->input($field))) {
-                $normalized[$field] = $date->format('Y-m-d H:i:s');
-            }
-        }
-
-        if ($normalized) {
-            $request->merge($normalized);
-        }
-    }
-
-    protected function parseDateTime(?string $value): ?Carbon
-    {
-        if (blank($value)) {
-            return null;
-        }
-
-        $value = trim($value);
-        foreach (['!d/m/Y H:i', '!d/m/Y H:i:s', '!d/m/Y', '!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d'] as $format) {
-            try {
-                return Carbon::createFromFormat($format, $value);
-            } catch (\Throwable $exception) {
-                // Try the next supported input format.
-            }
-        }
-
-        try {
-            return Carbon::parse($value);
-        } catch (\Throwable $exception) {
-            return null;
-        }
-    }
-
-    /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */
-    protected function currentMitra(): ?Mitra
-    {
-        if (app()->bound('active_mitra')) {
-            return app('active_mitra');
-        }
-
-        $user = $this->user();
-
-        return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
     }
 
     /**
@@ -145,7 +107,14 @@ class AppointmentController extends BaseCrudController
     {
         $this->authorizeAbility('view');
 
+        $mitra = $this->currentMitra();
         $filters = $this->filters(request());
+
+        // Default filter: mitra yang login + rentang hari ini (dd/mm/yyyy).
+        $filters['mitra_uuid'] = $filters['mitra_uuid'] ?: $mitra?->uuid;
+        $filters['start_date'] = $filters['start_date'] ?: now()->format(self::INPUT_DATE_FORMAT);
+        $filters['end_date']   = $filters['end_date'] ?: now()->format(self::INPUT_DATE_FORMAT);
+
         $summary = $this->statusSummary($filters);
 
         return view($this->view . '.index', [
@@ -160,10 +129,78 @@ class AppointmentController extends BaseCrudController
             'statusTotal' => $summary['total'],
             'rangeStart'  => $summary['start'],
             'rangeEnd'    => $summary['end'],
-            'filterMitras' => Mitra::orderBy('name')->get(),
-            'filterCabangs' => Cabang::orderBy('name')->get(),
-            'filterEvents' => Event::orderBy('name')->get(),
+            // Mitra hanya menampilkan mitra yang sedang login.
+            'filterMitras'  => $mitra ? collect([$mitra]) : collect(),
+            'filterCabangs' => $this->scopeCabang(Cabang::query())->orderBy('name')->get(),
+            // Event mengikuti mitra & cabang yang dipilih.
+            'filterEvents'  => Event::query()
+                ->when($mitra?->uuid, fn ($q, $uuid) => $q->where('mitra_uuid', $uuid))
+                ->when(! empty($filters['cabang_id']), fn ($q) => $q->where('cabang_id', $filters['cabang_id']))
+                ->orderBy('name')->get(),
         ]);
+    }
+
+    public function show($slug)
+    {
+        $this->authorizeAbility('view');
+        $record = $this->accessibleAppointments()
+            ->with([
+                'patient', 'branch', 'event', 'staffUser', 'status', 'serviceType',
+                'statusHistories.fromStatus', 'statusHistories.toStatus', 'statusHistories.changedBy',
+            ])
+            ->where($this->routeKeyName(), $slug)
+            ->firstOrFail();
+
+        return view($this->view . '.show', [
+            'record' => $record,
+            'routeName' => $this->routeName,
+            'title' => $this->title(),
+            'canUpdate' => $this->can('update'),
+        ]);
+    }
+
+    public function changeStatus(Request $request, $slug)
+    {
+        $this->authorizeAbility('update');
+        $data = $request->validate([
+            'status_id' => ['required', 'integer'],
+            'note' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $newStatus = AppointmentStatus::findOrFail((int) $data['status_id']);
+
+        DB::connection('tenant')->transaction(function () use ($slug, $newStatus, $data) {
+            $record = $this->accessibleAppointments()
+                ->where($this->routeKeyName(), $slug)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $oldStatusId = $record->status_id;
+            if ((int) $oldStatusId === (int) $newStatus->id) {
+                return;
+            }
+
+            $record->update(['status_id' => $newStatus->id]);
+            AppointmentStatusHistory::create([
+                'appointment_id' => $record->id,
+                'from_status_id' => $oldStatusId,
+                'to_status_id' => $newStatus->id,
+                'changed_by' => (string) $this->user()?->id,
+                'note' => blank($data['note'] ?? null) ? null : trim($data['note']),
+                'changed_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', __('appointments.status_updated'));
+    }
+
+    protected function accessibleAppointments()
+    {
+        $query = Appointment::query();
+        if ($uuid = $this->currentMitra()?->uuid) {
+            $query->where('mitra_uuid', $uuid);
+        }
+
+        return $query;
     }
 
     /** Filter yang dikirim dari form/querystring index. */
@@ -179,33 +216,36 @@ class AppointmentController extends BaseCrudController
         ];
     }
 
-    /** Terapkan filter mitra/cabang/event pada query. */
-    protected function applyRelationFilters($query, array $filters)
+    /** Terapkan filter mitra/cabang/event dan rentang tanggal pada query. */
+    protected function applyFilters($query, array $filters)
     {
-        return $query
-            ->when(! empty($filters['mitra_uuid']), fn ($q) => $q->where('mitra_uuid', $filters['mitra_uuid']))
+        // Jika mitra aktif tersedia, abaikan mitra dari querystring agar tidak
+        // dapat membaca appointment tenant lain dengan mengubah URL.
+        $mitraUuid = $this->currentMitra()?->uuid ?: ($filters['mitra_uuid'] ?? null);
+        $query = $query
+            ->when(! empty($mitraUuid), fn ($q) => $q->where('mitra_uuid', $mitraUuid))
             ->when(! empty($filters['cabang_id']), fn ($q) => $q->where('branch_id', $filters['cabang_id']))
             ->when(! empty($filters['events_id']), fn ($q) => $q->where('events_id', $filters['events_id']));
+
+        if ($start = $this->parseRangeDate($filters['start_date'] ?? null, false)) {
+            $query->where('starts_at', '>=', $start);
+        }
+        if ($end = $this->parseRangeDate($filters['end_date'] ?? null, true)) {
+            $query->where('starts_at', '<=', $end);
+        }
+
+        return $query;
     }
 
     /** Query DataTables: relasi bawaan + filter dari querystring. */
     protected function query()
     {
-        $query = parent::query();
         $filters = $this->filters(request());
-
-        $query = $this->applyRelationFilters($query, $filters);
+        $query = $this->applyFilters(parent::query(), $filters);
 
         // Filter status (dipakai saat kartu status pada dashboard diklik).
         if (! empty($filters['status_id'])) {
             $query->where('status_id', $filters['status_id']);
-        }
-
-        if (! empty($filters['start_date'])) {
-            $query->where('starts_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
-        }
-        if (! empty($filters['end_date'])) {
-            $query->where('starts_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
         return $query;
@@ -217,14 +257,10 @@ class AppointmentController extends BaseCrudController
      */
     protected function statusSummary(array $filters): array
     {
-        $start = ! empty($filters['start_date'])
-            ? Carbon::parse($filters['start_date'])->startOfDay()
-            : now()->startOfDay();
-        $end = ! empty($filters['end_date'])
-            ? Carbon::parse($filters['end_date'])->endOfDay()
-            : now()->endOfDay();
+        $start = $this->parseRangeDate($filters['start_date'] ?? null, false) ?? now()->startOfDay();
+        $end   = $this->parseRangeDate($filters['end_date'] ?? null, true) ?? now()->endOfDay();
 
-        $counts = $this->applyRelationFilters(Appointment::query(), $filters)
+        $counts = $this->applyFilters(Appointment::query(), $filters)
             ->whereBetween('starts_at', [$start, $end])
             ->select('status_id', DB::raw('count(*) as total'))
             ->groupBy('status_id')
@@ -250,10 +286,10 @@ class AppointmentController extends BaseCrudController
     public function update(Request $request, $slug)
     {
         $this->authorizeAbility('update');
-        $this->normalizeDates($request);
         $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
         $oldStatusId = $record->status_id;
 
+        $this->normalizeDates($request);
         $request->validate($this->rules());
         $record->update($this->values($request));
 
@@ -269,5 +305,172 @@ class AppointmentController extends BaseCrudController
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.updated'));
+    }
+
+    /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */
+    protected function currentMitra(): ?Mitra
+    {
+        if (app()->bound('active_mitra')) {
+            return app('active_mitra');
+        }
+
+        $user = $this->user();
+
+        return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
+    }
+
+    /** Cabang yang sedang dipilih di topbar, atau cabang bawaan user login. */
+    protected function currentCabangId(): ?int
+    {
+        if ($id = session('active_cabang_id')) {
+            return (int) $id;
+        }
+
+        $user = $this->user();
+
+        return ($user && ! $user->isPrincipal() && $user->cabang_id) ? (int) $user->cabang_id : null;
+    }
+
+    /** Batasi pilihan cabang pada mitra yang login. */
+    protected function scopeCabang(Builder $query): Builder
+    {
+        if ($uuid = $this->currentMitra()?->uuid) {
+            $query->where('mitra_uuid', $uuid);
+        }
+
+        return $query;
+    }
+
+    /** Batasi pilihan staf: role operator + mitra & cabang yang login. */
+    protected function scopeStaff(Builder $query): Builder
+    {
+        $query = $this->scopeStaffToMitra($query);
+
+        if ($id = $this->currentCabangId()) {
+            $query->where('cabang_id', $id);
+        }
+
+        return $query;
+    }
+
+    protected function scopeStaffToMitra(Builder $query): Builder
+    {
+        $query->whereHas('roles', fn ($role) => $role->where('name', 'operator'));
+
+        if ($id = $this->currentMitra()?->id) {
+            $query->where('mitra_id', $id);
+        }
+
+        return $query;
+    }
+
+    protected function rowActionsBeforeUpdate($row): string
+    {
+        return '<a href="' . route($this->routeName . '.show', $row->getRouteKey())
+            . '" class="btn btn-sm btn-secondary">'
+            . '<i data-lucide="eye"></i> ' . e(__('common.view')) . '</a>';
+    }
+
+    protected function rowActions($row): string
+    {
+        if (! $this->can('update')) {
+            return '';
+        }
+
+        $this->statusOptionsForActions ??= AppointmentStatus::orderBy('id')->get();
+        $context = [
+            'patient' => optional($row->patient)->name ?: '-',
+            'starts-at' => optional($row->starts_at)->format(self::INPUT_DATETIME_FORMAT) ?: '-',
+            'ends-at' => optional($row->ends_at)->format(self::INPUT_DATETIME_FORMAT) ?: '-',
+            'event' => optional($row->event)->name ?: '-',
+            'branch' => optional($row->branch)->name ?: '-',
+            'staff' => optional($row->staffUser)->name_with_role ?: '-',
+            'service' => optional($row->serviceType)->name ?: '-',
+            'current-status' => optional($row->status)->name ?: '-',
+        ];
+        $contextAttributes = collect($context)
+            ->map(fn ($value, $key) => 'data-' . $key . '="' . e($value) . '"')
+            ->implode(' ');
+        $html = '';
+        foreach ($this->statusOptionsForActions as $status) {
+            if ((int) $status->id === (int) $row->status_id) {
+                continue;
+            }
+
+            [$label, $icon, $color] = match (strtolower(trim($status->name))) {
+                'konfirmasi', 'dikonfirmasi' => [__('appointments.action_confirm'), 'circle-check', 'text-blue-600'],
+                'hadir', 'check-in', 'checkin' => [__('appointments.action_check_in'), 'log-in', 'text-orange-600'],
+                'dibatalkan', 'batalkan' => [__('appointments.action_cancel'), 'circle-x', 'text-red-600'],
+                'tidak hadir' => [__('appointments.status_no_show'), 'user-round-x', 'text-red-600'],
+                default => [__('appointments.action_set_status', ['status' => $status->name]), 'badge-check', 'text-teal-700'],
+            };
+
+            $html .= '<button type="button" data-modal-target="appointment-status-modal"'
+                . ' data-status-url="' . e(route($this->routeName . '.status', $row->getRouteKey())) . '"'
+                . ' data-status-id="' . (int) $status->id . '"'
+                . ' data-next-status="' . e($status->name) . '" ' . $contextAttributes
+                . ' class="btn btn-sm btn-secondary ' . $color . ' whitespace-nowrap">'
+                . '<i data-lucide="' . $icon . '"></i> ' . e($label)
+                . '</button>';
+        }
+
+        return $html;
+    }
+
+    /**
+     * Normalisasi input tanggal berformat dd/mm/yyyy (opsional + jam) menjadi
+     * format database sebelum validasi & penyimpanan.
+     */
+    protected function normalizeDates(Request $request): void
+    {
+        $merge = [];
+
+        foreach (['starts_at', 'ends_at'] as $name) {
+            if ($request->filled($name)) {
+                $date = $this->parseDateTime($request->input($name));
+                if ($date) {
+                    $merge[$name] = $date->format('Y-m-d H:i:s');
+                }
+            }
+        }
+
+        if ($merge) {
+            $request->merge($merge);
+        }
+    }
+
+    /** Parse tanggal-waktu dari beberapa format umum (dd/mm/yyyy & Y-m-d). */
+    protected function parseDateTime(?string $value): ?Carbon
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        foreach (['!d/m/Y H:i', '!d/m/Y H:i:s', '!d/m/Y', '!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d'] as $format) {
+            try {
+                return Carbon::createFromFormat($format, $value);
+            } catch (\Throwable $e) {
+                // lanjut ke format berikutnya
+            }
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Parse tanggal filter dan kembalikan awal/akhir hari. */
+    protected function parseRangeDate(?string $value, bool $endOfDay): ?Carbon
+    {
+        $date = $this->parseDateTime($value);
+
+        if (! $date) {
+            return null;
+        }
+
+        return $endOfDay ? $date->endOfDay() : $date->startOfDay();
     }
 }
