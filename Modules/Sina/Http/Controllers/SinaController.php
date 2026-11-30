@@ -116,6 +116,20 @@ class SinaController extends Controller
         ]);
     }
 
+    /**
+     * Workspace Chat SINA per pasien (dibuka dari tombol "Chat SINA" pada menu
+     * Pemeriksaan LBA). Menampilkan profil pasien dan panel percakapan.
+     */
+    public function chat(Request $request)
+    {
+        $patientId = $request->query('patient_id');
+        $patient = $patientId ? \Modules\Pelanggan\Models\Pelanggan::find($patientId) : null;
+
+        return view('sina::chat', [
+            'patient' => $patient,
+        ]);
+    }
+
     /** Riwayat pemakaian kredit (DataTables). */
     public function data(Request $request)
     {

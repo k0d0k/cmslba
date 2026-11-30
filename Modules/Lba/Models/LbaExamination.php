@@ -6,21 +6,35 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Pemeriksaan LBA pada database mitra (tenant).
  * Skema mengikuti DDL: id ULID char(26); patient_id, branch_id, appointment_id, consent_id char(26).
+ * `status` berelasi ke master `lba_examinations_status`; `no_urut` berformat lba-yymmdd-nnn.
  */
 class LbaExamination extends Model
 {
     use HasUlids;
+
+    /** id status "Terjadwal" pada master lba_examinations_status. */
+    public const STATUS_SCHEDULED_ID = 1;
+
+    /** id status "Sedang Berlangsung" pada master lba_examinations_status. */
+    public const STATUS_IN_PROGRESS_ID = 2;
+
+    /** id status "Selesai" pada master lba_examinations_status. */
+    public const STATUS_DONE_ID = 3;
+
+    /** id status "Dibatalkan" pada master lba_examinations_status. */
+    public const STATUS_CANCELLED_ID = 4;
 
     protected $connection = 'tenant';
 
     protected $table = 'lba_examinations';
 
     protected $fillable = [
-        'patient_id', 'branch_id', 'appointment_id', 'operator_user_id', 'mode',
+        'patient_id', 'branch_id', 'appointment_id', 'no_urut', 'operator_user_id', 'mode',
         'status', 'captured_at', 'instrument', 'magnification', 'calibration',
         'notes', 'consent_id', 'created_by',
     ];
@@ -28,7 +42,48 @@ class LbaExamination extends Model
     protected $casts = [
         'calibration' => 'array',
         'captured_at' => 'datetime',
+        'status'      => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (LbaExamination $examination) {
+            if (blank($examination->created_by) && auth()->check()) {
+                $examination->created_by = (string) auth()->id();
+            }
+        });
+
+        // Isi no_urut otomatis bila belum ada (saat pemeriksaan dimulai).
+        static::saving(function (LbaExamination $examination) {
+            if (blank($examination->no_urut)) {
+                $examination->no_urut = static::generateNoUrut();
+            }
+        });
+    }
+
+    /**
+     * Nomor urut pemeriksaan dengan format `lba-yymmdd-nnn` (mis. lba-261130-001).
+     * Nomor urut dimulai dari 1 dan direset setiap hari sesuai tanggal kehadiran.
+     * Bila `$date` diberikan (mis. jadwal janji temu), prefix memakai tanggal tsb.
+     */
+    public static function generateNoUrut($date = null): string
+    {
+        $date = $date ? \Illuminate\Support\Carbon::parse($date) : now();
+
+        $prefix = 'lba-' . $date->format('ymd');
+
+        $last = static::query()
+            ->where('no_urut', 'like', $prefix . '-%')
+            ->orderByDesc('no_urut')
+            ->value('no_urut');
+
+        $next = 1;
+        if ($last && preg_match('/-(\d+)$/', $last, $matches)) {
+            $next = (int) $matches[1] + 1;
+        }
+
+        return $prefix . '-' . str_pad((string) $next, 3, '0', STR_PAD_LEFT);
+    }
 
     public function patient(): BelongsTo
     {
@@ -45,6 +100,18 @@ class LbaExamination extends Model
         return $this->belongsTo(\Modules\Appointments\Models\Appointment::class, 'appointment_id');
     }
 
+    /** Relasi ke master status pemeriksaan (lba_examinations_status). */
+    public function status(): BelongsTo
+    {
+        return $this->belongsTo(LbaExaminationStatus::class, 'status');
+    }
+
+    /** Operator/petugas pemeriksa (users pada database pusat). */
+    public function operator(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\User\Models\User::class, 'operator_user_id');
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(LbaImage::class, 'examination_id');
@@ -53,6 +120,16 @@ class LbaExamination extends Model
     public function events(): HasMany
     {
         return $this->hasMany(LbaExaminationEvent::class, 'examination_id');
+    }
+
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(LbaAssessment::class, 'examination_id');
+    }
+
+    public function latestAssessment(): HasOne
+    {
+        return $this->hasOne(LbaAssessment::class, 'examination_id')->latestOfMany();
     }
 
     public function analysisJobs(): HasMany

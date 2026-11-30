@@ -113,6 +113,12 @@ class Appointment extends Model
         return $this->hasOne(\Modules\Consultation\Models\Consultation::class, 'appointment_id');
     }
 
+    /** Pemeriksaan LBA untuk janji temu ini (menu Pemeriksaan LBA). */
+    public function examination(): HasOne
+    {
+        return $this->hasOne(\Modules\Lba\Models\LbaExamination::class, 'appointment_id');
+    }
+
     public function statusHistories(): HasMany
     {
         return $this->hasMany(AppointmentStatusHistory::class, 'appointment_id');

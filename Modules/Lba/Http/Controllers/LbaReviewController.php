@@ -8,36 +8,36 @@ use Modules\Lba\Models\LbaReview;
 /**
  * CRUD Review LBA (LbaReview) pada database mitra.
  *
- * View memakai view inti bersama (admin.crud).
+ * View memakai view kustom menu LBA (admin.lba).
  * Route didaftarkan oleh LbaServiceProvider (Routes/web.php).
  */
 class LbaReviewController extends BaseCrudController
 {
     protected string $model = LbaReview::class;
-    protected string $view = 'admin.crud';
+    protected string $view = 'admin.lba';
     protected string $routeName = 'admin.lba_reviews';
     protected string $menuKey = 'lba_reviews';
     protected bool $hasCabang = false;
 
     protected function title(): string
     {
-        return 'Review LBA';
+        return __('lba.reviews');
     }
 
     protected function fields(): array
     {
         return [
-            ['name' => 'assessment_id', 'type' => 'relation', 'label' => 'Asesmen', 'nullable' => false,
+            ['name' => 'assessment_id', 'type' => 'relation', 'label' => __('lba.assessment'), 'nullable' => false,
                 'relation' => ['model' => \Modules\Lba\Models\LbaAssessment::class, 'label' => 'id']],
-            ['name' => 'reviewer_id', 'type' => 'string', 'label' => 'Reviewer', 'nullable' => false],
-            ['name' => 'decision', 'type' => 'select', 'label' => 'Keputusan', 'nullable' => false,
+            ['name' => 'reviewer_id', 'type' => 'string', 'label' => __('lba.reviewer'), 'nullable' => false],
+            ['name' => 'decision', 'type' => 'select', 'label' => __('lba.decision'), 'nullable' => false,
                 'options' => [
                     'approved' => 'Approved',
                     'returned' => 'Returned',
                     'rejected' => 'Rejected',
                 ]],
-            ['name' => 'notes', 'type' => 'text', 'label' => 'Catatan', 'nullable' => true],
-            ['name' => 'decided_at', 'type' => 'datetime', 'label' => 'Waktu Keputusan', 'nullable' => false],
+            ['name' => 'notes', 'type' => 'text', 'label' => __('lba.notes'), 'nullable' => true],
+            ['name' => 'decided_at', 'type' => 'datetime', 'label' => __('lba.decided_at'), 'nullable' => false],
         ];
     }
 }
