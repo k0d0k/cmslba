@@ -20,7 +20,7 @@ class Consultation extends Model
     protected $table = 'consultations';
 
     protected $fillable = [
-        'patient_id', 'branch_id', 'staff_user_id', 'appointment_id', 'channel', 'type',
+        'patient_id', 'branch_id', 'staff_user_id', 'appointment_id', 'channel', 'channel_id', 'type',
         'status', 'scheduled_at', 'started_at', 'ended_at', 'reason', 'summary', 'created_by',
     ];
 
@@ -57,6 +57,18 @@ class Consultation extends Model
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(\Modules\Appointments\Models\Appointment::class, 'appointment_id');
+    }
+
+    /** Kanal konsultasi (Tatap Muka, Chat SINA, Tele-Konsultasi). */
+    public function consultationChannel(): BelongsTo
+    {
+        return $this->belongsTo(ConsultationChannel::class, 'channel_id');
+    }
+
+    /** Jenis layanan konsultasi (mengacu ke appointments_service_type). */
+    public function serviceType(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Appointments\Models\AppointmentServiceType::class, 'type');
     }
 
     public function messages(): HasMany

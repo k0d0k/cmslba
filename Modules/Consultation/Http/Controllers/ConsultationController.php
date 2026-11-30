@@ -4,106 +4,241 @@ namespace Modules\Consultation\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Modules\Appointments\Models\Appointment;
+use Modules\Appointments\Models\AppointmentServiceType;
+use Modules\Cabang\Models\Cabang;
 use Modules\Consultation\Models\Consultation;
-use Modules\Consultation\Models\ConsultationStatusHistory;
+use Modules\Consultation\Models\ConsultationChannel;
+use Modules\Mitra\Models\Mitra;
+use Modules\User\Models\User;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
- * CRUD Konsultasi (Consultation) pada database mitra.
+ * Menu Konsultasi.
  *
- * View memakai view inti bersama admin.crud.
+ * Halaman index menampilkan janji temu dengan jenis layanan "Konsultasi"
+ * beserta tombol "Mulai Konsultasi". Menekan tombol tersebut membuka form
+ * konsultasi yang sudah terisi data pendaftar & jenis janji temu, lalu
+ * menyimpan catatan konsultasi ke tabel `consultations`.
+ *
  * Route didaftarkan oleh ConsultationServiceProvider (Routes/web.php).
  */
 class ConsultationController extends BaseCrudController
 {
-    protected string $model = Consultation::class;
-    protected string $view = 'admin.crud';
+    protected string $model = Appointment::class;
+    protected string $view = 'admin.consultations';
     protected string $routeName = 'admin.consultations';
     protected string $menuKey = 'consultations';
     protected bool $hasCabang = false;
 
-    /** Daftar kanal konsultasi. */
-    public const CHANNELS = ['sina_chat', 'whatsapp', 'web', 'phone'];
-
-    /** Daftar tipe konsultasi. */
-    public const TYPES = ['consultation', 'follow_up'];
-
-    /** Daftar status konsultasi. */
-    public const STATUSES = ['scheduled', 'in_progress', 'completed', 'cancelled'];
+    /** Nama jenis layanan yang diperlakukan sebagai konsultasi. */
+    protected const CONSULTATION_SERVICE = 'Konsultasi';
 
     protected function title(): string
     {
-        return 'Konsultasi';
-    }
-
-    protected function fields(): array
-    {
-        return [
-            ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'), 'nullable' => false,
-                'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
-            ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'), 'nullable' => false,
-                'relation' => ['model' => \Modules\Cabang\Models\Cabang::class, 'label' => 'name']],
-            ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'), 'nullable' => true,
-                'relation' => ['model' => \Modules\User\Models\User::class, 'label' => 'name_with_role', 'with' => ['roles']]],
-            ['name' => 'appointment_id', 'type' => 'relation', 'label' => 'Janji Temu', 'nullable' => true,
-                'relation' => ['model' => \Modules\Appointments\Models\Appointment::class, 'label' => 'id']],
-            ['name' => 'channel', 'type' => 'select', 'label' => 'Kanal', 'nullable' => false,
-                'options' => $this->channelOptions(), 'default' => 'sina_chat'],
-            ['name' => 'type', 'type' => 'select', 'label' => __('common.type'), 'nullable' => false,
-                'options' => $this->typeOptions(), 'default' => 'consultation'],
-            ['name' => 'status', 'type' => 'select', 'label' => __('common.status'), 'nullable' => false,
-                'options' => $this->statusOptions(), 'default' => 'scheduled'],
-            ['name' => 'scheduled_at', 'type' => 'datetime', 'label' => 'Waktu Terjadwal', 'nullable' => false],
-            ['name' => 'started_at', 'type' => 'datetime', 'label' => 'Waktu Mulai', 'nullable' => false],
-            ['name' => 'ended_at', 'type' => 'datetime', 'label' => 'Waktu Selesai', 'nullable' => true],
-            ['name' => 'reason', 'type' => 'text', 'label' => 'Alasan', 'nullable' => true],
-            ['name' => 'summary', 'type' => 'text', 'label' => 'Ringkasan', 'nullable' => true],
-        ];
-    }
-
-    protected function channelOptions(): array
-    {
-        return collect(self::CHANNELS)
-            ->mapWithKeys(fn ($channel) => [$channel => $channel])
-            ->all();
-    }
-
-    protected function typeOptions(): array
-    {
-        return collect(self::TYPES)
-            ->mapWithKeys(fn ($type) => [$type => $type])
-            ->all();
-    }
-
-    protected function statusOptions(): array
-    {
-        return collect(self::STATUSES)
-            ->mapWithKeys(fn ($status) => [$status => $status])
-            ->all();
+        return __('consultation.title');
     }
 
     /**
-     * Setiap perubahan status dicatat ke tabel consultation_status_histories.
+     * Kolom tabel index (berbasis janji temu).
      */
-    public function update(Request $request, $slug)
+    protected function fields(): array
     {
-        $this->authorizeAbility('update');
-        $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
-        $oldStatus = $record->status;
+        return [
+            ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'),
+                'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
+            ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
+                'relation' => ['model' => Cabang::class, 'label' => 'name']],
+            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('consultation.schedule')],
+            ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'),
+                'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
+            ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'),
+                'relation' => ['model' => User::class, 'label' => 'name_with_role']],
+            ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'),
+                'relation' => ['name' => 'status', 'model' => \Modules\Appointments\Models\AppointmentStatus::class, 'label' => 'name']],
+        ];
+    }
 
-        $request->validate($this->rules());
-        $record->update($this->values($request));
+    /** Filter yang dikirim dari form index. */
+    protected function filters(Request $request): array
+    {
+        return [
+            'branch_id'  => $request->input('branch_id'),
+            'start_date' => $request->input('start_date'),
+            'end_date'   => $request->input('end_date'),
+        ];
+    }
 
-        if ($record->status !== $oldStatus) {
-            ConsultationStatusHistory::create([
-                'consultation_id' => $record->id,
-                'from_status'     => $oldStatus,
-                'to_status'       => $record->status,
-                'changed_by'      => (string) $this->user()?->id,
-                'changed_at'      => now(),
-            ]);
+    /**
+     * Query janji temu dengan jenis layanan Konsultasi + filter index.
+     */
+    protected function query()
+    {
+        $filters = $this->filters(request());
+
+        $query = Appointment::query()
+            ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status'])
+            ->whereHas('serviceType', fn ($q) => $q->where('name', self::CONSULTATION_SERVICE))
+            ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
+
+        if (! empty($filters['start_date'])) {
+            $query->where('starts_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
+        }
+        if (! empty($filters['end_date'])) {
+            $query->where('starts_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
+        return $query->orderByDesc('starts_at');
+    }
+
+    public function index()
+    {
+        $this->authorizeAbility('view');
+
+        return view($this->view . '.index', [
+            'fields'        => $this->fields(),
+            'routeName'     => $this->routeName,
+            'title'         => $this->title(),
+            'filters'       => $this->filters(request()),
+            'filterCabangs' => Cabang::orderBy('name')->get(),
+        ]);
+    }
+
+    public function data()
+    {
+        $this->authorizeAbility('view');
+
+        $dt = DataTables::eloquent($this->query())->addIndexColumn();
+
+        $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
+        $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
+        $dt->editColumn('starts_at', fn ($row) => optional($row->starts_at)->format('d/m/Y H:i'));
+        $dt->editColumn('service_type_id', fn ($row) => optional($row->serviceType)->name);
+        $dt->editColumn('staff_user_id', fn ($row) => optional($row->staffUser)->name);
+        $dt->editColumn('status_id', fn ($row) => optional($row->status)->name);
+
+        // Pencarian kolom relasi (nama) alih-alih id.
+        $dt->filterColumn('patient_id', fn ($q, $kw) => $q->whereHas('patient', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        $dt->filterColumn('branch_id', fn ($q, $kw) => $q->whereHas('branch', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        $dt->filterColumn('service_type_id', fn ($q, $kw) => $q->whereHas('serviceType', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        $dt->filterColumn('status_id', fn ($q, $kw) => $q->whereHas('status', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        // Staf berada pada database pusat (users) → cari id yang cocok lalu filter whereIn.
+        $dt->filterColumn('staff_user_id', function ($q, $kw) {
+            $ids = User::where('name', 'like', "%{$kw}%")->pluck('id')->all();
+            $q->whereIn('staff_user_id', $ids ?: ['__none__']);
+        });
+
+        $dt->addColumn('actions', function ($row) {
+            $started = Consultation::where('appointment_id', $row->id)->exists();
+            $label = $started ? __('consultation.continue') : __('consultation.start');
+            $icon = $started ? 'play-circle' : 'message-square-plus';
+
+            return '<a href="' . route($this->routeName . '.start', $row->getRouteKey()) . '" class="btn btn-sm btn-primary">'
+                . '<i data-lucide="' . $icon . '"></i> ' . $label . '</a>';
+        });
+
+        $dt->rawColumns(['actions']);
+
+        return $dt->toJson();
+    }
+
+    /**
+     * Form konsultasi (data pendaftar + jenis janji temu) dengan started_at
+     * diambil dari waktu tombol "Mulai Konsultasi" diklik.
+     */
+    public function start($appointment)
+    {
+        $this->authorizeAbility('create');
+
+        $appointment = Appointment::with(['patient', 'branch', 'serviceType', 'staffUser', 'event'])
+            ->findOrFail($appointment);
+
+        $startedAt = now();
+
+        return view($this->view . '.form', [
+            'title'          => __('consultation.start_title'),
+            'routeName'      => $this->routeName,
+            'appointment'    => $appointment,
+            'patient'        => $appointment->patient,
+            'cabangs'        => Cabang::orderBy('name')->get(),
+            'staffs'         => $this->operatorOptions(),
+            'serviceTypes'   => AppointmentServiceType::orderBy('name')->get(),
+            'channels'       => ConsultationChannel::orderBy('name')->get(),
+            'startedAt'      => $startedAt,
+            'defaultBranch'  => session('active_cabang_id') ?: $appointment->branch_id,
+        ]);
+    }
+
+    /**
+     * Simpan konsultasi: started_at diisi saat tombol diklik (dikirim sebagai
+     * input tersembunyi), ended_at diisi saat tombol simpan diklik.
+     */
+    public function store(Request $request)
+    {
+        $this->authorizeAbility('create');
+
+        $data = $request->validate([
+            'appointment_id' => ['required', 'string'],
+            'branch_id'      => ['required', 'string'],
+            'staff_user_id'  => ['nullable', 'string'],
+            'type'           => ['nullable'],
+            'channel_id'     => ['required', 'integer'],
+            'started_at'     => ['nullable', 'date'],
+            'reason'         => ['nullable', 'string', 'max:2000'],
+            'summary'        => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        abort_unless(
+            ConsultationChannel::whereKey($data['channel_id'])->exists(),
+            422,
+            __('consultation.invalid_channel'),
+        );
+
+        $appointment = Appointment::findOrFail($data['appointment_id']);
+        $startedAt = ! empty($data['started_at']) ? Carbon::parse($data['started_at']) : now();
+
+        Consultation::create([
+            'appointment_id' => $appointment->id,
+            'patient_id'     => $appointment->patient_id,
+            'branch_id'      => $data['branch_id'],
+            'staff_user_id'  => $data['staff_user_id'] ?: $appointment->staff_user_id,
+            'type'           => $data['type'] ?: $appointment->service_type_id,
+            'channel_id'     => $data['channel_id'],
+            'status'         => 'completed',
+            'started_at'     => $startedAt,
+            'ended_at'       => now(),
+            'reason'         => $data['reason'] ?? null,
+            'summary'        => $data['summary'] ?? null,
+        ]);
+
         return redirect()->route($this->routeName . '.index')
-            ->with('success', __('messages.updated'));
+            ->with('success', __('messages.created'));
+    }
+
+    /**
+     * Pilihan petugas: user dengan role `operator` sesuai mitra yang login.
+     */
+    protected function operatorOptions()
+    {
+        $mitra = $this->currentMitra();
+
+        return User::query()
+            ->whereHas('roles', fn ($q) => $q->where('name', 'operator'))
+            ->when($mitra, fn ($q) => $q->where('mitra_id', $mitra->id))
+            ->orderBy('name')
+            ->get();
+    }
+
+    /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */
+    protected function currentMitra(): ?Mitra
+    {
+        if (app()->bound('active_mitra')) {
+            return app('active_mitra');
+        }
+
+        $user = $this->user();
+
+        return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
     }
 }
