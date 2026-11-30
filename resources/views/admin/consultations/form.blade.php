@@ -10,12 +10,13 @@
         $staffDefault = old('staff_user_id', $appointment->staff_user_id);
         $typeDefault = old('type', $appointment->service_type_id);
         $branchDefault = old('branch_id', $defaultBranch);
+        $statusDefault = old('status', optional($statuses->firstWhere('name', 'Selesai'))->id ?? optional($statuses->first())->id);
+        $startedValue = old('started_at', $startedAt->format('Y-m-d\TH:i'));
     @endphp
 
     <form method="POST" action="{{ route($routeName . '.store') }}" class="space-y-4 max-w-4xl">
         @csrf
         <input type="hidden" name="appointment_id" value="{{ $appointment->id }}">
-        <input type="hidden" name="started_at" value="{{ $startedAt->format('Y-m-d H:i:s') }}">
 
         {{-- ==================== Data Pendaftar ==================== --}}
         <div class="card">
@@ -131,12 +132,22 @@
                         </select>
                         @error('channel_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
+                    <div>
+                        <label class="form-label" for="consultation-status">{{ __('consultation.status') }} <span class="text-red-500">*</span></label>
+                        <select id="consultation-status" name="status" class="form-control" required>
+                            @foreach($statuses as $status)
+                                <option value="{{ $status->id }}" @selected((string) $statusDefault === (string) $status->id)>{{ $status->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('status') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
                 </div>
 
                 <div>
-                    <label class="form-label">{{ __('consultation.started_at') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ $startedAt->format('d/m/Y H:i') }}</div>
+                    <label class="form-label" for="consultation-started-at">{{ __('consultation.started_at') }}</label>
+                    <input id="consultation-started-at" type="datetime-local" name="started_at" class="form-control" value="{{ $startedValue }}">
                     <p class="text-slate-400 text-xs mt-1">{{ __('consultation.started_at_hint') }}</p>
+                    @error('started_at') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
