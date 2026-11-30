@@ -23,5 +23,6 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('consultations', [$controller, 'index'])->name('consultations.index');
         Route::get('consultations/data', [$controller, 'data'])->name('consultations.data');
         Route::get('consultations/start/{appointment}', [$controller, 'start'])->name('consultations.start');
+        Route::get('consultations/{consultation}/review', [$controller, 'review'])->name('consultations.review');
         Route::post('consultations', [$controller, 'store'])->name('consultations.store');
     });

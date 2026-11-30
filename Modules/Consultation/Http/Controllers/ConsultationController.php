@@ -37,9 +37,11 @@ class ConsultationController extends BaseCrudController
     /** Nama jenis layanan yang diperlakukan sebagai konsultasi. */
     protected const CONSULTATION_SERVICE = 'Konsultasi';
 
-    /** Nama status konsultasi pada master consultation_status. */
+    /** Nama status konsultasi "Terjadwal" pada master consultation_status. */
     protected const STATUS_SCHEDULED = 'Terjadwal';
-    protected const STATUS_COMPLETED = 'Selesai';
+
+    /** id status konsultasi "Terjadwal" (= 1) pada master consultation_status. */
+    protected const STATUS_SCHEDULED_ID = 1;
 
     /** id status janji temu "Hadir" (appointments_status). */
     protected const APPOINTMENT_STATUS_HADIR = 3;
@@ -66,6 +68,8 @@ class ConsultationController extends BaseCrudController
                 'relation' => ['model' => User::class, 'label' => 'name_with_role']],
             ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'),
                 'relation' => ['name' => 'status', 'model' => \Modules\Appointments\Models\AppointmentStatus::class, 'label' => 'name']],
+            ['name' => 'consultation_status', 'type' => 'text', 'label' => __('consultation.status'),
+                'orderable' => false, 'searchable' => false],
         ];
     }
 
@@ -89,7 +93,7 @@ class ConsultationController extends BaseCrudController
         $filters = $this->filters(request());
 
         $query = Appointment::query()
-            ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status'])
+            ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'consultation.consultationStatus'])
             ->whereHas('serviceType', fn ($q) => $q->where('name', self::CONSULTATION_SERVICE))
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
 
@@ -128,6 +132,7 @@ class ConsultationController extends BaseCrudController
         $dt->editColumn('service_type_id', fn ($row) => optional($row->serviceType)->name);
         $dt->editColumn('staff_user_id', fn ($row) => optional($row->staffUser)->name);
         $dt->editColumn('status_id', fn ($row) => optional($row->status)->name);
+        $dt->addColumn('consultation_status', fn ($row) => optional(optional($row->consultation)->consultationStatus)->name ?: '-');
 
         // Pencarian kolom relasi (nama) alih-alih id.
         $dt->filterColumn('patient_id', fn ($q, $kw) => $q->whereHas('patient', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
@@ -141,12 +146,17 @@ class ConsultationController extends BaseCrudController
         });
 
         $dt->addColumn('actions', function ($row) {
-            $started = Consultation::where('appointment_id', $row->id)->exists();
-            $label = $started ? __('consultation.continue') : __('consultation.start');
-            $icon = $started ? 'play-circle' : 'message-square-plus';
+            $consultation = $row->consultation;
+
+            // Bila konsultasi sudah ada dan statusnya bukan "Terjadwal", tampilkan
+            // tombol "Lihat Konsultasi"; selain itu tampilkan "Mulai Konsultasi".
+            if ($consultation && (int) $consultation->status !== self::STATUS_SCHEDULED_ID) {
+                return '<a href="' . route($this->routeName . '.review', $consultation->getRouteKey()) . '" class="btn btn-sm btn-secondary">'
+                    . '<i data-lucide="eye"></i> ' . __('consultation.view') . '</a>';
+            }
 
             return '<a href="' . route($this->routeName . '.start', $row->getRouteKey()) . '" class="btn btn-sm btn-primary">'
-                . '<i data-lucide="' . $icon . '"></i> ' . $label . '</a>';
+                . '<i data-lucide="message-square-plus"></i> ' . __('consultation.start') . '</a>';
         });
 
         $dt->rawColumns(['actions']);
@@ -155,8 +165,8 @@ class ConsultationController extends BaseCrudController
     }
 
     /**
-     * Form konsultasi (data pendaftar + jenis janji temu). started_at diisi
-     * dengan tanggal & jam saat halaman form ini ditampilkan.
+     * Form konsultasi (data pendaftar + jenis janji temu). Waktu mulai diisi
+     * dari jadwal janji temu (`appointments.starts_at`) dan masih dapat diubah.
      */
     public function start($appointment)
     {
@@ -164,6 +174,9 @@ class ConsultationController extends BaseCrudController
 
         $appointment = Appointment::with(['patient', 'branch', 'serviceType', 'staffUser', 'event'])
             ->findOrFail($appointment);
+
+        // Konsultasi yang sudah ada (untuk mode ubah via tombol "Ubah").
+        $existing = Consultation::where('appointment_id', $appointment->id)->first();
 
         // Riwayat konsultasi pasien: perubahan status + hasil konsultasi sebelumnya.
         $histories = ConsultationStatusHistory::query()
@@ -174,28 +187,61 @@ class ConsultationController extends BaseCrudController
             ->limit(50)
             ->get();
 
-        // Waktu halaman form ditampilkan.
-        $startedAt = now();
+        // Waktu mulai: dari jadwal janji temu, dapat diubah pada form.
+        $startedAt = $existing?->started_at ?: ($appointment->starts_at ?: now());
 
         return view($this->view . '.form', [
-            'title'          => __('consultation.start_title'),
-            'routeName'      => $this->routeName,
-            'appointment'    => $appointment,
-            'patient'        => $appointment->patient,
-            'cabangs'        => Cabang::orderBy('name')->get(),
-            'staffs'         => $this->operatorOptions(),
-            'serviceTypes'   => AppointmentServiceType::orderBy('name')->get(),
-            'channels'       => ConsultationChannel::orderBy('name')->get(),
-            'statuses'       => ConsultationStatus::orderBy('id')->get(),
-            'histories'      => $histories,
-            'startedAt'      => $startedAt,
-            'defaultBranch'  => session('active_cabang_id') ?: $appointment->branch_id,
+            'title'           => __('consultation.start_title'),
+            'routeName'       => $this->routeName,
+            'appointment'     => $appointment,
+            'patient'         => $appointment->patient,
+            'existing'        => $existing,
+            'cabangs'         => Cabang::orderBy('name')->get(),
+            'staffs'          => $this->operatorOptions(),
+            'serviceTypes'    => AppointmentServiceType::orderBy('name')->get(),
+            'channels'        => ConsultationChannel::orderBy('name')->get(),
+            'statuses'        => ConsultationStatus::orderBy('id')->get(),
+            'histories'       => $histories,
+            'startedAt'       => $startedAt,
+            'defaultStatusId' => self::STATUS_SCHEDULED_ID,
+            'defaultBranch'   => session('active_cabang_id') ?: $appointment->branch_id,
         ]);
     }
 
     /**
-     * Simpan konsultasi: started_at diambil dari waktu halaman form ditampilkan
-     * (dikirim sebagai input), ended_at diisi saat tombol simpan diklik.
+     * Halaman review konsultasi (read-only). Menampilkan detail konsultasi &
+     * riwayat status. Tombol "Ubah" hanya muncul bila diakses dari alur simpan
+     * (`?edit=1`); tautan "Lihat Konsultasi" pada tabel tidak menampilkannya.
+     */
+    public function review($consultation)
+    {
+        $this->authorizeAbility('view');
+
+        $consultation = Consultation::with([
+            'patient', 'branch', 'staffUser', 'consultationChannel', 'consultationStatus', 'serviceType',
+            'appointment.event', 'appointment.status',
+        ])->findOrFail($consultation);
+
+        $histories = ConsultationStatusHistory::where('consultation_id', $consultation->id)
+            ->orderByDesc('changed_at')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view($this->view . '.review', [
+            'title'        => __('consultation.review_title'),
+            'routeName'    => $this->routeName,
+            'consultation' => $consultation,
+            'appointment'  => $consultation->appointment,
+            'patient'      => $consultation->patient,
+            'histories'    => $histories,
+            'showEdit'     => request()->boolean('edit'),
+        ]);
+    }
+
+    /**
+     * Simpan konsultasi. Bila konsultasi untuk janji temu ini sudah ada, data
+     * diperbarui (bukan dibuat ganda). Setelah tersimpan diarahkan ke halaman
+     * review beserta tombol "Ubah".
      */
     public function store(Request $request)
     {
@@ -220,30 +266,35 @@ class ConsultationController extends BaseCrudController
         );
 
         $appointment = Appointment::findOrFail($data['appointment_id']);
-        $startedAt = ! empty($data['started_at']) ? Carbon::parse($data['started_at']) : now();
+        $existing = Consultation::where('appointment_id', $appointment->id)->first();
+        $startedAt = ! empty($data['started_at'])
+            ? Carbon::parse($data['started_at'])
+            : ($existing?->started_at ?: ($appointment->starts_at ?: now()));
 
-        // Status konsultasi: pakai pilihan pada form, fallback ke "Selesai".
+        // Status konsultasi: pakai pilihan pada form, default "Terjadwal".
         $status = ConsultationStatus::find($data['status'] ?? null)
-            ?? ConsultationStatus::firstOrCreate(['name' => self::STATUS_COMPLETED]);
+            ?? ConsultationStatus::firstOrCreate(['name' => self::STATUS_SCHEDULED]);
 
-        $consultation = Consultation::create([
-            'appointment_id' => $appointment->id,
-            'patient_id'     => $appointment->patient_id,
-            'branch_id'      => $data['branch_id'],
-            'staff_user_id'  => $data['staff_user_id'] ?: $appointment->staff_user_id,
-            'type'           => $data['type'] ?: $appointment->service_type_id,
-            'channel_id'     => $data['channel_id'],
-            'status'         => $status->id,
-            'started_at'     => $startedAt,
-            'ended_at'       => now(),
-            'reason'         => $data['reason'] ?? null,
-            'summary'        => $data['summary'] ?? null,
-        ]);
+        $consultation = Consultation::updateOrCreate(
+            ['appointment_id' => $appointment->id],
+            [
+                'patient_id'    => $appointment->patient_id,
+                'branch_id'     => $data['branch_id'],
+                'staff_user_id' => $data['staff_user_id'] ?: $appointment->staff_user_id,
+                'type'          => $data['type'] ?: $appointment->service_type_id,
+                'channel_id'    => $data['channel_id'],
+                'status'        => $status->id,
+                'started_at'    => $startedAt,
+                'ended_at'      => now(),
+                'reason'        => $data['reason'] ?? null,
+                'summary'       => $data['summary'] ?? null,
+            ],
+        );
 
         // Riwayat status + hasil konsultasi (ditampilkan di form konsultasi).
         ConsultationStatusHistory::create([
             'consultation_id' => $consultation->id,
-            'from_status'     => self::STATUS_SCHEDULED,
+            'from_status'     => optional(optional($existing)->consultationStatus)->name,
             'to_status'       => $status->name,
             'changed_by'      => auth()->id(),
             'note'            => $data['summary'] ?? null,
@@ -253,8 +304,10 @@ class ConsultationController extends BaseCrudController
         // Tandai janji temu sebagai Hadir.
         $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
 
-        return redirect()->route($this->routeName . '.index')
-            ->with('success', __('messages.created'));
+        // Tampilkan halaman review beserta tombol "Ubah".
+        return redirect()
+            ->route($this->routeName . '.review', ['consultation' => $consultation->getRouteKey(), 'edit' => 1])
+            ->with('success', $existing ? __('messages.updated') : __('messages.created'));
     }
 
     /**

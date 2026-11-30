@@ -7,7 +7,16 @@
         $tableFields = collect($fields)
             ->reject(fn ($f) => !empty($f['hide_in_table']) || ($f['type'] ?? null) === 'section' || empty($f['name']))
             ->values();
-        $columns = $tableFields->map(fn ($f) => ['data' => $f['name'], 'name' => $f['name']])->all();
+        $columns = $tableFields->map(function ($f) {
+            $col = ['data' => $f['name'], 'name' => $f['name']];
+            foreach (['orderable', 'searchable'] as $opt) {
+                if (array_key_exists($opt, $f)) {
+                    $col[$opt] = $f[$opt];
+                }
+            }
+
+            return $col;
+        })->all();
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
         $toPickerDate = function ($value): string {
             if (blank($value)) {

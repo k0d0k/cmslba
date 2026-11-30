@@ -7,11 +7,15 @@
         $sexLabels = ['male' => __('consultation.sex_male'), 'female' => __('consultation.sex_female')];
         $fmt = fn ($value, string $format = 'd/m/Y') => $value ? \Illuminate\Support\Carbon::parse($value)->format($format) : '-';
         $patientName = optional($patient)->name ?? '-';
-        $staffDefault = old('staff_user_id', $appointment->staff_user_id);
-        $typeDefault = old('type', $appointment->service_type_id);
-        $branchDefault = old('branch_id', $defaultBranch);
-        $statusDefault = old('status', optional($statuses->firstWhere('name', 'Selesai'))->id ?? optional($statuses->first())->id);
-        $startedValue = old('started_at', $startedAt->format('Y-m-d\TH:i'));
+        $existing = $existing ?? null;
+        $staffDefault = old('staff_user_id', optional($existing)->staff_user_id ?? $appointment->staff_user_id);
+        $typeDefault = old('type', optional($existing)->type ?? $appointment->service_type_id);
+        $branchDefault = old('branch_id', optional($existing)->branch_id ?? $defaultBranch);
+        $statusDefault = old('status', optional($existing)->status ?? ($defaultStatusId ?? 1));
+        $channelDefault = old('channel_id', optional($existing)->channel_id);
+        $reasonDefault = old('reason', optional($existing)->reason);
+        $summaryDefault = old('summary', optional($existing)->summary);
+        $startedValue = old('started_at', optional($existing)->started_at?->format('Y-m-d\TH:i') ?? $startedAt->format('Y-m-d\TH:i'));
     @endphp
 
     <form method="POST" action="{{ route($routeName . '.store') }}" class="space-y-4 max-w-4xl">
@@ -127,7 +131,7 @@
                         <select id="consultation-channel" name="channel_id" class="form-control" required>
                             <option value="">-</option>
                             @foreach($channels as $channel)
-                                <option value="{{ $channel->id }}" @selected((string) old('channel_id') === (string) $channel->id)>{{ $channel->name }}</option>
+                                <option value="{{ $channel->id }}" @selected((string) $channelDefault === (string) $channel->id)>{{ $channel->name }}</option>
                             @endforeach
                         </select>
                         @error('channel_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
@@ -152,13 +156,13 @@
 
                 <div>
                     <label class="form-label" for="consultation-reason">{{ __('consultation.reason') }}</label>
-                    <textarea id="consultation-reason" name="reason" rows="3" class="form-control">{{ old('reason') }}</textarea>
+                    <textarea id="consultation-reason" name="reason" rows="3" class="form-control">{{ $reasonDefault }}</textarea>
                     @error('reason') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
                     <label class="form-label" for="consultation-summary">{{ __('consultation.summary') }}</label>
-                    <textarea id="consultation-summary" name="summary" rows="4" class="form-control">{{ old('summary') }}</textarea>
+                    <textarea id="consultation-summary" name="summary" rows="4" class="form-control">{{ $summaryDefault }}</textarea>
                     <p class="text-slate-400 text-xs mt-1">{{ __('consultation.ended_at_hint') }}</p>
                     @error('summary') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
