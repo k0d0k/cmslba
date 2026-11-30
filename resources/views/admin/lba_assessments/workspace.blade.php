@@ -1,0 +1,1048 @@
+@extends('layouts.admin')
+
+@section('title', $title)
+
+@section('content')
+    @php
+        $fmt = fn ($value, string $format = 'd/m/Y H:i') => $value ? \Illuminate\Support\Carbon::parse($value)->format($format) : '-';
+    @endphp
+
+    <style>
+        .lba-ws {
+            --lba-ws-bg: #0c1725;
+            --lba-ws-panel: #0f1d2f;
+            --lba-ws-line: rgba(255, 255, 255, 0.10);
+            --lba-ws-fg: rgba(255, 255, 255, 0.92);
+            --lba-ws-muted: rgba(255, 255, 255, 0.55);
+            --lba-ws-teal: #0aa5a6;
+            --lba-ws-bright: #7fe3e0;
+            background: var(--lba-ws-bg);
+            border: 1px solid var(--lba-ws-line);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            color: var(--lba-ws-fg);
+        }
+        .lba-ws__bar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--lba-ws-line); }
+        .lba-ws__eyebrow { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lba-ws-bright); }
+        .lba-ws__title { margin-top: 0.25rem; font-size: 1.25rem; font-weight: 600; color: #fff; }
+        .lba-ws__meta { margin-top: 0.375rem; display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: var(--lba-ws-muted); }
+        .lba-ws__bar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .lba-ws__btn { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.5rem 0.875rem; border: 1px solid var(--lba-ws-line); border-radius: 0.625rem; background: rgba(255,255,255,0.04); color: var(--lba-ws-fg); font-size: 0.8125rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .lba-ws__btn:hover { background: rgba(255,255,255,0.09); }
+        .lba-ws__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .lba-ws__btn--primary { border-color: transparent; background: var(--lba-ws-teal); color: #fff; }
+        .lba-ws__btn--primary:hover { background: #0b8f90; }
+        .lba-ws__btn--danger { border-color: rgba(225,29,72,0.5); color: #ffb4c6; }
+        .lba-ws__btn--danger:hover { background: rgba(225,29,72,0.18); }
+        .lba-ws__btn.is-active { border-color: var(--lba-ws-bright); background: rgba(10,165,166,0.28); color: #fff; }
+
+        .lba-ws__grid { display: grid; gap: 1rem; margin-top: 1rem; grid-template-columns: minmax(0, 1fr); }
+        @media (min-width: 1100px) { .lba-ws__grid { grid-template-columns: 9.5rem minmax(0, 1fr) 20rem; } }
+
+        .lba-ws__rail { display: flex; flex-direction: column; gap: 0.5rem; }
+        .lba-ws__rail-title { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lba-ws-muted); }
+        .lba-ws__rail-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .lba-ws-thumb { position: relative; display: block; width: 100%; padding: 0; border: 2px solid transparent; border-radius: 0.625rem; background: #0a1320; overflow: hidden; cursor: pointer; }
+        .lba-ws-thumb img { display: block; width: 100%; height: 4.25rem; object-fit: cover; }
+        .lba-ws-thumb.is-active { border-color: var(--lba-ws-bright); }
+        .lba-ws-thumb__count { position: absolute; right: 0.25rem; bottom: 0.25rem; padding: 0.0625rem 0.375rem; border-radius: 999px; background: rgba(0,0,0,0.6); font-size: 0.625rem; color: #fff; }
+
+        .lba-ws__center { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
+        .lba-ws__toolbar { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+        .lba-ws__stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 20rem; max-height: 70vh; padding: 0.75rem; border: 1px solid var(--lba-ws-line); border-radius: 0.625rem; background: #08111c; overflow: hidden; touch-action: none; }
+        .lba-ws__canvas { position: relative; display: inline-block; line-height: 0; transform-origin: center center; }
+        .lba-ws__image { display: block; max-width: 100%; max-height: 64vh; width: auto; height: auto; user-select: none; -webkit-user-drag: none; }
+        .lba-ws__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        .lba-ws__shape { pointer-events: none; }
+        .lba-ws__shape--selectable { pointer-events: auto; cursor: pointer; }
+        .lba-ws__stage--draw { cursor: crosshair; }
+        .lba-ws__stage--pan { cursor: grab; }
+        .lba-ws__zoombar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--lba-ws-muted); }
+        .lba-ws__range { width: 8rem; }
+
+        .lba-ws__panel { display: flex; flex-direction: column; gap: 1rem; }
+        .lba-ws__block { padding: 0.875rem; border: 1px solid var(--lba-ws-line); border-radius: 0.625rem; background: var(--lba-ws-panel); }
+        .lba-ws__block-title { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lba-ws-muted); margin-bottom: 0.625rem; }
+        .lba-ws__dl { display: grid; grid-template-columns: auto 1fr; gap: 0.375rem 0.75rem; font-size: 0.8125rem; }
+        .lba-ws__dl dt { color: var(--lba-ws-muted); }
+        .lba-ws__dl dd { color: var(--lba-ws-fg); overflow-wrap: anywhere; }
+        .lba-ws__field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.625rem; }
+        .lba-ws__label { font-size: 0.75rem; font-weight: 600; color: var(--lba-ws-muted); }
+        .lba-ws__input, .lba-ws__textarea { width: 100%; padding: 0.5rem 0.625rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: #08111c; color: #fff; font-size: 0.8125rem; }
+        .lba-ws__textarea { resize: vertical; min-height: 3.5rem; }
+        .lba-ws__list { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0; list-style: none; max-height: 16rem; overflow-y: auto; }
+        .lba-ws__item { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.5rem 0.625rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: rgba(255,255,255,0.03); color: var(--lba-ws-fg); font-size: 0.8125rem; text-align: left; cursor: pointer; }
+        .lba-ws__item.is-active { border-color: var(--lba-ws-bright); background: rgba(10,165,166,0.18); }
+        .lba-ws__item-type { font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lba-ws-bright); }
+        .lba-ws__empty { font-size: 0.8125rem; color: var(--lba-ws-muted); }
+        .lba-ws__hint { font-size: 0.6875rem; color: var(--lba-ws-muted); }
+        .lba-ws__mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.6875rem; word-break: break-all; }
+
+        .lba-ws__capture { margin-bottom: 0.625rem; }
+        .lba-ws__capture-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+        .lba-ws__capture-select { max-width: 16rem; }
+        .lba-ws__capture-video { display: block; width: 100%; max-height: 20rem; margin-top: 0.625rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: #000; object-fit: contain; }
+        .lba-ws__capture-error { margin-top: 0.5rem; font-size: 0.75rem; color: #ffb4c6; }
+        .lba-ws__capture-progress { margin-top: 0.5rem; font-size: 0.75rem; color: var(--lba-ws-bright); }
+
+        .lba-ws__shape--ai { stroke-dasharray: 6 4; }
+        .lba-ws__badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.0625rem 0.4rem; border-radius: 999px; font-size: 0.625rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+        .lba-ws__badge--ai { background: rgba(232,121,249,0.20); color: #f0abfc; }
+        .lba-ws__badge--human { background: rgba(255,209,102,0.20); color: #ffd166; }
+        .lba-ws__suggestion { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.5rem; border: 1px dashed rgba(232,121,249,0.55); border-radius: 0.5rem; background: rgba(232,121,249,0.08); font-size: 0.75rem; }
+        .lba-ws__suggestion-label { color: var(--lba-ws-fg); overflow-wrap: anywhere; }
+        .lba-ws__suggestion-conf { color: #f0abfc; font-weight: 600; white-space: nowrap; }
+        .lba-ws__statusrow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
+    </style>
+
+    <div class="lba-ws" id="lba-ws">
+        <div class="lba-ws__bar">
+            <div>
+                <p class="lba-ws__eyebrow">{{ __('lba.ws_eyebrow') }}</p>
+                <h2 class="lba-ws__title">{{ optional($patient)->name ?: '-' }}</h2>
+                <p class="lba-ws__meta">
+                    <span>{{ __('lba.ws_id_examination') }}: {{ $examination->id }}</span>
+                    <span>·</span>
+                    <span>{{ __('lba.status') }}: {{ optional($examination->examinationStatus)->name ?: '-' }}</span>
+                    <span>·</span>
+                    <span>{{ __('lba.mode') }}: {{ $modeLabels[$examination->mode] ?? ($examination->mode ?: '-') }}</span>
+                </p>
+            </div>
+            <div class="lba-ws__bar-actions">
+                <a class="lba-ws__btn lba-ws__btn--primary" href="{{ route($routeName . '.review', $examination->getRouteKey()) }}">
+                    <i data-lucide="clipboard-check"></i> {{ __('lba.ws_assessment_form') }}
+                </a>
+                <a class="lba-ws__btn" href="{{ route($routeName . '.index') }}">
+                    <i data-lucide="arrow-left"></i> {{ __('lba.ws_back') }}
+                </a>
+            </div>
+        </div>
+
+        <div class="lba-ws__grid">
+            {{-- ==================== Rail: thumbnail gambar ==================== --}}
+            <aside class="lba-ws__rail">
+                <p class="lba-ws__rail-title">{{ __('lba.ws_images') }}</p>
+                <div class="lba-ws__rail-list" data-ws-thumbs></div>
+            </aside>
+
+            {{-- ==================== Kolom tengah: capture + viewer ==================== --}}
+            <section class="lba-ws__center">
+                <div class="lba-ws__block lba-ws__capture">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_capture_title') }}</p>
+                    <p class="lba-ws__empty hidden" data-ws-cam-unsupported>{{ __('lba.ws_capture_not_supported') }}</p>
+                    <div data-ws-cam-body>
+                        <div class="lba-ws__capture-row">
+                            <select class="lba-ws__input lba-ws__capture-select" data-ws-cam-select></select>
+                            <button class="lba-ws__btn lba-ws__btn--primary" type="button" data-ws-cam-start>
+                                <i data-lucide="video"></i> {{ __('lba.ws_capture_start') }}
+                            </button>
+                            <button class="lba-ws__btn hidden" type="button" data-ws-cam-stop>
+                                <i data-lucide="square"></i> {{ __('lba.ws_capture_stop') }}
+                            </button>
+                            <button class="lba-ws__btn lba-ws__btn--primary hidden" type="button" data-ws-cam-shoot>
+                                <i data-lucide="camera"></i> {{ __('lba.ws_capture_shoot') }}
+                            </button>
+                        </div>
+                        <video class="lba-ws__capture-video hidden" autoplay muted playsinline data-ws-video></video>
+                        <canvas style="display:none" data-ws-cam-canvas></canvas>
+                        <p class="lba-ws__hint">{{ __('lba.ws_capture_hint') }}</p>
+                        <p class="lba-ws__capture-error hidden" data-ws-cam-error></p>
+                        <p class="lba-ws__capture-progress hidden" data-ws-cam-progress>
+                            {{ __('lba.ws_uploading') }} <span data-ws-cam-percent></span>
+                        </p>
+                    </div>
+                </div>
+
+                <p class="lba-ws__empty hidden" data-ws-no-image>{{ __('lba.ws_no_image') }}</p>
+
+                <div data-ws-viewer>
+                    <div class="lba-ws__toolbar">
+                        <button class="lba-ws__btn is-active" type="button" data-ws-tool="select">{{ __('lba.ws_tool_select') }}</button>
+                        <button class="lba-ws__btn" type="button" data-ws-tool="point">{{ __('lba.ws_tool_point') }}</button>
+                        <button class="lba-ws__btn" type="button" data-ws-tool="rectangle">{{ __('lba.ws_tool_rectangle') }}</button>
+                        <button class="lba-ws__btn" type="button" data-ws-tool="polygon">{{ __('lba.ws_tool_polygon') }}</button>
+                        <button class="lba-ws__btn hidden" type="button" data-ws-undo>{{ __('lba.ws_undo_point') }}</button>
+                        <button class="lba-ws__btn lba-ws__btn--primary hidden" type="button" data-ws-finish>{{ __('lba.ws_finish_polygon') }}</button>
+                    </div>
+
+                    <div class="lba-ws__stage lba-ws__stage--pan" data-ws-stage>
+                        <div class="lba-ws__canvas" data-ws-canvas>
+                            <img class="lba-ws__image" alt="{{ __('lba.ws_image_alt') }}" draggable="false" data-ws-image>
+                            <svg class="lba-ws__overlay" preserveAspectRatio="none" data-ws-overlay>
+                                <g data-ws-shapes></g>
+                                <g data-ws-preview></g>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="lba-ws__zoombar">
+                        <button class="lba-ws__btn" type="button" data-ws-zoom-out>−</button>
+                        <span data-ws-zoom-label>100%</span>
+                        <button class="lba-ws__btn" type="button" data-ws-zoom-in>+</button>
+                        <button class="lba-ws__btn" type="button" data-ws-fit>{{ __('lba.ws_zoom_fit') }}</button>
+                        <label class="lba-ws__label" for="lba-ws-brightness">{{ __('lba.ws_brightness') }}</label>
+                        <input class="lba-ws__range" id="lba-ws-brightness" max="200" min="20" type="range" value="100" data-ws-brightness>
+                        <label class="lba-ws__label" for="lba-ws-contrast">{{ __('lba.ws_contrast') }}</label>
+                        <input class="lba-ws__range" id="lba-ws-contrast" max="200" min="20" type="range" value="100" data-ws-contrast>
+                        <span class="lba-ws__hint">{{ __('lba.ws_display_hint') }}</span>
+                    </div>
+                    <p class="lba-ws__hint">{{ __('lba.ws_pan_hint') }}</p>
+                </div>
+            </section>
+
+            {{-- ==================== Panel kanan ==================== --}}
+            <aside class="lba-ws__panel">
+                <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_examination') }}</p>
+                    <dl class="lba-ws__dl">
+                        <dt>{{ __('common.branch') }}</dt>
+                        <dd>{{ optional($examination->branch)->name ?: '-' }}</dd>
+                        <dt>{{ __('lba.captured_at') }}</dt>
+                        <dd>{{ $fmt($examination->captured_at) }}</dd>
+                        <dt>{{ __('lba.instrument') }}</dt>
+                        <dd>{{ $examination->instrument ?: '-' }}</dd>
+                        <dt>{{ __('lba.magnification') }}</dt>
+                        <dd>{{ $examination->magnification ?: '-' }}</dd>
+                        <dt>{{ __('lba.ws_images') }}</dt>
+                        <dd>{{ $imageCount }}</dd>
+                    </dl>
+                </div>
+
+                <div class="lba-ws__block" data-ws-image-meta>
+                    <p class="lba-ws__block-title">{{ __('lba.ws_image_meta') }}</p>
+                    <dl class="lba-ws__dl">
+                        <dt>{{ __('lba.ws_source') }}</dt>
+                        <dd data-ws-meta-source>-</dd>
+                        <dt>{{ __('lba.captured_at') }}</dt>
+                        <dd data-ws-meta-captured>-</dd>
+                        <dt>{{ __('lba.instrument') }}</dt>
+                        <dd data-ws-meta-instrument>-</dd>
+                        <dt>{{ __('lba.ws_checksum') }}</dt>
+                        <dd><span class="lba-ws__mono" data-ws-meta-checksum>-</span></dd>
+                    </dl>
+                </div>
+
+                <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_selected_annotation') }}</p>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-label">{{ __('lba.ws_label') }}</label>
+                        <input class="lba-ws__input" id="lba-ws-label" type="text" data-ws-label>
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-notes">{{ __('lba.ws_notes') }}</label>
+                        <textarea class="lba-ws__textarea" id="lba-ws-notes" data-ws-notes></textarea>
+                    </div>
+                    <div class="lba-ws__statusrow">
+                        <span class="lba-ws__hint" data-ws-selected-hint>{{ __('lba.ws_selected_none') }}</span>
+                        <button class="lba-ws__btn lba-ws__btn--danger hidden" type="button" data-ws-delete>
+                            <i data-lucide="trash-2"></i> {{ __('common.delete') }}
+                        </button>
+                    </div>
+                    <p class="lba-ws__hint">{{ __('lba.ws_annotation_hint') }}</p>
+                </div>
+
+                <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_annotations') }} (<span data-ws-annotations-count>0</span>)</p>
+                    <ul class="lba-ws__list" data-ws-annotations></ul>
+                </div>
+
+                <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
+                    <ul class="lba-ws__list" data-ws-jobs></ul>
+                    <ul class="lba-ws__list" data-ws-detections></ul>
+                    <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script type="application/json" id="lba-ws-data">{!! json_encode($config, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}</script>
+
+    <script>
+        (function () {
+            const root = document.getElementById('lba-ws');
+            const dataEl = document.getElementById('lba-ws-data');
+            if (!root || !dataEl) return;
+
+            const cfg = JSON.parse(dataEl.textContent || '{}');
+            const NS = 'http://www.w3.org/2000/svg';
+            const labels = cfg.labels || {};
+
+            const state = {
+                images: cfg.images || [],
+                annotations: cfg.annotations || [],
+                detections: cfg.detections || [],
+                jobs: cfg.jobs || [],
+                currentImageId: (cfg.images && cfg.images.length) ? cfg.images[0].id : null,
+                tool: 'select',
+                selectedId: null,
+                zoom: 1,
+                panX: 0,
+                panY: 0,
+                brightness: 100,
+                contrast: 100,
+                polygon: [],
+                rectStart: null,
+                rectEnd: null,
+                panning: false,
+                panStart: null,
+                panOrigin: null,
+            };
+
+            const $ = (sel) => root.querySelector(sel);
+            const $$ = (sel) => Array.prototype.slice.call(root.querySelectorAll(sel));
+
+            const els = {
+                thumbs: $('[data-ws-thumbs]'),
+                viewer: $('[data-ws-viewer]'),
+                noImage: $('[data-ws-no-image]'),
+                stage: $('[data-ws-stage]'),
+                canvas: $('[data-ws-canvas]'),
+                image: $('[data-ws-image]'),
+                shapes: $('[data-ws-shapes]'),
+                preview: $('[data-ws-preview]'),
+                zoomLabel: $('[data-ws-zoom-label]'),
+                brightness: $('[data-ws-brightness]'),
+                contrast: $('[data-ws-contrast]'),
+                metaSource: $('[data-ws-meta-source]'),
+                metaCaptured: $('[data-ws-meta-captured]'),
+                metaInstrument: $('[data-ws-meta-instrument]'),
+                metaChecksum: $('[data-ws-meta-checksum]'),
+                label: $('[data-ws-label]'),
+                notes: $('[data-ws-notes]'),
+                selectedHint: $('[data-ws-selected-hint]'),
+                deleteBtn: $('[data-ws-delete]'),
+                annotationList: $('[data-ws-annotations]'),
+                annotationCount: $('[data-ws-annotations-count]'),
+                jobsList: $('[data-ws-jobs]'),
+                detectionsList: $('[data-ws-detections]'),
+                undoBtn: $('[data-ws-undo]'),
+                finishBtn: $('[data-ws-finish]'),
+                toolButtons: $$('[data-ws-tool]'),
+            };
+
+            const show = (el, on) => { if (el) el.classList.toggle('hidden', !on); };
+
+            const currentImage = () => state.images.find((i) => i.id === state.currentImageId) || null;
+            const currentAnnotations = () => state.annotations.filter((a) => a.image_id === state.currentImageId);
+            const currentDetections = () => state.detections.filter((d) => d.image_id === state.currentImageId);
+            const currentJobs = () => state.jobs.filter((j) => j.image_id === state.currentImageId);
+
+            const sourceLabel = (src) => ({
+                manual_import: labels.sourceManual,
+                camera: labels.sourceCamera,
+                upload: labels.sourceUpload,
+            }[src] || src || '-');
+
+            const typeLabel = (type) => (labels.type && labels.type[type]) || type;
+
+            const headers = () => ({
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': cfg.csrf,
+            });
+
+            // ------------------------------------------------------------------
+            // Render
+            // ------------------------------------------------------------------
+            function render() {
+                renderThumbs();
+                const img = currentImage();
+
+                if (!img) {
+                    show(els.viewer, false);
+                    show(els.noImage, true);
+                    if (els.image) els.image.removeAttribute('src');
+                    state.selectedId = null;
+                    els.annotationCount.textContent = '0';
+                    els.annotationList.innerHTML = '';
+                    renderAi();
+                    syncSelectionUI();
+                    return;
+                }
+
+                show(els.noImage, false);
+                show(els.viewer, true);
+
+                if (els.image.getAttribute('src') !== img.url) {
+                    els.image.setAttribute('src', img.url);
+                }
+                els.overlay.setAttribute('viewBox', '0 0 ' + img.width + ' ' + img.height);
+
+                els.metaSource.textContent = sourceLabel(img.source);
+                els.metaCaptured.textContent = img.captured_at || '-';
+                els.metaInstrument.textContent = img.instrument_label || labels.instrumentFallback || '-';
+                els.metaChecksum.textContent = img.checksum || '-';
+
+                applyTransform();
+                applyFilter();
+                renderShapes();
+                renderPreview();
+                renderAnnotationList();
+                renderAi();
+                syncSelectionUI();
+            }
+
+            function renderThumbs() {
+                els.thumbs.innerHTML = '';
+                state.images.forEach((img) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'lba-ws-thumb' + (img.id === state.currentImageId ? ' is-active' : '');
+                    const im = document.createElement('img');
+                    im.src = img.url;
+                    im.alt = labels.imageAlt || '';
+                    btn.appendChild(im);
+                    const count = document.createElement('span');
+                    count.className = 'lba-ws-thumb__count';
+                    count.textContent = String(state.annotations.filter((a) => a.image_id === img.id).length);
+                    btn.appendChild(count);
+                    btn.addEventListener('click', () => selectImage(img.id));
+                    els.thumbs.appendChild(btn);
+                });
+            }
+
+            function selectImage(id) {
+                if (state.currentImageId === id) return;
+                state.currentImageId = id;
+                state.selectedId = null;
+                state.polygon = [];
+                state.rectStart = null;
+                state.rectEnd = null;
+                state.zoom = 1;
+                state.panX = 0;
+                state.panY = 0;
+                els.label.value = '';
+                els.notes.value = '';
+                render();
+            }
+
+            function geomElement(geom) {
+                if (!geom) return null;
+                if (Array.isArray(geom.points)) {
+                    const poly = document.createElementNS(NS, 'polygon');
+                    const img = currentImage();
+                    if (img) {
+                        // Koordinat absolut (viewBox = dimensi gambar).
+                        poly.setAttribute('points', geom.points.map((p) => ((p[0] * img.width) + ',' + (p[1] * img.height))).join(' '));
+                    }
+                    return poly;
+                }
+                if (geom.width != null && geom.height != null) {
+                    const img = currentImage();
+                    const r = document.createElementNS(NS, 'rect');
+                    if (img) {
+                        r.setAttribute('x', geom.x * img.width);
+                        r.setAttribute('y', geom.y * img.height);
+                        r.setAttribute('width', geom.width * img.width);
+                        r.setAttribute('height', geom.height * img.height);
+                    }
+                    return r;
+                }
+                if (geom.x != null && geom.y != null) {
+                    const img = currentImage();
+                    const c = document.createElementNS(NS, 'circle');
+                    c.setAttribute('r', 6);
+                    if (img) {
+                        c.setAttribute('cx', geom.x * img.width);
+                        c.setAttribute('cy', geom.y * img.height);
+                    }
+                    return c;
+                }
+                return null;
+            }
+
+            function renderShapes() {
+                els.shapes.innerHTML = '';
+
+                // Deteksi AI (garis putus-putus magenta) — non-interaktif.
+                currentDetections().forEach((d) => {
+                    const el = geomElement(d.geometry);
+                    if (!el) return;
+                    el.setAttribute('class', 'lba-ws__shape lba-ws__shape--ai');
+                    el.setAttribute('fill', 'rgba(232,121,249,0.12)');
+                    el.setAttribute('stroke', '#e879f9');
+                    el.setAttribute('stroke-width', '2');
+                    el.setAttribute('vector-effect', 'non-scaling-stroke');
+                    els.shapes.appendChild(el);
+                });
+
+                // Anotasi manusia (teal).
+                currentAnnotations().forEach((a) => {
+                    const el = geomElement(a.geometry);
+                    if (!el) return;
+                    const selected = a.id === state.selectedId;
+                    el.setAttribute('class', 'lba-ws__shape lba-ws__shape--selectable');
+                    el.setAttribute('fill', selected ? 'rgba(127,227,224,0.35)' : 'rgba(10,165,166,0.18)');
+                    el.setAttribute('stroke', selected ? '#7fe3e0' : '#0aa5a6');
+                    el.setAttribute('stroke-width', selected ? '3' : '2');
+                    el.setAttribute('vector-effect', 'non-scaling-stroke');
+                    el.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectAnnotation(a.id);
+                    });
+                    els.shapes.appendChild(el);
+                });
+            }
+
+            function renderPreview() {
+                els.preview.innerHTML = '';
+                const img = currentImage();
+                if (!img) return;
+
+                if (state.rectStart && state.rectEnd) {
+                    const x = Math.min(state.rectStart.x, state.rectEnd.x) * img.width;
+                    const y = Math.min(state.rectStart.y, state.rectEnd.y) * img.height;
+                    const w = Math.abs(state.rectEnd.x - state.rectStart.x) * img.width;
+                    const h = Math.abs(state.rectEnd.y - state.rectStart.y) * img.height;
+                    const r = document.createElementNS(NS, 'rect');
+                    r.setAttribute('x', x);
+                    r.setAttribute('y', y);
+                    r.setAttribute('width', w);
+                    r.setAttribute('height', h);
+                    r.setAttribute('fill', 'rgba(10,165,166,0.18)');
+                    r.setAttribute('stroke', '#0aa5a6');
+                    r.setAttribute('stroke-width', '2');
+                    r.setAttribute('stroke-dasharray', '6 4');
+                    r.setAttribute('vector-effect', 'non-scaling-stroke');
+                    els.preview.appendChild(r);
+                }
+
+                if (state.polygon.length) {
+                    const poly = document.createElementNS(NS, 'polyline');
+                    poly.setAttribute('points', state.polygon.map((p) => ((p[0] * img.width) + ',' + (p[1] * img.height))).join(' '));
+                    poly.setAttribute('fill', 'none');
+                    poly.setAttribute('stroke', '#0aa5a6');
+                    poly.setAttribute('stroke-width', '2');
+                    poly.setAttribute('stroke-dasharray', '6 4');
+                    poly.setAttribute('vector-effect', 'non-scaling-stroke');
+                    els.preview.appendChild(poly);
+                    state.polygon.forEach((p) => {
+                        const c = document.createElementNS(NS, 'circle');
+                        c.setAttribute('cx', p[0] * img.width);
+                        c.setAttribute('cy', p[1] * img.height);
+                        c.setAttribute('r', 3);
+                        c.setAttribute('fill', '#0aa5a6');
+                        els.preview.appendChild(c);
+                    });
+                }
+            }
+
+            function renderAnnotationList() {
+                const items = currentAnnotations();
+                els.annotationCount.textContent = String(items.length);
+                els.annotationList.innerHTML = '';
+
+                if (!items.length) {
+                    const li = document.createElement('li');
+                    li.className = 'lba-ws__empty';
+                    li.textContent = labels.annotationEmpty || '-';
+                    els.annotationList.appendChild(li);
+                    return;
+                }
+
+                items.forEach((a) => {
+                    const li = document.createElement('li');
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'lba-ws__item' + (a.id === state.selectedId ? ' is-active' : '');
+                    const left = document.createElement('span');
+                    left.textContent = a.label ? a.label : ('#' + a.id.slice(-6));
+                    const right = document.createElement('span');
+                    right.className = 'lba-ws__item-type';
+                    right.textContent = typeLabel(a.type);
+                    btn.appendChild(left);
+                    btn.appendChild(right);
+                    btn.addEventListener('click', () => selectAnnotation(a.id));
+                    li.appendChild(btn);
+                    els.annotationList.appendChild(li);
+                });
+            }
+
+            function renderAi() {
+                els.jobsList.innerHTML = '';
+                els.detectionsList.innerHTML = '';
+
+                const jobs = currentJobs();
+                if (!jobs.length) {
+                    const li = document.createElement('li');
+                    li.className = 'lba-ws__empty';
+                    li.textContent = labels.aiJobsEmpty || '-';
+                    els.jobsList.appendChild(li);
+                } else {
+                    jobs.forEach((j) => {
+                        const li = document.createElement('li');
+                        li.className = 'lba-ws__item';
+                        const left = document.createElement('span');
+                        left.textContent = (j.model_name || j.provider || 'AI');
+                        const right = document.createElement('span');
+                        right.className = 'lba-ws__badge lba-ws__badge--ai';
+                        right.textContent = j.status || labels.badgeAi || 'AI';
+                        li.appendChild(left);
+                        li.appendChild(right);
+                        els.jobsList.appendChild(li);
+                    });
+                }
+
+                const detections = currentDetections();
+                if (!detections.length) {
+                    const li = document.createElement('li');
+                    li.className = 'lba-ws__empty';
+                    li.textContent = labels.aiEmpty || '-';
+                    els.detectionsList.appendChild(li);
+                } else {
+                    detections.forEach((d) => {
+                        const li = document.createElement('li');
+                        li.className = 'lba-ws__suggestion';
+                        const left = document.createElement('span');
+                        left.className = 'lba-ws__suggestion-label';
+                        left.textContent = d.label || '-';
+                        const right = document.createElement('span');
+                        right.className = 'lba-ws__suggestion-conf';
+                        right.textContent = (d.confidence != null ? Math.round(d.confidence * 100) + '%' : '');
+                        li.appendChild(left);
+                        li.appendChild(right);
+                        els.detectionsList.appendChild(li);
+                    });
+                }
+            }
+
+            function applyTransform() {
+                if (els.canvas) {
+                    els.canvas.style.transform = 'translate(' + state.panX + 'px, ' + state.panY + 'px) scale(' + state.zoom + ')';
+                }
+                if (els.zoomLabel) els.zoomLabel.textContent = Math.round(state.zoom * 100) + '%';
+            }
+
+            function applyFilter() {
+                if (els.image) {
+                    els.image.style.filter = 'brightness(' + state.brightness + '%) contrast(' + state.contrast + '%)';
+                }
+            }
+
+            // ------------------------------------------------------------------
+            // Pemilihan anotasi
+            // ------------------------------------------------------------------
+            function selectAnnotation(id) {
+                state.selectedId = id;
+                const a = state.annotations.find((x) => x.id === id);
+                if (a) {
+                    els.label.value = a.label || '';
+                    els.notes.value = a.notes || '';
+                }
+                renderShapes();
+                renderAnnotationList();
+                syncSelectionUI();
+                if (window.initIcons) window.initIcons(root);
+            }
+
+            function syncSelectionUI() {
+                const hasSelection = !!state.selectedId;
+                show(els.deleteBtn, hasSelection);
+                if (els.selectedHint) {
+                    els.selectedHint.textContent = hasSelection
+                        ? (labels.selectedEditing || labels.selectedNone || '')
+                        : (labels.selectedNone || '');
+                }
+            }
+
+            // ------------------------------------------------------------------
+            // Interaksi viewer (geser / zoom / gambar)
+            // ------------------------------------------------------------------
+            function norm(event) {
+                const rect = els.canvas.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+                const clamp = (v) => Math.min(1, Math.max(0, v));
+                return {
+                    x: clamp((event.clientX - rect.left) / rect.width),
+                    y: clamp((event.clientY - rect.top) / rect.height),
+                };
+            }
+
+            function startPan(event) {
+                state.panning = true;
+                state.panStart = { x: event.clientX, y: event.clientY };
+                state.panOrigin = { x: state.panX, y: state.panY };
+            }
+
+            function onPointerDown(event) {
+                if (state.panning) return;
+                const tool = state.tool;
+
+                if (event.button === 1 || (event.button === 0 && tool === 'select')) {
+                    if (event.target.closest('.lba-ws__shape--selectable')) return;
+                    startPan(event);
+                    return;
+                }
+
+                if (event.button !== 0 || !cfg.canAnnotate || !currentImage()) return;
+
+                const p = norm(event);
+                if (tool === 'point') {
+                    createAnnotation('point', { x: p.x, y: p.y });
+                } else if (tool === 'rectangle') {
+                    state.rectStart = p;
+                    state.rectEnd = p;
+                    renderPreview();
+                } else if (tool === 'polygon') {
+                    state.polygon.push([p.x, p.y]);
+                    renderPreview();
+                }
+            }
+
+            function onPointerMove(event) {
+                if (state.panning) {
+                    state.panX = state.panOrigin.x + (event.clientX - state.panStart.x);
+                    state.panY = state.panOrigin.y + (event.clientY - state.panStart.y);
+                    applyTransform();
+                    return;
+                }
+                if (state.rectStart) {
+                    state.rectEnd = norm(event);
+                    renderPreview();
+                }
+            }
+
+            function onPointerUp(event) {
+                if (state.panning) {
+                    state.panning = false;
+                    return;
+                }
+                if (state.rectStart) {
+                    const start = state.rectStart;
+                    const end = state.rectEnd || norm(event);
+                    const x = Math.min(start.x, end.x);
+                    const y = Math.min(start.y, end.y);
+                    const width = Math.abs(end.x - start.x);
+                    const height = Math.abs(end.y - start.y);
+                    state.rectStart = null;
+                    state.rectEnd = null;
+                    renderPreview();
+                    if (width > 0.005 && height > 0.005 && cfg.canAnnotate) {
+                        createAnnotation('rectangle', { x: x, y: y, width: width, height: height });
+                    }
+                }
+            }
+
+            function setTool(tool) {
+                state.tool = tool;
+                state.polygon = [];
+                state.rectStart = null;
+                state.rectEnd = null;
+                els.toolButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.wsTool === tool));
+                show(els.undoBtn, tool === 'polygon');
+                show(els.finishBtn, tool === 'polygon');
+                if (els.stage) {
+                    els.stage.classList.toggle('lba-ws__stage--draw', tool !== 'select');
+                    els.stage.classList.toggle('lba-ws__stage--pan', tool === 'select');
+                }
+                renderPreview();
+            }
+
+            // ------------------------------------------------------------------
+            // Simpan (AJAX)
+            // ------------------------------------------------------------------
+            async function createAnnotation(type, geometry) {
+                const img = currentImage();
+                if (!img) return;
+                try {
+                    const res = await fetch(cfg.urls.annotationStore, {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({
+                            image_id: img.id,
+                            type: type,
+                            geometry: geometry,
+                            label: els.label.value || null,
+                            notes: els.notes.value || null,
+                        }),
+                    });
+                    if (!res.ok) throw new Error('store');
+                    const data = await res.json();
+                    if (data.annotation) {
+                        state.annotations.push(data.annotation);
+                        renderThumbs();
+                        renderShapes();
+                        renderAnnotationList();
+                        selectAnnotation(data.annotation.id);
+                    }
+                } catch (e) {
+                    if (window.Swal) window.Swal.fire({ icon: 'error', title: 'Gagal', text: 'Anotasi tidak dapat disimpan.' });
+                }
+            }
+
+            let saveTimer = null;
+            function saveSelected() {
+                if (!state.selectedId) return;
+                const id = state.selectedId;
+                const url = cfg.urls.annotationUpdate.replace('__ID__', id);
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(async () => {
+                    try {
+                        const res = await fetch(url, {
+                            method: 'PUT',
+                            headers: headers(),
+                            body: JSON.stringify({ label: els.label.value || null, notes: els.notes.value || null }),
+                        });
+                        if (!res.ok) throw new Error('update');
+                        const data = await res.json();
+                        if (data.annotation) {
+                            const idx = state.annotations.findIndex((a) => a.id === id);
+                            if (idx >= 0) state.annotations[idx] = data.annotation;
+                            renderAnnotationList();
+                        }
+                    } catch (e) {
+                        /* dibiarkan — pengguna dapat mencoba lagi */
+                    }
+                }, 600);
+            }
+
+            async function deleteSelected() {
+                if (!state.selectedId) return;
+                const id = state.selectedId;
+                if (window.Swal) {
+                    const confirm = await window.Swal.fire({
+                        icon: 'warning',
+                        title: 'Hapus anotasi?',
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Hapus',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        reverseButtons: true,
+                    });
+                    if (!confirm.isConfirmed) return;
+                }
+                try {
+                    const res = await fetch(cfg.urls.annotationDestroy.replace('__ID__', id), {
+                        method: 'DELETE',
+                        headers: headers(),
+                    });
+                    if (!res.ok) throw new Error('destroy');
+                    state.annotations = state.annotations.filter((a) => a.id !== id);
+                    state.selectedId = null;
+                    els.label.value = '';
+                    els.notes.value = '';
+                    render();
+                } catch (e) {
+                    if (window.Swal) window.Swal.fire({ icon: 'error', title: 'Gagal', text: 'Anotasi tidak dapat dihapus.' });
+                }
+            }
+
+            // ------------------------------------------------------------------
+            // Kamera (tangkapan langsung, hanya di perangkat ini)
+            // ------------------------------------------------------------------
+            const cam = {
+                select: $('[data-ws-cam-select]'),
+                startBtn: $('[data-ws-cam-start]'),
+                stopBtn: $('[data-ws-cam-stop]'),
+                shootBtn: $('[data-ws-cam-shoot]'),
+                video: $('[data-ws-video]'),
+                canvas: $('[data-ws-cam-canvas]'),
+                error: $('[data-ws-cam-error]'),
+                progress: $('[data-ws-cam-progress]'),
+                percent: $('[data-ws-cam-percent]'),
+                unsupported: $('[data-ws-cam-unsupported]'),
+                body: $('[data-ws-cam-body]'),
+                stream: null,
+                devices: [],
+                deviceId: '',
+                streaming: false,
+            };
+
+            function camError(text) {
+                if (cam.error) {
+                    cam.error.textContent = text || '';
+                    show(cam.error, !!text);
+                }
+            }
+
+            function camSupported() {
+                return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+            }
+
+            async function camEnumerate() {
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    cam.devices = devices.filter((d) => d.kind === 'videoinput');
+                    cam.select.innerHTML = '';
+                    cam.devices.forEach((d) => {
+                        const opt = document.createElement('option');
+                        opt.value = d.deviceId;
+                        opt.textContent = d.label || 'Kamera';
+                        cam.select.appendChild(opt);
+                    });
+                    if (!cam.deviceId && cam.devices.length) {
+                        cam.deviceId = cam.devices[0].deviceId;
+                        cam.select.value = cam.deviceId;
+                    }
+                } catch (e) {
+                    cam.devices = [];
+                }
+            }
+
+            async function camStart() {
+                if (!camSupported()) return;
+                camError('');
+                cam.startBtn.disabled = true;
+                try {
+                    const constraints = {
+                        video: cam.deviceId ? { deviceId: { exact: cam.deviceId } } : true,
+                        audio: false,
+                    };
+                    cam.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    cam.video.srcObject = cam.stream;
+                    await cam.video.play().catch(function () {});
+                    cam.streaming = true;
+                    show(cam.video, true);
+                    show(cam.startBtn, false);
+                    show(cam.stopBtn, true);
+                    show(cam.shootBtn, true);
+                    await camEnumerate();
+                } catch (e) {
+                    camError(camErrText(e));
+                    camStop();
+                } finally {
+                    cam.startBtn.disabled = false;
+                }
+            }
+
+            function camStop() {
+                if (cam.stream) {
+                    cam.stream.getTracks().forEach((t) => t.stop());
+                    cam.stream = null;
+                }
+                cam.streaming = false;
+                show(cam.video, false);
+                show(cam.startBtn, true);
+                show(cam.stopBtn, false);
+                show(cam.shootBtn, false);
+            }
+
+            function camErrText(e) {
+                if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) return labels.captureDenied || '';
+                if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) return labels.captureNotFound || '';
+                return labels.captureGeneric || '';
+            }
+
+            function camDeviceLabel() {
+                const d = cam.devices.find((x) => x.deviceId === cam.deviceId);
+                return d && d.label ? d.label : '';
+            }
+
+            function camCapture() {
+                const video = cam.video;
+                if (!video || !video.videoWidth || !video.videoHeight) return;
+                cam.canvas.width = video.videoWidth;
+                cam.canvas.height = video.videoHeight;
+                cam.canvas.getContext('2d').drawImage(video, 0, 0, cam.canvas.width, cam.canvas.height);
+
+                camError('');
+                cam.shootBtn.disabled = true;
+
+                cam.canvas.toBlob(function (blob) {
+                    cam.shootBtn.disabled = false;
+                    if (!blob) {
+                        camError(labels.captureGeneric || '');
+                        return;
+                    }
+                    uploadCapture(new File([blob], 'capture-' + Date.now() + '.jpg', { type: 'image/jpeg' }));
+                }, 'image/jpeg', 0.92);
+            }
+
+            function uploadCapture(file) {
+                show(cam.progress, true);
+                if (cam.percent) cam.percent.textContent = '0%';
+
+                const form = new FormData();
+                form.append('image', file);
+                form.append('source', 'camera');
+                form.append('instrument_label', camDeviceLabel());
+
+                // XMLHttpRequest dipakai agar progres unggah dapat ditampilkan.
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', cfg.urls.imageStore, true);
+                xhr.setRequestHeader('Accept', 'application/json');
+                xhr.setRequestHeader('X-CSRF-TOKEN', cfg.csrf);
+                xhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable && cam.percent) {
+                        cam.percent.textContent = Math.round((e.loaded / e.total) * 100) + '%';
+                    }
+                };
+                xhr.onload = function () {
+                    show(cam.progress, false);
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            const data = JSON.parse(xhr.responseText);
+                            if (data.image) {
+                                state.images.push(data.image);
+                                state.currentImageId = data.image.id;
+                                state.selectedId = null;
+                                render();
+                            }
+                        } catch (err) {
+                            camError(labels.captureGeneric || '');
+                        }
+                    } else {
+                        camError(labels.captureGeneric || '');
+                    }
+                };
+                xhr.onerror = function () {
+                    show(cam.progress, false);
+                    camError(labels.captureGeneric || '');
+                };
+                xhr.send(form);
+            }
+
+            // ------------------------------------------------------------------
+            // Ikat event
+            // ------------------------------------------------------------------
+            els.toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.wsTool)));
+            els.undoBtn && els.undoBtn.addEventListener('click', () => { state.polygon.pop(); renderPreview(); });
+            els.finishBtn && els.finishBtn.addEventListener('click', () => {
+                if (state.polygon.length >= 3 && cfg.canAnnotate) {
+                    createAnnotation('polygon', { points: state.polygon });
+                }
+                state.polygon = [];
+                renderPreview();
+            });
+
+            $('[data-ws-zoom-in]') && $('[data-ws-zoom-in]').addEventListener('click', () => { state.zoom = Math.min(8, state.zoom * 1.25); applyTransform(); });
+            $('[data-ws-zoom-out]') && $('[data-ws-zoom-out]').addEventListener('click', () => { state.zoom = Math.max(0.25, state.zoom / 1.25); applyTransform(); });
+            $('[data-ws-fit]') && $('[data-ws-fit]').addEventListener('click', () => { state.zoom = 1; state.panX = 0; state.panY = 0; applyTransform(); });
+
+            els.brightness && els.brightness.addEventListener('input', () => { state.brightness = Number(els.brightness.value); applyFilter(); });
+            els.contrast && els.contrast.addEventListener('input', () => { state.contrast = Number(els.contrast.value); applyFilter(); });
+
+            els.label && els.label.addEventListener('input', saveSelected);
+            els.notes && els.notes.addEventListener('input', saveSelected);
+            els.deleteBtn && els.deleteBtn.addEventListener('click', deleteSelected);
+
+            els.stage && els.stage.addEventListener('pointerdown', onPointerDown);
+            els.stage && els.stage.addEventListener('pointermove', onPointerMove);
+            els.stage && els.stage.addEventListener('pointerup', onPointerUp);
+            els.stage && els.stage.addEventListener('pointerleave', onPointerUp);
+
+            cam.startBtn && cam.startBtn.addEventListener('click', camStart);
+            cam.stopBtn && cam.stopBtn.addEventListener('click', camStop);
+            cam.shootBtn && cam.shootBtn.addEventListener('click', camCapture);
+            cam.select && cam.select.addEventListener('change', function () {
+                cam.deviceId = cam.select.value;
+                if (cam.streaming) { camStop(); camStart(); }
+            });
+
+            if (camSupported()) {
+                show(cam.unsupported, false);
+                show(cam.body, true);
+                camEnumerate();
+            } else {
+                show(cam.unsupported, true);
+                show(cam.body, false);
+            }
+
+            setTool('select');
+            render();
+            if (window.initIcons) window.initIcons(root);
+        })();
+    </script>
+@endsection

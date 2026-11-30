@@ -5,9 +5,14 @@ namespace Modules\Lba\Http\Controllers;
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Modules\Cabang\Models\Cabang;
+use Modules\Lba\Models\LbaAnalysisJob;
+use Modules\Lba\Models\LbaAnnotation;
+use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
+use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
@@ -153,6 +158,263 @@ class LbaAssessmentController extends BaseCrudController
             'events'       => $events,
             'selectedMitra' => $this->currentMitra(),
         ]);
+    }
+
+    /**
+     * Ruang Kerja Mikroskop LBA (clone halaman "workspace") untuk satu pemeriksaan.
+     *
+     * Menampilkan citra mikroskop dengan penggeseran/zoom, alat anotasi
+     * (titik/persegi/poligon), penangkapan kamera langsung, serta panel metadata
+     * gambar dan analisis AI. Data anotasi & deteksi dikirim sebagai JSON lalu
+     * dirender oleh skrip pada view (tanpa Alpine.js — mengikuti tumpukan repo).
+     */
+    public function workspace($examination)
+    {
+        $this->authorizeAbility('view');
+
+        $examination = LbaExamination::with(['patient', 'branch', 'examinationStatus', 'operator'])
+            ->findOrFail($examination);
+
+        $images = $examination->images()
+            ->orderBy('created_at')
+            ->get();
+
+        $annotations = LbaAnnotation::where('examination_id', $examination->id)
+            ->orderBy('created_at')
+            ->get();
+
+        $detections = LbaDetection::where('examination_id', $examination->id)
+            ->orderByDesc('confidence')
+            ->get();
+
+        $jobs = LbaAnalysisJob::where('examination_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
+        $config = [
+            'examinationId' => $examination->id,
+            'canAnnotate'   => $this->can('update'),
+            'csrf'          => csrf_token(),
+            'urls'          => [
+                'annotationStore'   => route($this->routeName . '.annotations.store', $examination->getRouteKey()),
+                'annotationUpdate'  => route($this->routeName . '.annotations.update', [$examination->getRouteKey(), '__ID__']),
+                'annotationDestroy' => route($this->routeName . '.annotations.destroy', [$examination->getRouteKey(), '__ID__']),
+                'imageStore'        => route($this->routeName . '.images.store', $examination->getRouteKey()),
+            ],
+            'labels' => [
+                'sourceManual' => __('lba.source_manual_import'),
+                'sourceCamera' => __('lba.source_camera'),
+                'sourceUpload' => __('lba.source_upload'),
+                'badgeAi'      => __('lba.ws_badge_ai'),
+                'badgeHuman'   => __('lba.ws_badge_human'),
+                'type'         => [
+                    'point'     => __('lba.ws_tool_point'),
+                    'rectangle' => __('lba.ws_tool_rectangle'),
+                    'polygon'   => __('lba.ws_tool_polygon'),
+                ],
+                'annotationEmpty' => __('lba.ws_annotation_empty'),
+                'aiEmpty'         => __('lba.ws_ai_suggestions_empty'),
+                'aiJobsEmpty'     => __('lba.ws_ai_jobs_empty'),
+                'selectedNone'    => __('lba.ws_selected_none'),
+                'selectedEditing' => __('lba.ws_selected_editing'),
+                'imageAlt'        => __('lba.ws_image_alt'),
+                'captureDenied'   => __('lba.ws_capture_denied'),
+                'captureNotFound' => __('lba.ws_capture_not_found'),
+                'captureGeneric'  => __('lba.ws_capture_generic'),
+                'uploading'       => __('lba.ws_uploading'),
+                'instrumentFallback' => __('lba.instrument'),
+            ],
+            'images' => $images->map(fn (LbaImage $image) => $this->imagePayload($image))->values(),
+            'annotations' => $annotations->map(fn (LbaAnnotation $a) => $this->annotationPayload($a))->values(),
+            'detections' => $detections->map(fn (LbaDetection $d) => [
+                'id'         => $d->id,
+                'image_id'   => $d->image_id,
+                'label'      => $d->label ?: '-',
+                'confidence' => $d->confidence,
+                'geometry'   => $d->geometry,
+                'provenance' => $d->provenance,
+                'model_name' => $d->model_name,
+            ])->values(),
+            'jobs' => $jobs->map(fn (LbaAnalysisJob $j) => [
+                'id'         => $j->id,
+                'image_id'   => $j->image_id,
+                'status'     => $j->status,
+                'provider'   => $j->provider,
+                'model_name' => $j->model_name,
+            ])->values(),
+        ];
+
+        return view($this->view . '.workspace', [
+            'title'       => __('lba.workspace_title'),
+            'routeName'   => $this->routeName,
+            'examination' => $examination,
+            'patient'     => $examination->patient,
+            'modeLabels'  => ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')],
+            'imageCount'  => $images->count(),
+            'config'      => $config,
+        ]);
+    }
+
+    /** Simpan anotasi baru (manual) pada sebuah gambar pemeriksaan. */
+    public function storeAnnotation(Request $request, $examination)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'image_id' => ['required', 'string'],
+            'type'     => ['required', 'in:point,rectangle,polygon'],
+            'geometry' => ['required', 'array'],
+            'label'    => ['nullable', 'string', 'max:255'],
+            'notes'    => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $image = LbaImage::where('examination_id', $examination->id)->findOrFail($data['image_id']);
+
+        $annotation = LbaAnnotation::create([
+            'examination_id' => $examination->id,
+            'image_id'       => $image->id,
+            'provenance'     => 'human',
+            'type'           => $data['type'],
+            'geometry'       => $data['geometry'],
+            'label'          => $data['label'] ?? null,
+            'notes'          => $data['notes'] ?? null,
+            'actor_id'       => auth()->id(),
+            'revision'       => 1,
+        ]);
+
+        return response()->json(['ok' => true, 'annotation' => $this->annotationPayload($annotation)]);
+    }
+
+    /** Perbarui label/catatan (dan opsional geometri) sebuah anotasi. */
+    public function updateAnnotation(Request $request, $examination, $annotation)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+        $annotation = LbaAnnotation::where('examination_id', $examination->id)->findOrFail($annotation);
+
+        $data = $request->validate([
+            'label'    => ['nullable', 'string', 'max:255'],
+            'notes'    => ['nullable', 'string', 'max:5000'],
+            'geometry' => ['nullable', 'array'],
+        ]);
+
+        $annotation->label = $data['label'] ?? null;
+        $annotation->notes = $data['notes'] ?? null;
+        if (! empty($data['geometry'])) {
+            $annotation->geometry = $data['geometry'];
+        }
+        $annotation->actor_id = auth()->id();
+        $annotation->revision = ((int) $annotation->revision) + 1;
+        $annotation->save();
+
+        return response()->json(['ok' => true, 'annotation' => $this->annotationPayload($annotation)]);
+    }
+
+    /** Hapus sebuah anotasi manual. */
+    public function destroyAnnotation($examination, $annotation)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+        $annotation = LbaAnnotation::where('examination_id', $examination->id)->findOrFail($annotation);
+        $annotation->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Unggah gambar pemeriksaan (mis. tangkapan kamera langsung atau impor manual).
+     * Mengikuti jalur intak privat yang sama: disimpan pada disk `public`, dihitung
+     * checksum SHA-256 & dimensi, lalu dicatat ke `lba_images`.
+     */
+    public function storeImage(Request $request, $examination)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $request->validate([
+            'image'            => ['required', 'file', 'image', 'max:20480'],
+            'source'           => ['nullable', 'in:manual_import,camera,upload'],
+            'instrument_label' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $file = $request->file('image');
+        $path = $file->store('lba/images/' . $examination->id, 'public');
+        $absolute = Storage::disk('public')->path($path);
+
+        $width = $height = null;
+        if (is_file($absolute) && ($size = @getimagesize($absolute))) {
+            $width = $size[0] ?? null;
+            $height = $size[1] ?? null;
+        }
+
+        $image = LbaImage::create([
+            'examination_id'   => $examination->id,
+            'disk'             => 'public',
+            'object_key'       => $path,
+            'original_name'    => $file->getClientOriginalName(),
+            'checksum'         => is_file($absolute) ? hash_file('sha256', $absolute) : hash('sha256', $path),
+            'mime_type'        => $file->getClientMimeType() ?: 'image/jpeg',
+            'width'            => $width,
+            'height'           => $height,
+            'size_bytes'       => $file->getSize(),
+            'uploaded_by'      => auth()->id(),
+            'source'           => $request->input('source', 'upload'),
+            'captured_at'      => now(),
+            'instrument_label' => $request->input('instrument_label') ?: $examination->instrument,
+        ]);
+
+        return response()->json(['ok' => true, 'image' => $this->imagePayload($image)]);
+    }
+
+    /** Sajikan berkas citra pemeriksaan dari disk penyimpanannya. */
+    public function imageFile($image)
+    {
+        $this->authorizeAbility('view');
+
+        $image = LbaImage::findOrFail($image);
+        $disk = Storage::disk($image->disk ?: 'public');
+
+        abort_unless($disk->exists($image->object_key), 404);
+
+        return $disk->response($image->object_key, $image->original_name ?: 'image', [
+            'Content-Type' => $image->mime_type ?: 'image/jpeg',
+        ]);
+    }
+
+    /** Bentuk payload gambar untuk konsumsi klien. */
+    protected function imagePayload(LbaImage $image): array
+    {
+        return [
+            'id'               => $image->id,
+            'url'              => route($this->routeName . '.image_file', $image->id),
+            'width'            => $image->width ?: 1000,
+            'height'           => $image->height ?: 1000,
+            'source'           => $image->source ?: 'manual_import',
+            'checksum'         => $image->checksum,
+            'captured_at'      => optional($image->captured_at)->format('Y-m-d H:i'),
+            'instrument_label' => $image->instrument_label,
+        ];
+    }
+
+    /** Bentuk payload anotasi untuk konsumsi klien. */
+    protected function annotationPayload(LbaAnnotation $annotation): array
+    {
+        return [
+            'id'         => $annotation->id,
+            'image_id'   => $annotation->image_id,
+            'type'       => $annotation->type,
+            'geometry'   => $annotation->geometry,
+            'label'      => $annotation->label,
+            'notes'      => $annotation->notes,
+            'provenance' => $annotation->provenance ?: 'human',
+            'revision'   => $annotation->revision,
+        ];
     }
 
     /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */

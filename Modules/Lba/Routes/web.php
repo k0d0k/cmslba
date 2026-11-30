@@ -33,6 +33,15 @@ Route::middleware(['web', 'auth', 'tenant'])
         $assessment = LbaAssessmentController::class;
         Route::get('lba_assessments', [$assessment, 'index'])->name('lba_assessments.index');
         Route::get('lba_assessments/data', [$assessment, 'data'])->name('lba_assessments.data');
+
+        // Ruang Kerja Mikroskop LBA (dibuka dari tombol "Pemeriksaan" halaman review).
+        Route::get('lba_assessments/images/{image}/file', [$assessment, 'imageFile'])->name('lba_assessments.image_file');
+        Route::get('lba_assessments/{examination}/workspace', [$assessment, 'workspace'])->name('lba_assessments.workspace');
+        Route::post('lba_assessments/{examination}/annotations', [$assessment, 'storeAnnotation'])->name('lba_assessments.annotations.store');
+        Route::put('lba_assessments/{examination}/annotations/{annotation}', [$assessment, 'updateAnnotation'])->name('lba_assessments.annotations.update');
+        Route::delete('lba_assessments/{examination}/annotations/{annotation}', [$assessment, 'destroyAnnotation'])->name('lba_assessments.annotations.destroy');
+        Route::post('lba_assessments/{examination}/images', [$assessment, 'storeImage'])->name('lba_assessments.images.store');
+
         Route::get('lba_assessments/{examination}/review', [$assessment, 'review'])->name('lba_assessments.review');
 
         $image = LbaImageController::class;
