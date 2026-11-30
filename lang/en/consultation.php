@@ -31,4 +31,8 @@ return [
     'history_note'     => 'Note',
     'history_result'   => 'Result',
     'history_empty'    => 'No consultation history yet.',
+    'confirm_start'    => 'Do you want to start the Consultation?',
+    'confirm_start_title' => 'Confirmation',
+    'confirm_start_yes'   => 'Yes, Start',
+    'session_started'     => 'Consultation has been started.',
 ];
