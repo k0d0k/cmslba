@@ -31,7 +31,7 @@
         };
     @endphp
 
-    {{-- Filter daftar janji temu pemeriksaan LBA --}}
+    {{-- Filter daftar pemeriksaan LBA (menu Penilaian LBA) --}}
     <div class="card mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route($routeName . '.index') }}"

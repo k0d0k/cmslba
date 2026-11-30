@@ -20,23 +20,20 @@ Route::middleware(['web', 'auth', 'tenant'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        // Pemeriksaan LBA — alur pemeriksaan berbasis janji temu (jenis layanan Pemeriksaan LBA).
         $examination = LbaExaminationController::class;
         Route::get('lba_examinations', [$examination, 'index'])->name('lba_examinations.index');
         Route::get('lba_examinations/data', [$examination, 'data'])->name('lba_examinations.data');
         Route::get('lba_examinations/create', [$examination, 'create'])->name('lba_examinations.create');
+        Route::get('lba_examinations/start/{appointment}', [$examination, 'start'])->name('lba_examinations.start');
+        Route::post('lba_examinations/begin/{appointment}', [$examination, 'beginSession'])->name('lba_examinations.begin');
         Route::post('lba_examinations', [$examination, 'store'])->name('lba_examinations.store');
-        Route::get('lba_examinations/{slug}/edit', [$examination, 'edit'])->name('lba_examinations.edit');
-        Route::put('lba_examinations/{slug}', [$examination, 'update'])->name('lba_examinations.update');
-        Route::delete('lba_examinations/{slug}', [$examination, 'destroy'])->name('lba_examinations.destroy');
 
+        // Penilaian LBA — daftar pemeriksaan & halaman penilaian.
         $assessment = LbaAssessmentController::class;
         Route::get('lba_assessments', [$assessment, 'index'])->name('lba_assessments.index');
         Route::get('lba_assessments/data', [$assessment, 'data'])->name('lba_assessments.data');
-        Route::get('lba_assessments/create', [$assessment, 'create'])->name('lba_assessments.create');
-        Route::get('lba_assessments/start/{appointment}', [$assessment, 'start'])->name('lba_assessments.start');
-        Route::post('lba_assessments/begin/{appointment}', [$assessment, 'beginSession'])->name('lba_assessments.begin');
         Route::get('lba_assessments/{examination}/review', [$assessment, 'review'])->name('lba_assessments.review');
-        Route::post('lba_assessments', [$assessment, 'store'])->name('lba_assessments.store');
 
         $image = LbaImageController::class;
         Route::get('lba_images', [$image, 'index'])->name('lba_images.index');

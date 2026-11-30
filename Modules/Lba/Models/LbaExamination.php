@@ -100,8 +100,14 @@ class LbaExamination extends Model
         return $this->belongsTo(\Modules\Appointments\Models\Appointment::class, 'appointment_id');
     }
 
-    /** Relasi ke master status pemeriksaan (lba_examinations_status). */
-    public function status(): BelongsTo
+    /**
+     * Relasi ke master status pemeriksaan (lba_examinations_status).
+     *
+     * Dinamai `examinationStatus` (bukan `status`) karena tabel ini juga punya
+     * kolom `status` bertipe integer; nama `status` akan selalu tertutup oleh
+     * atribut kolom tersebut sehingga relasi tidak dapat diakses.
+     */
+    public function examinationStatus(): BelongsTo
     {
         return $this->belongsTo(LbaExaminationStatus::class, 'status');
     }
