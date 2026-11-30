@@ -93,6 +93,14 @@
         .lba-ws__suggestion-label { color: var(--lba-ws-fg); overflow-wrap: anywhere; }
         .lba-ws__suggestion-conf { color: #f0abfc; font-weight: 600; white-space: nowrap; }
         .lba-ws__statusrow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
+
+        /* Kelas .hidden harus menang atas .lba-ws__* yang menetapkan display. */
+        .lba-ws .hidden { display: none !important; }
+
+        /* Modal unggah berada dalam .lba-ws (teks putih) di atas latar putih —
+           paksa warna teks gelap agar isian & nama berkas terlihat. */
+        #lba-ws-upload-modal { color: #1f2937; }
+        #lba-ws-upload-modal .lba-ws__hint { color: #64748b; }
     </style>
 
     <div class="lba-ws" id="lba-ws">
@@ -101,7 +109,7 @@
                 <p class="lba-ws__eyebrow">{{ __('lba.ws_eyebrow') }}</p>
                 <h2 class="lba-ws__title">{{ optional($patient)->name ?: '-' }}</h2>
                 <p class="lba-ws__meta">
-                    <span>{{ __('lba.ws_id_examination') }}: {{ $examination->id }}</span>
+                    <span>{{ __('lba.ws_id_examination') }}- {{ $examination->no_urut ?: $examination->id }}</span>
                     <span>·</span>
                     <span>{{ __('lba.status') }}: {{ optional($examination->examinationStatus)->name ?: '-' }}</span>
                     <span>·</span>
@@ -274,13 +282,6 @@
                         <p class="lba-ws__hint mt-1">{{ __('lba.ws_upload_hint') }}</p>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="lba-ws-upload-source">{{ __('lba.ws_source') }}</label>
-                        <select class="form-control" id="lba-ws-upload-source" data-ws-upload-source>
-                            <option value="upload">{{ __('lba.source_upload') }}</option>
-                            <option value="manual_import">{{ __('lba.source_manual_import') }}</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
                         <label class="form-label" for="lba-ws-upload-instrument">{{ __('lba.instrument') }}</label>
                         <input class="form-control" id="lba-ws-upload-instrument" type="text" maxlength="255" value="{{ $examination->instrument }}" data-ws-upload-instrument>
                     </div>
@@ -342,6 +343,7 @@
                 stage: $('[data-ws-stage]'),
                 canvas: $('[data-ws-canvas]'),
                 image: $('[data-ws-image]'),
+                overlay: $('[data-ws-overlay]'),
                 shapes: $('[data-ws-shapes]'),
                 preview: $('[data-ws-preview]'),
                 zoomLabel: $('[data-ws-zoom-label]'),
@@ -1044,7 +1046,6 @@
                 form: $('[data-ws-upload-form]'),
                 openBtn: $('[data-ws-upload-open]'),
                 file: $('[data-ws-upload-file]'),
-                source: $('[data-ws-upload-source]'),
                 instrument: $('[data-ws-upload-instrument]'),
                 progress: $('[data-ws-upload-progress]'),
                 percent: $('[data-ws-upload-percent]'),
@@ -1073,7 +1074,7 @@
                 upError('');
                 const body = new FormData();
                 body.append('image', up.file.files[0]);
-                body.append('source', (up.source && up.source.value) || 'upload');
+                body.append('source', 'upload');
                 if (up.instrument && up.instrument.value) body.append('instrument_label', up.instrument.value);
 
                 show(up.progress, true);
