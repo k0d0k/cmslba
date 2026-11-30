@@ -400,6 +400,7 @@ class LbaAssessmentController extends BaseCrudController
             'image'            => ['required', 'file', 'image', 'max:20480'],
             'source'           => ['nullable', 'in:manual_import,camera,upload'],
             'instrument_label' => ['nullable', 'string', 'max:255'],
+            'magnification'    => ['nullable', 'string', 'max:255'],
         ]);
 
         $file = $request->file('image');
@@ -428,7 +429,18 @@ class LbaAssessmentController extends BaseCrudController
             'instrument_label' => $request->input('instrument_label') ?: $examination->instrument,
         ]);
 
-        return response()->json(['ok' => true, 'image' => $this->imagePayload($image)]);
+        // Catat pembesaran pada pemeriksaan bila diberikan — ditampilkan pada
+        // kartu "Pemeriksaan" ruang kerja mikroskop.
+        if (! empty($request->input('magnification'))) {
+            $examination->magnification = $request->input('magnification');
+            $examination->save();
+        }
+
+        return response()->json([
+            'ok'            => true,
+            'image'         => $this->imagePayload($image),
+            'magnification' => $examination->magnification,
+        ]);
     }
 
     /** Sajikan berkas citra pemeriksaan dari disk penyimpanannya. */
