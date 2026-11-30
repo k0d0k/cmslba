@@ -159,4 +159,39 @@
             <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary"><i data-lucide="x"></i> {{ __('common.cancel') }}</a>
         </div>
     </form>
+
+    {{-- ==================== Riwayat Konsultasi ==================== --}}
+    <div class="card mt-4 max-w-4xl">
+        <div class="card-header">{{ __('consultation.history_title') }}</div>
+        <div class="card-body !p-0">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-slate-500 border-b border-slate-100">
+                            <th class="px-4 py-2">{{ __('consultation.history_date') }}</th>
+                            <th class="px-4 py-2">{{ __('consultation.history_status') }}</th>
+                            <th class="px-4 py-2">{{ __('consultation.history_change') }}</th>
+                            <th class="px-4 py-2">{{ __('consultation.history_note') }}</th>
+                            <th class="px-4 py-2">{{ __('consultation.history_result') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($histories as $history)
+                            <tr class="border-b border-slate-50 align-top">
+                                <td class="px-4 py-2 whitespace-nowrap">{{ optional($history->changed_at)->format('d/m/Y H:i') ?: '-' }}</td>
+                                <td class="px-4 py-2">{{ optional(optional($history->consultation)->consultationStatus)->name ?: '-' }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ $history->from_status ?: '-' }} &rarr; {{ $history->to_status ?: '-' }}</td>
+                                <td class="px-4 py-2">{{ $history->note ?: '-' }}</td>
+                                <td class="px-4 py-2">{{ optional($history->consultation)->summary ?: '-' }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-4 py-6 text-center text-slate-400">{{ __('consultation.history_empty') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 @endsection

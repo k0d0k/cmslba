@@ -65,6 +65,12 @@ class Consultation extends Model
         return $this->belongsTo(ConsultationChannel::class, 'channel_id');
     }
 
+    /** Status konsultasi (relasi ke master consultation_status). */
+    public function consultationStatus(): BelongsTo
+    {
+        return $this->belongsTo(ConsultationStatus::class, 'status');
+    }
+
     /** Jenis layanan konsultasi (mengacu ke appointments_service_type). */
     public function serviceType(): BelongsTo
     {

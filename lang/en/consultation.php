@@ -21,4 +21,11 @@ return [
     'save'             => 'Save & Finish',
     'sex_male'         => 'Male',
     'sex_female'       => 'Female',
+    'history_title'    => 'Consultation History',
+    'history_date'     => 'Date',
+    'history_status'   => 'Status',
+    'history_change'   => 'Status Change',
+    'history_note'     => 'Note',
+    'history_result'   => 'Result',
+    'history_empty'    => 'No consultation history yet.',
 ];

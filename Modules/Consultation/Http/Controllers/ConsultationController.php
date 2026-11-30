@@ -10,6 +10,8 @@ use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Cabang\Models\Cabang;
 use Modules\Consultation\Models\Consultation;
 use Modules\Consultation\Models\ConsultationChannel;
+use Modules\Consultation\Models\ConsultationStatus;
+use Modules\Consultation\Models\ConsultationStatusHistory;
 use Modules\Mitra\Models\Mitra;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
@@ -34,6 +36,13 @@ class ConsultationController extends BaseCrudController
 
     /** Nama jenis layanan yang diperlakukan sebagai konsultasi. */
     protected const CONSULTATION_SERVICE = 'Konsultasi';
+
+    /** Nama status konsultasi pada master consultation_status. */
+    protected const STATUS_SCHEDULED = 'Terjadwal';
+    protected const STATUS_COMPLETED = 'Selesai';
+
+    /** id status janji temu "Hadir" (appointments_status). */
+    protected const APPOINTMENT_STATUS_HADIR = 3;
 
     protected function title(): string
     {
@@ -60,13 +69,15 @@ class ConsultationController extends BaseCrudController
         ];
     }
 
-    /** Filter yang dikirim dari form index. */
+    /** Filter yang dikirim dari form index. Tanggal default = hari ini. */
     protected function filters(Request $request): array
     {
+        $today = now()->toDateString();
+
         return [
             'branch_id'  => $request->input('branch_id'),
-            'start_date' => $request->input('start_date'),
-            'end_date'   => $request->input('end_date'),
+            'start_date' => $request->input('start_date', $today),
+            'end_date'   => $request->input('end_date', $today),
         ];
     }
 
@@ -154,6 +165,15 @@ class ConsultationController extends BaseCrudController
         $appointment = Appointment::with(['patient', 'branch', 'serviceType', 'staffUser', 'event'])
             ->findOrFail($appointment);
 
+        // Riwayat konsultasi pasien: perubahan status + hasil konsultasi sebelumnya.
+        $histories = ConsultationStatusHistory::query()
+            ->whereHas('consultation', fn ($q) => $q->where('patient_id', $appointment->patient_id))
+            ->with(['consultation.consultationStatus'])
+            ->orderByDesc('changed_at')
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get();
+
         $startedAt = now();
 
         return view($this->view . '.form', [
@@ -165,6 +185,7 @@ class ConsultationController extends BaseCrudController
             'staffs'         => $this->operatorOptions(),
             'serviceTypes'   => AppointmentServiceType::orderBy('name')->get(),
             'channels'       => ConsultationChannel::orderBy('name')->get(),
+            'histories'      => $histories,
             'startedAt'      => $startedAt,
             'defaultBranch'  => session('active_cabang_id') ?: $appointment->branch_id,
         ]);
@@ -198,19 +219,34 @@ class ConsultationController extends BaseCrudController
         $appointment = Appointment::findOrFail($data['appointment_id']);
         $startedAt = ! empty($data['started_at']) ? Carbon::parse($data['started_at']) : now();
 
-        Consultation::create([
+        $completedStatusId = ConsultationStatus::firstOrCreate(['name' => self::STATUS_COMPLETED])->id;
+
+        $consultation = Consultation::create([
             'appointment_id' => $appointment->id,
             'patient_id'     => $appointment->patient_id,
             'branch_id'      => $data['branch_id'],
             'staff_user_id'  => $data['staff_user_id'] ?: $appointment->staff_user_id,
             'type'           => $data['type'] ?: $appointment->service_type_id,
             'channel_id'     => $data['channel_id'],
-            'status'         => 'completed',
+            'status'         => $completedStatusId,
             'started_at'     => $startedAt,
             'ended_at'       => now(),
             'reason'         => $data['reason'] ?? null,
             'summary'        => $data['summary'] ?? null,
         ]);
+
+        // Riwayat status + hasil konsultasi (ditampilkan di form konsultasi).
+        ConsultationStatusHistory::create([
+            'consultation_id' => $consultation->id,
+            'from_status'     => self::STATUS_SCHEDULED,
+            'to_status'       => self::STATUS_COMPLETED,
+            'changed_by'      => auth()->id(),
+            'note'            => $data['summary'] ?? null,
+            'changed_at'      => now(),
+        ]);
+
+        // Tandai janji temu sebagai Hadir.
+        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.created'));
