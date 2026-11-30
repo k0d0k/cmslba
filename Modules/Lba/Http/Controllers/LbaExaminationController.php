@@ -106,7 +106,7 @@ class LbaExaminationController extends BaseCrudController
         return $query->orderBy('no_urut');
     }
 
-    public function index(Request $request)
+    public function index()
     {
         $this->authorizeAbility('view');
 
@@ -114,12 +114,12 @@ class LbaExaminationController extends BaseCrudController
             'fields'        => $this->fields(),
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
-            'filters'       => $this->filters($request),
+            'filters'       => $this->filters(request()),
             'filterCabangs' => Cabang::orderBy('name')->get(),
         ]);
     }
 
-    public function data(Request $request)
+    public function data()
     {
         $this->authorizeAbility('view');
 
@@ -172,9 +172,9 @@ class LbaExaminationController extends BaseCrudController
     }
 
     /** Halaman create: arahkan ke form pemeriksaan bila `?appointment=` diisi. */
-    public function create(Request $request)
+    public function create()
     {
-        $appointment = $request->query('appointment');
+        $appointment = request()->query('appointment');
         if ($appointment) {
             return $this->showForm($appointment);
         }
