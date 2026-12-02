@@ -109,4 +109,9 @@ return [
     'result_examiner' => 'Dokter Pemeriksa',
     'result_approver' => 'Mengetahui',
     'result_note' => 'Hasil ini merupakan hasil observasi mikroskopis dan analisis AI, yang perlu dikonfirmasi melalui pemeriksaan laboratorium lain jika diperlukan.',
+    'refresh_images' => 'Refresh Gambar',
+    'no_images_yet' => 'Belum ada gambar mikroskop.',
+    'select_patient_first' => 'Silakan pilih pasien terlebih dahulu.',
+    'microscope_error' => 'Gagal membuka ruang kerja mikroskop. Silakan coba lagi.',
+    'image_load_error' => 'Gagal memuat gambar mikroskop.',
 ];

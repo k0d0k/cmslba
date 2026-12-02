@@ -109,4 +109,9 @@ return [
     'result_examiner' => 'Doktor Pemeriksa',
     'result_approver' => 'Disahkan Oleh',
     'result_note' => 'Keputusan ini berdasarkan pemerhatian mikroskopik dan analisis AI, dan mungkin perlu disahkan melalui ujian makmal lain jika diperlukan.',
+    'refresh_images' => 'Muat Semula Imej',
+    'no_images_yet' => 'Belum ada imej mikroskop.',
+    'select_patient_first' => 'Sila pilih pesakit terlebih dahulu.',
+    'microscope_error' => 'Gagal membuka ruang kerja mikroskop. Sila cuba lagi.',
+    'image_load_error' => 'Gagal memuatkan imej mikroskop.',
 ];

@@ -109,4 +109,9 @@ return [
     'result_examiner' => 'Examining Doctor',
     'result_approver' => 'Reviewed By',
     'result_note' => 'This result is based on microscopic observation and AI analysis, and may need confirmation through other laboratory tests if required.',
+    'refresh_images' => 'Refresh Images',
+    'no_images_yet' => 'No microscope images yet.',
+    'select_patient_first' => 'Please select a patient first.',
+    'microscope_error' => 'Failed to open the microscope workspace. Please try again.',
+    'image_load_error' => 'Failed to load microscope images.',
 ];

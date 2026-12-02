@@ -17,6 +17,7 @@
             @else
                 <form method="POST" action="{{ route('admin.assessments.store') }}" class="space-y-5">
                     @csrf
+                    <input type="hidden" name="lba_examination_id" id="lba_examination_id" value="">
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
                             <label class="form-label" for="patient_id">{{ __('assessment.patient') }}</label>
@@ -99,8 +100,39 @@
                 if (!version) return;
                 version.sections.forEach(function (section) {
                     var card = el('section', 'rounded-lg border border-slate-200 p-4');
-                    card.appendChild(el('h2', 'mb-3 font-semibold text-slate-800', section.name));
-                    if (section.description) card.appendChild(el('p', 'mb-3 text-sm text-slate-500', section.description));
+                    var header = el('div', 'flex items-start justify-between gap-2 mb-3');
+                    var titleWrap = el('div');
+                    titleWrap.appendChild(el('h2', 'font-semibold text-slate-800', section.name));
+                    if (section.description) titleWrap.appendChild(el('p', 'mt-1 text-sm text-slate-500', section.description));
+                    header.appendChild(titleWrap);
+
+                    // Integrasi ruang kerja mikroskop pada section Observasi Mikroskopis.
+                    if (section.code === 'MICROSCOPIC_OBSERVATION') {
+                        var wsWrap = el('div', 'flex flex-col items-end gap-2 shrink-0');
+                        var wsBtn = el('button', 'btn btn-primary btn-sm');
+                        wsBtn.type = 'button';
+                        wsBtn.innerHTML = '<i data-lucide="microscope" class="inline w-4 h-4"></i> ' + @json(__('lba.workspace'));
+                        wsBtn.addEventListener('click', openMicroscopeWorkspace);
+                        wsWrap.appendChild(wsBtn);
+
+                        var refreshBtn = el('button', 'btn btn-secondary btn-sm');
+                        refreshBtn.type = 'button';
+                        refreshBtn.innerHTML = '<i data-lucide="refresh-cw" class="inline w-3.5 h-3.5"></i> ' + @json(__('assessment.refresh_images'));
+                        refreshBtn.addEventListener('click', function () { refreshMicroscopeImages(); });
+                        wsWrap.appendChild(refreshBtn);
+
+                        header.appendChild(wsWrap);
+                    }
+                    card.appendChild(header);
+
+                    // Area preview gambar mikroskop untuk section observasi.
+                    if (section.code === 'MICROSCOPIC_OBSERVATION') {
+                        var preview = el('div', 'mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3');
+                        preview.id = 'microscope-images-preview';
+                        preview.innerHTML = '<p class="text-xs text-slate-400">' + @json(__('assessment.no_images_yet')) + '</p>';
+                        card.appendChild(preview);
+                    }
+
                     section.questions.forEach(function (question) {
                         var wrapper = el('div', 'mb-4 last:mb-0');
                         var label = el('label', 'form-label', question.label + (question.is_required ? ' *' : ''));
@@ -165,8 +197,82 @@
 
             var patientSelect = document.getElementById('patient_id');
             var appointmentSelect = document.getElementById('appointment_id');
+            var examIdInput = document.getElementById('lba_examination_id');
+            var microscopeUrl = @json(route('admin.assessments.microscope'));
+            var microscopeImagesUrl = @json(route('admin.assessments.microscope.images'));
+
+            function openMicroscopeWorkspace() {
+                var patientId = patientSelect.value;
+                if (!patientId) {
+                    alert(@json(__('assessment.select_patient_first')));
+                    patientSelect.focus();
+                    return;
+                }
+                var appointmentId = appointmentSelect.value;
+                fetch(microscopeUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || document.querySelector('input[name="_token"]')?.value || '',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ patient_id: patientId, appointment_id: appointmentId || null }),
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.examination_id) {
+                        examIdInput.value = data.examination_id;
+                        window.open(data.workspace_url, '_blank', 'noopener');
+                        setTimeout(refreshMicroscopeImages, 800);
+                    }
+                })
+                .catch(function () {
+                    alert(@json(__('assessment.microscope_error')));
+                });
+            }
+
+            function refreshMicroscopeImages() {
+                var examId = examIdInput.value;
+                var preview = document.getElementById('microscope-images-preview');
+                if (!examId || !preview) {
+                    if (preview) preview.innerHTML = '<p class="text-xs text-slate-400">' + @json(__('assessment.no_images_yet')) + '</p>';
+                    return;
+                }
+                fetch(microscopeImagesUrl + '?examination_id=' + encodeURIComponent(examId), {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var images = data.images || [];
+                    if (!images.length) {
+                        preview.innerHTML = '<p class="text-xs text-slate-400">' + @json(__('assessment.no_images_yet')) + '</p>';
+                        return;
+                    }
+                    var grid = document.createElement('div');
+                    grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+                    images.forEach(function (img) {
+                        var wrap = document.createElement('a');
+                        wrap.href = img.url;
+                        wrap.target = '_blank';
+                        wrap.className = 'block rounded-md border border-slate-200 bg-white p-1 hover:border-indigo-400';
+                        wrap.innerHTML = '<img src="' + img.url + '" alt="" class="h-24 w-full object-cover rounded">'
+                            + '<p class="mt-1 truncate text-[10px] text-slate-500">' + (img.label || '') + '</p>';
+                        grid.appendChild(wrap);
+                    });
+                    preview.replaceChildren(grid);
+                })
+                .catch(function () {
+                    preview.innerHTML = '<p class="text-xs text-red-400">' + @json(__('assessment.image_load_error')) + '</p>';
+                });
+            }
+
             if (patientSelect && appointmentSelect) {
                 patientSelect.addEventListener('change', function () {
+                    // Reset pemeriksaan LBA ketika pasien berubah.
+                    examIdInput.value = '';
+                    var preview = document.getElementById('microscope-images-preview');
+                    if (preview) preview.innerHTML = '<p class="text-xs text-slate-400">' + @json(__('assessment.no_images_yet')) + '</p>';
+
                     Array.prototype.forEach.call(appointmentSelect.options, function (option) {
                         if (!option.value) return;
                         option.hidden = option.dataset.patientId !== patientSelect.value;

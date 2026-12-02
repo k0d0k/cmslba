@@ -16,6 +16,7 @@ use Modules\Assessment\Entities\AssessmentTemplate;
 use Modules\Assessment\Entities\AssessmentTemplateVersion;
 use Modules\Assessment\Entities\PatientAssessment;
 use Modules\Appointments\Models\Appointment;
+use Modules\Lba\Models\LbaExamination;
 use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
 
@@ -76,6 +77,7 @@ class AssessmentController extends BaseCrudController
             'versionsData' => $versions->mapWithKeys(fn ($version) => [
                 $version->id => [
                     'sections' => $version->sections->map(fn ($section) => [
+                        'code' => $section->code,
                         'name' => $section->name,
                         'description' => $section->description,
                         'questions' => $section->questions->map(fn ($question) => [
@@ -208,6 +210,76 @@ class AssessmentController extends BaseCrudController
         return redirect()
             ->route($this->routeName . '.show', $assessment->getRouteKey())
             ->with('success', __('assessment.saved'));
+    }
+
+    /**
+     * Pastikan pemeriksaan LBA tersedia untuk pasien/appointment terpilih, lalu
+     * kembalikan URL ruang kerja mikroskop. Dipanggil dari section "Observasi
+     * Mikroskopis" pada halaman create assessment.
+     *
+     * FK: lba_examinations.patient_id diset ke pelanggans.id (sebagai string)
+     * agar selaras dengan patient_assessments.pelanggan_id dan appointments.pelanggan_id.
+     */
+    public function microscope(Request $request)
+    {
+        $this->authorizeAbility('create');
+
+        $data = $request->validate([
+            'patient_id' => ['required', 'integer'],
+            'appointment_id' => ['nullable', 'string'],
+        ]);
+
+        $patient = $this->patientsQuery()->findOrFail($data['patient_id']);
+        $appointment = ! empty($data['appointment_id']) ? Appointment::find($data['appointment_id']) : null;
+
+        // Cari pemeriksaan LBA yang sudah ada untuk appointment ini.
+        $examination = $appointment
+            ? LbaExamination::where('appointment_id', $appointment->id)->first()
+            : null;
+
+        if (! $examination) {
+            $examination = LbaExamination::create([
+                'patient_id' => (string) $patient->id,
+                'branch_id' => $appointment?->branch_id,
+                'appointment_id' => $appointment?->id,
+                'operator_user_id' => (string) auth()->id(),
+                'mode' => 'manual',
+                'status' => LbaExamination::STATUS_IN_PROGRESS_ID,
+                'captured_at' => now(),
+                'created_by' => (string) auth()->id(),
+            ]);
+        }
+
+        return response()->json([
+            'examination_id' => $examination->id,
+            'workspace_url' => route('admin.lba_assessments.workspace', $examination->getRouteKey()),
+            'result_url' => route('admin.lba_examinations.result', $examination->getRouteKey()),
+        ]);
+    }
+
+    /**
+     * Daftar gambar mikroskop yang sudah diambil untuk sebuah pemeriksaan LBA.
+     * Dipakai untuk preview pada section observasi mikroskopis.
+     */
+    public function microscopeImages(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $data = $request->validate([
+            'examination_id' => ['required', 'string'],
+        ]);
+
+        $images = \Modules\Lba\Models\LbaImage::where('examination_id', $data['examination_id'])
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn ($image) => [
+                'id' => $image->id,
+                'url' => route('admin.lba_assessments.image_file', $image->id),
+                'label' => $image->instrument_label ?: $image->original_name,
+                'captured_at' => optional($image->captured_at)->format('d/m/Y H:i'),
+            ]);
+
+        return response()->json(['images' => $images]);
     }
 
     public function show($assessment)
