@@ -76,6 +76,14 @@
                         <textarea class="form-control" id="clinical_notes" name="clinical_notes" rows="4">{{ old('clinical_notes', $clinicalNotes ?? '') }}</textarea>
                     </div>
 
+                    <div>
+                        <label class="form-label" for="status">{{ __('common.status') }}</label>
+                        <select class="form-control" id="status" name="status" required>
+                            <option value="completed" @selected((string) old('status', $assessmentStatus ?? 'completed') === 'completed')>{{ __('assessment.completed') }}</option>
+                            <option value="not completed" @selected((string) old('status', $assessmentStatus ?? 'completed') === 'not completed')>{{ __('assessment.not_completed') }}</option>
+                        </select>
+                    </div>
+
                     @if($errors->any())
                         <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">
                             <ul class="list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>

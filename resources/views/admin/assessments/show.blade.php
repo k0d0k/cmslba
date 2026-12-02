@@ -24,7 +24,19 @@
             <div class="card-body grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div><label class="form-label">{{ __('assessment.template') }}</label><div class="form-control bg-slate-50">{{ optional($assessment->template)->name ?: '-' }} · v{{ optional($assessment->templateVersion)->version ?: '-' }}</div></div>
                 <div><label class="form-label">{{ __('common.status') }}</label><div class="form-control bg-slate-50">{{ $assessment->status }}</div></div>
-                <div><label class="form-label">{{ __('assessment.appointment') }}</label><div class="form-control bg-slate-50">{{ $assessment->appointment_id ?: '-' }}</div></div>
+                <div><label class="form-label">{{ __('assessment.appointment') }}</label><div class="form-control bg-slate-50">
+                    @php
+                        $appt = $assessment->appointment;
+                        if ($appt) {
+                            $apptTime = optional($appt->starts_at)->format('d/m/Y H:i');
+                            $apptPatient = optional($appt->patient)->name ?: optional($appt->pelanggan)->name ?: '-';
+                            $apptService = optional($appt->serviceType)->name ?: '';
+                            echo trim($apptTime . ' · ' . $apptPatient . ($apptService ? ' · ' . $apptService : ''));
+                        } else {
+                            echo $assessment->appointment_id ?: '-';
+                        }
+                    @endphp
+                </div></div>
                 <div><label class="form-label">{{ __('assessment.chief_complaint') }}</label><div class="form-control bg-slate-50">{{ $assessment->chief_complaint ?: '-' }}</div></div>
             </div>
         </div>

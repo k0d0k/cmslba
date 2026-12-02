@@ -132,6 +132,7 @@ class AssessmentController extends BaseCrudController
             'lba_examination_id' => ['nullable', 'string'],
             'chief_complaint' => ['nullable', 'string', 'max:5000'],
             'clinical_notes' => ['nullable', 'string', 'max:20000'],
+            'status' => ['required', 'in:completed,not completed'],
             'answers' => ['nullable', 'array'],
         ]);
 
@@ -153,6 +154,8 @@ class AssessmentController extends BaseCrudController
                 ]);
             }
         }
+
+        $isCompleted = $data['status'] === 'completed';
 
         // Pemeriksaan LBA yang dipakai untuk section "Observasi Mikroskopis oleh
         // Operator". Field observasi diisi di workspace dan disalin ke
@@ -206,7 +209,7 @@ class AssessmentController extends BaseCrudController
             throw ValidationException::withMessages($errors);
         }
 
-        $assessment = DB::connection('tenant')->transaction(function () use ($patient, $version, $appointment, $data, $questionMap, $answers) {
+        $assessment = DB::connection('tenant')->transaction(function () use ($patient, $version, $appointment, $data, $questionMap, $answers, $isCompleted) {
             $now = now();
             $assessment = PatientAssessment::create([
                 'patient_id' => (string) $patient->id,
@@ -218,11 +221,11 @@ class AssessmentController extends BaseCrudController
                 'assessment_number' => $this->nextAssessmentNumber(),
                 'assessment_date' => $now,
                 'doctor_id' => auth()->id(),
-                'status' => 'completed',
+                'status' => $data['status'],
                 'chief_complaint' => $data['chief_complaint'] ?? null,
                 'clinical_notes' => $data['clinical_notes'] ?? null,
                 'started_at' => $now,
-                'completed_at' => $now,
+                'completed_at' => $isCompleted ? $now : null,
                 'created_by' => auth()->id(),
             ]);
 
@@ -346,6 +349,7 @@ class AssessmentController extends BaseCrudController
         $record = PatientAssessment::with([
             'pelanggan', 'template.category', 'templateVersion.sections.questions.options',
             'answers.question', 'vitalSigns', 'diagnoses', 'plans', 'attachments',
+            'appointment.patient', 'appointment.pelanggan', 'appointment.serviceType',
         ])->findOrFail($assessment);
 
         // Pemeriksaan LBA terkait (untuk menampilkan gambar capture pada section
@@ -425,6 +429,7 @@ class AssessmentController extends BaseCrudController
             'editingAssessmentId' => $record->id,
             'chiefComplaint' => $record->chief_complaint,
             'clinicalNotes' => $record->clinical_notes,
+            'assessmentStatus' => $record->status,
             'versionsData' => $versions->mapWithKeys(fn ($version) => [
                 $version->id => [
                     'sections' => $version->sections->map(fn ($section) => [
@@ -465,6 +470,7 @@ class AssessmentController extends BaseCrudController
             'lba_examination_id' => ['nullable', 'string'],
             'chief_complaint' => ['nullable', 'string', 'max:5000'],
             'clinical_notes' => ['nullable', 'string', 'max:20000'],
+            'status' => ['required', 'in:completed,not completed'],
             'answers' => ['nullable', 'array'],
         ]);
 
@@ -532,6 +538,7 @@ class AssessmentController extends BaseCrudController
 
         DB::connection('tenant')->transaction(function () use ($record, $patient, $version, $appointment, $data, $questionMap, $answers) {
             $now = now();
+            $isCompleted = $data['status'] === 'completed';
             $record->update([
                 'patient_id' => (string) $patient->id,
                 'pelanggan_id' => $patient->id,
@@ -541,8 +548,8 @@ class AssessmentController extends BaseCrudController
                 'template_version_id' => $version->id,
                 'chief_complaint' => $data['chief_complaint'] ?? null,
                 'clinical_notes' => $data['clinical_notes'] ?? null,
-                'status' => 'completed',
-                'completed_at' => $now,
+                'status' => $data['status'],
+                'completed_at' => $isCompleted ? $now : null,
             ]);
 
             AssessmentAnswer::where('assessment_id', $record->id)->delete();
