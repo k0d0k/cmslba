@@ -22,6 +22,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('pelanggan/data', [$controller, 'data'])->name('pelanggan.data');
         Route::get('pelanggan/create', [$controller, 'create'])->name('pelanggan.create');
         Route::post('pelanggan', [$controller, 'store'])->name('pelanggan.store');
+        Route::get('pelanggan/{slug}/dashboard', [$controller, 'dashboard'])->name('pelanggan.dashboard');
         Route::get('pelanggan/{slug}/edit', [$controller, 'edit'])->name('pelanggan.edit');
         Route::put('pelanggan/{slug}', [$controller, 'update'])->name('pelanggan.update');
         Route::delete('pelanggan/{slug}', [$controller, 'destroy'])->name('pelanggan.destroy');

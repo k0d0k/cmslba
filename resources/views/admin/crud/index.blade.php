@@ -12,7 +12,7 @@
             'name' => $f['name'],
             'searchable' => ($f['searchable'] ?? true) && ($f['type'] ?? null) !== 'image',
         ])->all();
-        $hasActions = $canUpdate || $canDelete;
+        $hasActions = $canUpdate || $canDelete || ($canViewActions ?? false);
     @endphp
 
     <div class="card">

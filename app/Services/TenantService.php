@@ -107,6 +107,18 @@ class TenantService
             '--database' => 'tenant',
             '--force'    => true,
         ]);
+
+        // Assessment menyediakan kategori dan satu template umum untuk tenant baru.
+        Artisan::call('db:seed', [
+            '--class' => \Modules\Assessment\Database\Seeders\AssessmentCategorySeeder::class,
+            '--database' => 'tenant',
+            '--force' => true,
+        ]);
+        Artisan::call('db:seed', [
+            '--class' => \Modules\Assessment\Database\Seeders\GeneralAssessmentSeeder::class,
+            '--database' => 'tenant',
+            '--force' => true,
+        ]);
     }
 
     /** Hapus database mitra (dipakai saat mitra dihapus). */

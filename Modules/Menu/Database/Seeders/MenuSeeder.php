@@ -16,7 +16,7 @@ class MenuSeeder extends Seeder
      *   Konsultasi   -> Konsultasi (consultations)
      *   Perdagangan  -> Produk, Kategori Produk, Pesanan, Invoice, Transaksi Pembayaran, Stok Inventaris (commerce)
      *   Praktisi     -> Praktisi (practitioners)
-     *   LBA          -> Pemeriksaan, Asesmen, Gambar, Laporan, Review (lba)
+     *   LBA          -> Assessment pasien, Pemeriksaan, Asesmen LBA, Gambar, Laporan, Review
      *   Pengaturan   -> Setting, Menu Dinamis, Role & Akses, CRUD Generator
      *
      * Urutan array sengaja disusun agar parent selalu dibuat sebelum anak.
@@ -200,31 +200,37 @@ class MenuSeeder extends Seeder
                 'title' => ['id' => 'LBA', 'en' => 'LBA', 'ms' => 'LBA'],
             ],
             [
-                'key' => 'lba_examinations', 'icon' => 'clipboard-list', 'sort' => 0, 'parent' => 'lba_group',
+                'key' => 'assessment', 'icon' => 'clipboard-heart', 'sort' => 0, 'parent' => 'lba_group',
+                'title' => ['id' => 'Assessment', 'en' => 'Assessment', 'ms' => 'Penilaian'],
+                'route_name' => 'admin.assessments.index', 'resource' => 'PatientAssessment',
+                'module_key' => 'lba', 'is_crud' => true,
+            ],
+            [
+                'key' => 'lba_examinations', 'icon' => 'clipboard-list', 'sort' => 1, 'parent' => 'lba_group',
                 'title' => ['id' => 'Pemeriksaan LBA', 'en' => 'LBA Examinations', 'ms' => 'Pemeriksaan LBA'],
                 'route_name' => 'admin.lba_examinations.index', 'resource' => 'LbaExamination',
                 'module_key' => 'lba', 'is_crud' => true,
             ],
             [
-                'key' => 'lba_assessments', 'icon' => 'clipboard-check', 'sort' => 1, 'parent' => 'lba_group',
+                'key' => 'lba_assessments', 'icon' => 'clipboard-check', 'sort' => 2, 'parent' => 'lba_group',
                 'title' => ['id' => 'Asesmen LBA', 'en' => 'LBA Assessments', 'ms' => 'Penilaian LBA'],
                 'route_name' => 'admin.lba_assessments.index', 'resource' => 'LbaAssessment',
                 'module_key' => 'lba', 'is_crud' => true,
             ],
             [
-                'key' => 'lba_images', 'icon' => 'image', 'sort' => 2, 'parent' => 'lba_group',
+                'key' => 'lba_images', 'icon' => 'image', 'sort' => 3, 'parent' => 'lba_group',
                 'title' => ['id' => 'Gambar LBA', 'en' => 'LBA Images', 'ms' => 'Imej LBA'],
                 'route_name' => 'admin.lba_images.index', 'resource' => 'LbaImage',
                 'module_key' => 'lba', 'is_crud' => true,
             ],
             [
-                'key' => 'lba_report_versions', 'icon' => 'file-badge', 'sort' => 3, 'parent' => 'lba_group',
+                'key' => 'lba_report_versions', 'icon' => 'file-badge', 'sort' => 4, 'parent' => 'lba_group',
                 'title' => ['id' => 'Laporan LBA', 'en' => 'LBA Reports', 'ms' => 'Laporan LBA'],
                 'route_name' => 'admin.lba_report_versions.index', 'resource' => 'LbaReportVersion',
                 'module_key' => 'lba', 'is_crud' => true,
             ],
             [
-                'key' => 'lba_reviews', 'icon' => 'check-check', 'sort' => 4, 'parent' => 'lba_group',
+                'key' => 'lba_reviews', 'icon' => 'check-check', 'sort' => 5, 'parent' => 'lba_group',
                 'title' => ['id' => 'Review LBA', 'en' => 'LBA Reviews', 'ms' => 'Semakan LBA'],
                 'route_name' => 'admin.lba_reviews.index', 'resource' => 'LbaReview',
                 'module_key' => 'lba', 'is_crud' => true,

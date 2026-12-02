@@ -189,6 +189,7 @@ abstract class BaseCrudController extends Controller
             'canCreate' => $this->can('create'),
             'canUpdate' => $this->can('update'),
             'canDelete' => $this->can('delete'),
+            'canViewActions' => $this->rowActionsVisibleToView(),
         ]);
     }
 
@@ -352,6 +353,12 @@ abstract class BaseCrudController extends Controller
     protected function rowActionsBeforeUpdate($row): string
     {
         return '';
+    }
+
+    /** Tampilkan kolom aksi bagi pengguna yang hanya memiliki izin view. */
+    protected function rowActionsVisibleToView(): bool
+    {
+        return false;
     }
 
     /** Apakah tombol Edit ditampilkan pada baris ini (dapat dioverride). */

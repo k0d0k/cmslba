@@ -6,6 +6,7 @@ use App\Models\Concerns\HasMitraUuid;
 use App\Models\Concerns\HasSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pelanggan extends Model
 {
@@ -43,6 +44,16 @@ class Pelanggan extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(\Modules\User\Models\User::class, 'user_id');
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(\Modules\Appointments\Models\Appointment::class, 'pelanggan_id');
+    }
+
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(\Modules\Assessment\Entities\PatientAssessment::class, 'pelanggan_id');
     }
 
     /**

@@ -24,7 +24,7 @@ class Appointment extends Model
     protected $table = 'appointments';
 
     protected $fillable = [
-        'mitra_uuid', 'patient_id', 'branch_id', 'events_id', 'staff_user_id', 'starts_at', 'ends_at',
+        'mitra_uuid', 'patient_id', 'pelanggan_id', 'branch_id', 'events_id', 'staff_user_id', 'starts_at', 'ends_at',
         'service_type_id', 'status_id', 'no_urut', 'notes', 'created_by',
     ];
 
@@ -79,6 +79,11 @@ class Appointment extends Model
     public function patient(): BelongsTo
     {
         return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'patient_id');
+    }
+
+    public function pelanggan(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'pelanggan_id');
     }
 
     public function branch(): BelongsTo

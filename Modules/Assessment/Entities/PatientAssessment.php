@@ -2,12 +2,11 @@
 
 namespace Modules\Assessment\Entities;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class PatientAssessment extends Model
+class PatientAssessment extends AssessmentModel
 {
     use HasUlids;
 
@@ -28,6 +27,16 @@ class PatientAssessment extends Model
     public function templateVersion()
     {
         return $this->belongsTo(AssessmentTemplateVersion::class, 'template_version_id');
+    }
+
+    public function pelanggan()
+    {
+        return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'pelanggan_id');
+    }
+
+    public function appointment()
+    {
+        return $this->belongsTo(\Modules\Appointments\Models\Appointment::class, 'appointment_id');
     }
 
     public function answers()

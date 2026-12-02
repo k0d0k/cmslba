@@ -5,6 +5,12 @@ namespace Modules\Pelanggan\Http\Controllers;
 use App\Http\Controllers\Admin\BaseCrudController;
 use Modules\Pelanggan\Mail\PelangganPasswordReset;
 use Modules\Pelanggan\Models\Pelanggan;
+use Modules\Appointments\Models\Appointment;
+use Modules\Assessment\Entities\PatientAssessment;
+use Modules\Lba\Models\LbaExamination;
+use Modules\Mitra\Models\Mitra;
+use Modules\Menu\Models\Menu;
+use Modules\Menu\Services\MenuService;
 use Modules\User\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -234,6 +240,67 @@ class PelangganController extends BaseCrudController
         $record->forceFill(['archived_at' => now()])->save();
 
         return back()->with('success', __('messages.pelanggan_archived'));
+    }
+
+    public function dashboard($slug)
+    {
+        $this->authorizeAbility('view');
+
+        $patientQuery = Pelanggan::where('slug', $slug);
+        $mitraUuid = app()->bound('active_mitra')
+            ? app('active_mitra')->uuid
+            : (($mitraId = $this->user()?->mitra_id) ? Mitra::find($mitraId)?->uuid : null);
+        if ($mitraUuid) {
+            $patientQuery->where('mitra_uuid', $mitraUuid);
+        }
+        $patient = $patientQuery->firstOrFail();
+
+        $appointments = Appointment::with(['branch', 'serviceType', 'status', 'staffUser'])
+            ->where(fn ($query) => $query
+                ->where('pelanggan_id', $patient->id)
+                ->orWhere('patient_id', (string) $patient->id))
+            ->orderByDesc('starts_at')
+            ->get();
+
+        $assessments = PatientAssessment::with(['template.category', 'templateVersion'])
+            ->where(fn ($query) => $query
+                ->where('pelanggan_id', $patient->id)
+                ->orWhere('patient_id', (string) $patient->id))
+            ->orderByDesc('assessment_date')
+            ->get();
+
+        $examinations = LbaExamination::with(['branch', 'examinationStatus', 'operator'])
+            ->where(fn ($query) => $query
+                ->where('patient_id', (string) $patient->id)
+                ->orWhereIn('appointment_id', $appointments->pluck('id')))
+            ->orderByDesc('captured_at')
+            ->get();
+        $user = $this->user();
+        $assessmentMenu = Menu::where('key', 'assessment')->first();
+        $appointmentMenu = Menu::where('key', 'appointments')->first();
+
+        return view('admin.pelanggan.dashboard', [
+            'title' => __('assessment.patient_dashboard'),
+            'patient' => $patient,
+            'appointments' => $appointments,
+            'assessments' => $assessments,
+            'examinations' => $examinations,
+            'canCreateAssessment' => $user && ($user->hasRole('admin_principal') || ($assessmentMenu && app(MenuService::class)->userCan($user, $assessmentMenu, 'create'))),
+            'canCreateAppointment' => $user && ($user->hasRole('admin_principal') || ($appointmentMenu && app(MenuService::class)->userCan($user, $appointmentMenu, 'create'))),
+            'assessmentCreateUrl' => route('admin.assessments.create', ['patient_id' => $patient->id]),
+            'sinaChatUrl' => route('admin.sina.chat', ['patient_id' => $patient->id]),
+        ]);
+    }
+
+    protected function rowActionsBeforeUpdate($row): string
+    {
+        return '<a href="' . route($this->routeName . '.dashboard', $row->slug) . '" class="btn btn-sm btn-secondary">'
+            . '<i data-lucide="layout-dashboard"></i> ' . __('assessment.patient_dashboard') . '</a>';
+    }
+
+    protected function rowActionsVisibleToView(): bool
+    {
+        return true;
     }
 
     protected function rowActions($row): string

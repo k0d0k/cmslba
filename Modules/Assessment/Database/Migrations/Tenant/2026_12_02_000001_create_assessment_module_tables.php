@@ -26,7 +26,7 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->string('status', 20)->default('draft')->index();
             $table->boolean('is_default')->default(false);
-            $table->ulid('created_by')->nullable()->index(); // FK ke users sengaja tidak dibuat: bisa beda koneksi/modul.
+            $table->ulid('created_by')->nullable()->index();
             $table->timestamp('published_at')->nullable();
             $table->timestamps();
             $table->index(['category_id', 'status']);
@@ -92,8 +92,8 @@ return new class extends Migration
 
         Schema::create('patient_assessments', function (Blueprint $table) {
             $table->ulid('id')->primary();
-            // Referensi pasien, cabang, appointment, dokter dan user berada di modul/koneksi lain.
             $table->ulid('patient_id')->index();
+            $table->unsignedBigInteger('pelanggan_id')->nullable()->index();
             $table->ulid('branch_id')->nullable()->index();
             $table->ulid('appointment_id')->nullable()->index();
             $table->foreignUlid('template_id')->constrained('assessment_templates')->restrictOnDelete();
@@ -113,6 +113,7 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['patient_id', 'assessment_date']);
             $table->index(['branch_id', 'assessment_date']);
+            $table->foreign('pelanggan_id')->references('id')->on('pelanggans')->nullOnDelete();
         });
 
         Schema::create('assessment_answers', function (Blueprint $table) {

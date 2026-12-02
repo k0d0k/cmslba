@@ -2,12 +2,11 @@
 
 namespace Modules\Assessment\Entities;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class AssessmentDiagnosis extends Model
+class AssessmentDiagnosis extends AssessmentModel
 {
     use HasUlids;
 

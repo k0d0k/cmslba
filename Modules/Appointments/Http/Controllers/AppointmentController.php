@@ -77,6 +77,29 @@ class AppointmentController extends BaseCrudController
         ];
     }
 
+    public function create()
+    {
+        $this->authorizeAbility('create');
+        $fields = $this->fields();
+        $patientId = request()->query('patient_id');
+        if ($patientId) {
+            foreach ($fields as &$field) {
+                if (($field['name'] ?? null) === 'patient_id') {
+                    $field['default'] = $patientId;
+                    break;
+                }
+            }
+            unset($field);
+        }
+
+        return view($this->formView ?: $this->view . '.form', [
+            'fields' => $fields,
+            'routeName' => $this->routeName,
+            'title' => $this->title(),
+            'record' => null,
+        ]);
+    }
+
     protected function values(Request $request): array
     {
         $data = parent::values($request);
@@ -84,8 +107,12 @@ class AppointmentController extends BaseCrudController
         // mitra_uuid selalu mengikuti mitra yang sedang aktif (tidak dari input form).
         $data['mitra_uuid'] = $this->currentMitra()?->uuid;
 
-        // no_urut dikelola otomatis oleh model (saat status menjadi Hadir).
+// no_urut dikelola otomatis oleh model (saat status menjadi "Hadir").
         unset($data['no_urut']);
+
+        // `patient_id` lama tetap dipertahankan (char(26)); `pelanggan_id`
+        // menjadi FK bertipe bigint ke pelanggans.id untuk relasi yang konsisten.
+        $data['pelanggan_id'] = $data['patient_id'] ?? null;
 
         return $data;
     }

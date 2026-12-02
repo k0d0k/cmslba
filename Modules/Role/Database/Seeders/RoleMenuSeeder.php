@@ -15,6 +15,7 @@ class RoleMenuSeeder extends Seeder
         'user_principal' => [
             'dashboard' => ['view'],
             'pelanggan' => ['view', 'export'],
+            'assessment' => ['view'],
             'cabang'    => ['view'],
             'users'     => ['view'],
             'brand'     => ['view'],
@@ -44,6 +45,7 @@ class RoleMenuSeeder extends Seeder
             'payment_transactions' => ['view', 'create', 'update', 'delete', 'export'],
             'inventory_stocks' => ['view', 'create', 'update', 'delete', 'export'],
             'lba_group' => ['view'],
+            'assessment' => ['view', 'create', 'update', 'export'],
             'lba_examinations' => ['view', 'create', 'update', 'delete', 'export'],
             'lba_assessments' => ['view', 'create', 'update', 'delete', 'export'],
             'lba_images' => ['view', 'create', 'update', 'delete', 'export'],
@@ -76,6 +78,7 @@ class RoleMenuSeeder extends Seeder
             'payment_transactions' => ['view', 'create', 'update', 'delete', 'export'],
             'inventory_stocks' => ['view', 'create', 'update', 'delete', 'export'],
             'lba_group' => ['view'],
+            'assessment' => ['view', 'create', 'update', 'export'],
             'lba_examinations' => ['view', 'create', 'update', 'delete', 'export'],
             'lba_assessments' => ['view', 'create', 'update', 'delete', 'export'],
             'lba_images' => ['view', 'create', 'update', 'delete', 'export'],
@@ -93,16 +96,19 @@ class RoleMenuSeeder extends Seeder
         'user_mitra' => [
             'dashboard' => ['view'],
             'pelanggan' => ['view'],
+            'assessment' => ['view'],
         ],
         'staff_admin' => [
             'dashboard' => ['view'],
             'pelanggan' => ['view', 'create', 'update'],
+            'assessment' => ['view', 'create', 'update'],
             'cabang'    => ['view'],
             'brand'     => ['view'],
         ],
         'operator' => [
             'dashboard' => ['view'],
             'pelanggan' => ['view', 'create'],
+            'assessment' => ['view', 'create', 'update'],
         ],
         'keuangan_penjualan' => [
             'dashboard' => ['view'],

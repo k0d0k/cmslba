@@ -1,0 +1,377 @@
+<?php
+
+namespace Modules\Assessment\Http\Controllers;
+
+use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Modules\Assessment\Entities\AssessmentAnswer;
+use Modules\Assessment\Entities\AssessmentCategory;
+use Modules\Assessment\Entities\AssessmentOption;
+use Modules\Assessment\Entities\AssessmentQuestion;
+use Modules\Assessment\Entities\AssessmentSection;
+use Modules\Assessment\Entities\AssessmentTemplate;
+use Modules\Assessment\Entities\AssessmentTemplateVersion;
+use Modules\Assessment\Entities\PatientAssessment;
+use Modules\Appointments\Models\Appointment;
+use Modules\Mitra\Models\Mitra;
+use Modules\Pelanggan\Models\Pelanggan;
+
+class AssessmentController extends BaseCrudController
+{
+    protected string $model = PatientAssessment::class;
+    protected string $view = 'admin.assessments';
+    protected string $routeName = 'admin.assessments';
+    protected string $menuKey = 'assessment';
+    protected bool $hasCabang = false;
+
+    protected function title(): string
+    {
+        return __('assessment.title');
+    }
+
+    public function index()
+    {
+        $this->authorizeAbility('view');
+
+        $assessments = PatientAssessment::with(['pelanggan', 'template.category', 'appointment'])
+            ->orderByDesc('assessment_date')
+            ->paginate(20);
+
+        return view($this->view . '.index', [
+            'title' => $this->title(),
+            'assessments' => $assessments,
+            'canCreate' => $this->can('create'),
+            'canManageTemplates' => $this->can('create') || $this->can('update'),
+        ]);
+    }
+
+    public function create()
+    {
+        $this->authorizeAbility('create');
+
+        $versions = AssessmentTemplateVersion::query()
+            ->with(['template.category', 'sections.questions.options'])
+            ->where('status', 'published')
+            ->whereHas('template', fn ($q) => $q->where('status', 'published'))
+            ->where(fn ($q) => $q->whereNull('effective_from')->orWhereDate('effective_from', '<=', now()->toDateString()))
+            ->orderByDesc('published_at')
+            ->get();
+
+        $appointments = Appointment::with(['patient', 'branch', 'serviceType', 'status'])
+            ->orderByDesc('starts_at')
+            ->limit(500)
+            ->get();
+
+        return view($this->view . '.create', [
+            'title' => __('assessment.create_title'),
+            'patients' => $this->patientsQuery()->orderBy('name')->get(),
+            'appointments' => $appointments,
+            'versions' => $versions,
+            'selectedPatientId' => request()->query('patient_id'),
+            'selectedAppointmentId' => request()->query('appointment_id'),
+            'selectedVersionId' => request()->query('template_version_id') ?: optional($versions->first())->id,
+            'versionsData' => $versions->mapWithKeys(fn ($version) => [
+                $version->id => [
+                    'sections' => $version->sections->map(fn ($section) => [
+                        'name' => $section->name,
+                        'description' => $section->description,
+                        'questions' => $section->questions->map(fn ($question) => [
+                            'id' => $question->id,
+                            'label' => $question->label,
+                            'description' => $question->description,
+                            'input_type' => $question->input_type,
+                            'default_value' => $question->default_value,
+                            'placeholder' => $question->placeholder,
+                            'unit' => $question->unit,
+                            'is_required' => $question->is_required,
+                            'options' => $question->options->map(fn ($option) => [
+                                'label' => $option->label,
+                                'value' => $option->value,
+                            ])->values(),
+                        ])->values(),
+                    ])->values(),
+                ],
+            ]),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $this->authorizeAbility('create');
+
+        $data = $request->validate([
+            'patient_id' => ['required', 'integer'],
+            'template_version_id' => ['required', 'string'],
+            'appointment_id' => ['nullable', 'string'],
+            'chief_complaint' => ['nullable', 'string', 'max:5000'],
+            'clinical_notes' => ['nullable', 'string', 'max:20000'],
+            'answers' => ['nullable', 'array'],
+        ]);
+
+        $patient = $this->patientsQuery()->findOrFail($data['patient_id']);
+        $version = AssessmentTemplateVersion::with(['template', 'sections.questions.options'])
+            ->where('status', 'published')
+            ->whereHas('template', fn ($q) => $q->where('status', 'published'))
+            ->where(fn ($q) => $q->whereNull('effective_from')->orWhereDate('effective_from', '<=', now()->toDateString()))
+            ->findOrFail($data['template_version_id']);
+
+        $appointment = null;
+        if (! empty($data['appointment_id'])) {
+            $appointment = Appointment::findOrFail($data['appointment_id']);
+            $matchesPatient = (string) $appointment->pelanggan_id === (string) $patient->id
+                || (string) $appointment->patient_id === (string) $patient->id;
+            if (! $matchesPatient) {
+                throw ValidationException::withMessages([
+                    'appointment_id' => __('assessment.appointment_patient_mismatch'),
+                ]);
+            }
+        }
+
+        $questionMap = $version->sections
+            ->flatMap(fn ($section) => $section->questions)
+            ->keyBy('id');
+        $answers = $data['answers'] ?? [];
+        $errors = [];
+
+        foreach ($questionMap as $question) {
+            $value = $answers[$question->id] ?? null;
+            if ($question->is_required && blank($value)) {
+                $errors['answers.' . $question->id] = __('assessment.required_answer', ['question' => $question->label]);
+                continue;
+            }
+            if (blank($value)) {
+                continue;
+            }
+            if ($question->input_type === 'number' && ! is_numeric($value)) {
+                $errors['answers.' . $question->id] = __('assessment.invalid_number', ['question' => $question->label]);
+                continue;
+            }
+
+            $values = is_array($value) ? $value : [$value];
+            $allowed = $question->options->pluck('value')->all();
+            if ($allowed && collect($values)->contains(fn ($item) => ! in_array((string) $item, $allowed, true))) {
+                $errors['answers.' . $question->id] = __('assessment.invalid_option', ['question' => $question->label]);
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $assessment = DB::connection('tenant')->transaction(function () use ($patient, $version, $appointment, $data, $questionMap, $answers) {
+            $now = now();
+            $assessment = PatientAssessment::create([
+                'patient_id' => (string) $patient->id,
+                'pelanggan_id' => $patient->id,
+                'branch_id' => $appointment?->branch_id,
+                'appointment_id' => $appointment?->id,
+                'template_id' => $version->template_id,
+                'template_version_id' => $version->id,
+                'assessment_number' => $this->nextAssessmentNumber(),
+                'assessment_date' => $now,
+                'doctor_id' => auth()->id(),
+                'status' => 'completed',
+                'chief_complaint' => $data['chief_complaint'] ?? null,
+                'clinical_notes' => $data['clinical_notes'] ?? null,
+                'started_at' => $now,
+                'completed_at' => $now,
+                'created_by' => auth()->id(),
+            ]);
+
+            foreach ($questionMap as $question) {
+                $value = $answers[$question->id] ?? null;
+                if (blank($value)) {
+                    continue;
+                }
+
+                $normalized = is_array($value) ? array_values($value) : $value;
+                $scalar = is_array($normalized) ? null : (string) $normalized;
+                AssessmentAnswer::create([
+                    'assessment_id' => $assessment->id,
+                    'question_id' => $question->id,
+                    'answer_value' => ['value' => $normalized],
+                    'answer_text' => $scalar,
+                    'numeric_value' => $scalar !== null && is_numeric($scalar) ? $scalar : null,
+                    'boolean_value' => $scalar === null ? null : (in_array(strtolower($scalar), ['1', 'true', 'yes'], true) ? true : (in_array(strtolower($scalar), ['0', 'false', 'no'], true) ? false : null)),
+                    'unit' => $question->unit,
+                    'examined_by' => auth()->id(),
+                    'examined_at' => $now,
+                    'group_instance' => 0,
+                ]);
+            }
+
+            return $assessment;
+        });
+
+        return redirect()
+            ->route($this->routeName . '.show', $assessment->getRouteKey())
+            ->with('success', __('assessment.saved'));
+    }
+
+    public function show($assessment)
+    {
+        $this->authorizeAbility('view');
+
+        $record = PatientAssessment::with([
+            'pelanggan', 'template.category', 'templateVersion.sections.questions.options',
+            'answers.question', 'vitalSigns', 'diagnoses', 'plans', 'attachments',
+        ])->findOrFail($assessment);
+
+        return view($this->view . '.show', [
+            'title' => __('assessment.detail_title'),
+            'assessment' => $record,
+        ]);
+    }
+
+    public function templates()
+    {
+        abort_unless($this->can('view') || $this->can('create') || $this->can('update'), 403);
+
+        return view($this->view . '.templates', [
+            'title' => __('assessment.templates_title'),
+            'categories' => AssessmentCategory::with(['templates.versions.sections.questions.options'])
+                ->orderBy('name')
+                ->get(),
+            'canCreate' => $this->can('create'),
+        ]);
+    }
+
+    public function createTemplate()
+    {
+        $this->authorizeAbility('create');
+
+        return view($this->view . '.template-create', [
+            'title' => __('assessment.template_create_title'),
+            'categories' => AssessmentCategory::where('is_active', true)->orderBy('name')->get(),
+        ]);
+    }
+
+    public function storeTemplate(Request $request)
+    {
+        $this->authorizeAbility('create');
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+
+        $data = $request->validate([
+            'category_id' => ['required', 'string', 'exists:tenant.assessment_categories,id'],
+            'code' => ['required', 'string', 'max:50', 'unique:tenant.assessment_templates,code'],
+            'name' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'definition' => ['required', 'json'],
+        ]);
+        $definition = json_decode($data['definition'], true);
+        $validator = Validator::make($definition ?: [], [
+            'sections' => ['required', 'array', 'min:1'],
+            'sections.*.code' => ['required', 'string', 'max:50'],
+            'sections.*.name' => ['required', 'string', 'max:150'],
+            'sections.*.questions' => ['required', 'array', 'min:1'],
+            'sections.*.questions.*.code' => ['required', 'string', 'max:100'],
+            'sections.*.questions.*.label' => ['required', 'string', 'max:255'],
+            'sections.*.questions.*.input_type' => ['required', 'in:text,textarea,number,date,datetime-local,select,radio,checkbox,boolean'],
+            'sections.*.questions.*.options' => ['nullable', 'array'],
+            'sections.*.questions.*.options.*.label' => ['required_with:sections.*.questions.*.options', 'string', 'max:150'],
+            'sections.*.questions.*.options.*.value' => ['required_with:sections.*.questions.*.options', 'string', 'max:100'],
+        ]);
+        if ($validator->fails()) {
+            throw new ValidationException($validator);
+        }
+        foreach ($definition['sections'] as $sectionIndex => $section) {
+            foreach ($section['questions'] as $questionIndex => $question) {
+                if (in_array($question['input_type'], ['select', 'radio', 'checkbox'], true)
+                    && empty($question['options'])) {
+                    throw ValidationException::withMessages([
+                        "definition.sections.{$sectionIndex}.questions.{$questionIndex}.options" => __('assessment.options_required'),
+                    ]);
+                }
+            }
+        }
+
+        $template = DB::connection('tenant')->transaction(function () use ($data, $definition) {
+            $template = AssessmentTemplate::create([
+                'category_id' => $data['category_id'],
+                'code' => strtoupper($data['code']),
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+                'status' => 'published',
+                'created_by' => auth()->id(),
+                'published_at' => now(),
+            ]);
+            $version = AssessmentTemplateVersion::create([
+                'template_id' => $template->id,
+                'version' => 1,
+                'status' => 'published',
+                'effective_from' => now()->toDateString(),
+                'published_at' => now(),
+                'published_by' => auth()->id(),
+            ]);
+
+            foreach ($definition['sections'] as $sectionIndex => $sectionData) {
+                $section = AssessmentSection::create([
+                    'template_version_id' => $version->id,
+                    'code' => strtoupper($sectionData['code']),
+                    'name' => $sectionData['name'],
+                    'description' => $sectionData['description'] ?? null,
+                    'sort_order' => $sectionIndex + 1,
+                    'is_repeatable' => (bool) ($sectionData['is_repeatable'] ?? false),
+                ]);
+                foreach ($sectionData['questions'] as $questionIndex => $questionData) {
+                    $question = AssessmentQuestion::create([
+                        'section_id' => $section->id,
+                        'code' => strtoupper($questionData['code']),
+                        'label' => $questionData['label'],
+                        'description' => $questionData['description'] ?? null,
+                        'input_type' => $questionData['input_type'],
+                        'data_type' => $questionData['data_type'] ?? 'string',
+                        'unit' => $questionData['unit'] ?? null,
+                        'placeholder' => $questionData['placeholder'] ?? null,
+                        'is_required' => (bool) ($questionData['required'] ?? false),
+                        'sort_order' => $questionIndex + 1,
+                    ]);
+                    foreach (($questionData['options'] ?? []) as $optionIndex => $optionData) {
+                        AssessmentOption::create([
+                            'question_id' => $question->id,
+                            'label' => $optionData['label'],
+                            'value' => $optionData['value'],
+                            'sort_order' => $optionIndex + 1,
+                        ]);
+                    }
+                }
+            }
+
+            return $template;
+        });
+
+        return redirect()->route($this->routeName . '.templates')
+            ->with('success', __('assessment.template_saved', ['name' => $template->name]));
+    }
+
+    private function patientsQuery()
+    {
+        $query = Pelanggan::query();
+        $uuid = $this->activeMitraUuid();
+
+        return $uuid ? $query->where('mitra_uuid', $uuid) : $query;
+    }
+
+    private function activeMitraUuid(): ?string
+    {
+        if (app()->bound('active_mitra')) {
+            return app('active_mitra')->uuid;
+        }
+        $mitraId = $this->user()?->mitra_id;
+
+        return $mitraId ? Mitra::find($mitraId)?->uuid : null;
+    }
+
+    private function nextAssessmentNumber(): string
+    {
+        $prefix = 'ASM-' . now()->format('ymd');
+        $last = PatientAssessment::where('assessment_number', 'like', $prefix . '-%')
+            ->orderByDesc('assessment_number')
+            ->value('assessment_number');
+        $next = $last && preg_match('/-(\d+)$/', $last, $matches) ? (int) $matches[1] + 1 : 1;
+
+        return $prefix . '-' . str_pad((string) $next, 3, '0', STR_PAD_LEFT);
+    }
+}

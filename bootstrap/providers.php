@@ -13,6 +13,7 @@ return [
     */
     Modules\Appointments\Providers\AppointmentsServiceProvider::class,
     Modules\Audit\Providers\AuditServiceProvider::class,
+    Modules\Assessment\Providers\AssessmentServiceProvider::class,
     Modules\Brand\Providers\BrandServiceProvider::class,
     Modules\Cabang\Providers\CabangServiceProvider::class,
     Modules\Commerce\Providers\CommerceServiceProvider::class,

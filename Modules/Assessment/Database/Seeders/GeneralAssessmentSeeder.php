@@ -4,7 +4,6 @@ namespace Modules\Assessment\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Modules\Assessment\Entities\AssessmentCategory;
 use Modules\Assessment\Entities\AssessmentTemplate;
 use Modules\Assessment\Entities\AssessmentTemplateVersion;
@@ -16,7 +15,7 @@ class GeneralAssessmentSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::transaction(function () {
+        DB::connection('tenant')->transaction(function () {
             $category = AssessmentCategory::where('code', 'GENERAL')->firstOrFail();
 
             $template = AssessmentTemplate::firstOrCreate(
