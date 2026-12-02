@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Resep\Http\Controllers\ResepController;
+
+/*
+|--------------------------------------------------------------------------
+| Routes modul Resep
+|--------------------------------------------------------------------------
+| Route didaftarkan sendiri oleh modul sehingga bersifat mandiri. Nama route
+| tetap mengikuti konvensi inti: admin.resep.*
+*/
+
+Route::middleware(['web', 'auth', 'tenant'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        $controller = ResepController::class;
+
+        Route::get('resep', [$controller, 'index'])->name('resep.index');
+        Route::get('resep/data', [$controller, 'data'])->name('resep.data');
+        Route::get('resep/create', [$controller, 'create'])->name('resep.create');
+        Route::post('resep', [$controller, 'store'])->name('resep.store');
+        Route::get('resep/{resep}/edit', [$controller, 'edit'])->name('resep.edit');
+        Route::put('resep/{resep}', [$controller, 'update'])->name('resep.update');
+        Route::delete('resep/{resep}', [$controller, 'destroy'])->name('resep.destroy');
+    });

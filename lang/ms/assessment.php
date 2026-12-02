@@ -124,4 +124,22 @@ return [
     'patient_assessments_status' => 'Status Penilaian Pesakit',
     'completed' => 'Selesai',
     'not_completed' => 'Belum Selesai',
+
+    // Tab papan pemuka pesakit
+    'patient_tab' => 'Pesakit',
+    'consultations_tab' => 'Konsultasi',
+    'resep_tab' => 'Preskripsi',
+    'medical_record_tab' => 'Rekod Perubatan',
+    'patient_profile' => 'Profil Pesakit',
+    'new_consultation' => 'Konsultasi Baharu',
+    'new_resep' => 'Preskripsi Baharu',
+    'empty_consultations' => 'Belum ada konsultasi untuk pesakit ini.',
+    'empty_resep' => 'Belum ada preskripsi untuk pesakit ini.',
+    'empty_medical_record' => 'Belum ada rekod perubatan untuk pesakit ini.',
+    'medical_record_date' => 'Waktu',
+    'medical_record_type' => 'Jenis',
+    'medical_record_activity' => 'Aktiviti',
+    'medical_record_detail' => 'Keterangan',
+    'sina_embed_hint' => 'Ruang sembang SINA tertanam di bawah. Buka di tab baharu jika tidak dipaparkan.',
+    'open_in_new_tab' => 'Buka di Tab Baharu',
 ];

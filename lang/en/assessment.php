@@ -124,4 +124,22 @@ return [
     'patient_assessments_status' => 'Patient Assessment Status',
     'completed' => 'Completed',
     'not_completed' => 'Not Completed',
+
+    // Patient dashboard tabs
+    'patient_tab' => 'Patient',
+    'consultations_tab' => 'Consultations',
+    'resep_tab' => 'Prescriptions',
+    'medical_record_tab' => 'Medical Record',
+    'patient_profile' => 'Patient Profile',
+    'new_consultation' => 'New Consultation',
+    'new_resep' => 'New Prescription',
+    'empty_consultations' => 'No consultations for this patient yet.',
+    'empty_resep' => 'No prescriptions for this patient yet.',
+    'empty_medical_record' => 'No medical records for this patient yet.',
+    'medical_record_date' => 'Time',
+    'medical_record_type' => 'Type',
+    'medical_record_activity' => 'Activity',
+    'medical_record_detail' => 'Note',
+    'sina_embed_hint' => 'The SINA chat is embedded below. Open in a new tab if it does not load.',
+    'open_in_new_tab' => 'Open in New Tab',
 ];

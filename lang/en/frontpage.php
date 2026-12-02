@@ -22,7 +22,7 @@ return [
     'mitra_frontpage' => 'Tenant frontpage',
     'mitra_status'    => 'Tenant Status',
     'branch_count'    => 'Branches',
-    'customer_count'  => 'Customers',
+    'customer_count'  => 'Patients',
     'db_label'        => 'database',
     'public_note'     => 'This is the public tenant page at :url. The data above is read directly from the tenant database :db (a database separate from central).',
     'public_note_alt' => 'This is the public tenant page at :url. The data above is read directly from the tenant database.',

@@ -12,7 +12,7 @@ return [
     'card_menus' => 'Menus',
     'card_mitras' => 'Mitras',
     'card_branch' => 'Cabang',
-    'card_customer' => 'Pelanggan',
+    'card_customer' => 'Pasien',
     'card_brand' => 'Brand',
 
     'view_frontpage' => 'Lihat Frontpage',

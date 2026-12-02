@@ -22,7 +22,7 @@ return [
     'mitra_frontpage' => 'Laman depan mitra',
     'mitra_status'    => 'Status Mitra',
     'branch_count'    => 'Bilangan Cawangan',
-    'customer_count'  => 'Bilangan Pelanggan',
+    'customer_count'  => 'Bilangan Pesakit',
     'db_label'        => 'pangkalan data',
     'public_note'     => 'Ini ialah halaman awam mitra di :url. Data di atas dibaca terus daripada pangkalan data mitra :db (pangkalan data berasingan daripada pusat).',
     'public_note_alt' => 'Ini ialah halaman awam mitra di :url. Data di atas dibaca terus daripada pangkalan data mitra.',

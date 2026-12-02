@@ -12,7 +12,7 @@ return [
     'card_menus' => 'Menus',
     'card_mitras' => 'Tenants',
     'card_branch' => 'Branches',
-    'card_customer' => 'Customers',
+    'card_customer' => 'Patients',
     'card_brand' => 'Brands',
 
     'view_frontpage' => 'View Frontpage',

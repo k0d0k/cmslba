@@ -7,8 +7,10 @@ use Modules\Pelanggan\Mail\PelangganPasswordReset;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Appointments\Models\Appointment;
 use Modules\Assessment\Entities\PatientAssessment;
+use Modules\Consultation\Models\Consultation;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Mitra\Models\Mitra;
+use Modules\Resep\Models\PatientResep;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Modules\User\Models\User;
@@ -51,7 +53,7 @@ class PelangganController extends BaseCrudController
     {
         return [
             ['name' => 'picture', 'type' => 'image', 'label' => __('common.picture'), 'nullable' => true],
-            ['name' => 'patient_number', 'type' => 'string', 'label' => 'No. Pasien / Pelanggan', 'nullable' => true],
+            ['name' => 'patient_number', 'type' => 'string', 'label' => 'No. Pasien', 'nullable' => true],
             ['name' => 'name', 'type' => 'string', 'label' => __('common.name'), 'nullable' => false],
             [
                 'name'     => 'sex',
@@ -275,9 +277,61 @@ class PelangganController extends BaseCrudController
                 ->orWhereIn('appointment_id', $appointments->pluck('id')))
             ->orderByDesc('captured_at')
             ->get();
+
+        $consultations = Consultation::with(['consultationStatus', 'consultationChannel', 'staffUser', 'appointment'])
+            ->where('patient_id', (string) $patient->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $reseps = PatientResep::with(['brand', 'appointment'])
+            ->where('pelanggan_id', $patient->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Rekam medis: kronologi gabungan seluruh aktivitas pasien (read-only).
+        $medicalRecords = collect()
+            ->concat($appointments->map(fn ($row) => [
+                'date'  => $row->starts_at,
+                'type'  => __('assessment.appointments_tab'),
+                'title' => ($row->no_urut ? $row->no_urut . ' · ' : '') . (optional($row->serviceType)->name ?: '-'),
+                'detail' => optional($row->branch)->name,
+                'url'   => route('admin.appointments.show', $row->getRouteKey()),
+            ]))
+            ->concat($assessments->map(fn ($row) => [
+                'date'  => $row->assessment_date,
+                'type'  => __('assessment.assessments_tab'),
+                'title' => $row->assessment_number ?: '-',
+                'detail' => optional($row->template)->name,
+                'url'   => route('admin.assessments.show', $row->getRouteKey()),
+            ]))
+            ->concat($consultations->map(fn ($row) => [
+                'date'  => $row->started_at ?: $row->created_at,
+                'type'  => __('assessment.consultations_tab'),
+                'title' => optional($row->consultationStatus)->name ?: '-',
+                'detail' => $row->summary,
+                'url'   => route('admin.consultations.review', $row->getRouteKey()),
+            ]))
+            ->concat($examinations->map(fn ($row) => [
+                'date'  => $row->captured_at,
+                'type'  => __('assessment.lba_tab'),
+                'title' => $row->no_urut ?: '-',
+                'detail' => optional($row->examinationStatus)->name,
+                'url'   => route('admin.lba_assessments.review', $row->getRouteKey()),
+            ]))
+            ->concat($reseps->map(fn ($row) => [
+                'date'  => $row->created_at,
+                'type'  => __('assessment.resep_tab'),
+                'title' => optional($row->brand)->name ?: '-',
+                'detail' => $row->dosis,
+                'url'   => route('admin.resep.index'),
+            ]))
+            ->sortByDesc(fn ($row) => optional($row['date'])->timestamp ?? 0)
+            ->values();
+
         $user = $this->user();
-        $assessmentMenu = Menu::where('key', 'assessment')->first();
-        $appointmentMenu = Menu::where('key', 'appointments')->first();
+        $canMenu = fn (string $key) => $user
+            && ($user->hasRole('admin_principal')
+                || (($menu = Menu::where('key', $key)->first()) && app(MenuService::class)->userCan($user, $menu, 'create')));
 
         return view('admin.pelanggan.dashboard', [
             'title' => __('assessment.patient_dashboard'),
@@ -285,9 +339,15 @@ class PelangganController extends BaseCrudController
             'appointments' => $appointments,
             'assessments' => $assessments,
             'examinations' => $examinations,
-            'canCreateAssessment' => $user && ($user->hasRole('admin_principal') || ($assessmentMenu && app(MenuService::class)->userCan($user, $assessmentMenu, 'create'))),
-            'canCreateAppointment' => $user && ($user->hasRole('admin_principal') || ($appointmentMenu && app(MenuService::class)->userCan($user, $appointmentMenu, 'create'))),
+            'consultations' => $consultations,
+            'reseps' => $reseps,
+            'medicalRecords' => $medicalRecords,
+            'canCreateAssessment' => $canMenu('assessment'),
+            'canCreateAppointment' => $canMenu('appointments'),
+            'canCreateConsultation' => $canMenu('consultations'),
+            'canCreateResep' => $canMenu('resep'),
             'assessmentCreateUrl' => route('admin.assessments.create', ['patient_id' => $patient->id]),
+            'sinaEmbedUrl' => config('lbacloud.sina.base_url', 'https://sina.lbacloud.com'),
             'sinaChatUrl' => route('admin.sina.chat', ['patient_id' => $patient->id]),
         ]);
     }

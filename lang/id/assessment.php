@@ -124,4 +124,22 @@ return [
     'patient_assessments_status' => 'Status Assessment Pasien',
     'completed' => 'Selesai',
     'not_completed' => 'Belum Selesai',
+
+    // Tab dashboard pasien
+    'patient_tab' => 'Pasien',
+    'consultations_tab' => 'Konsultasi',
+    'resep_tab' => 'Resep',
+    'medical_record_tab' => 'Rekam Medis',
+    'patient_profile' => 'Profil Pasien',
+    'new_consultation' => 'Konsultasi Baru',
+    'new_resep' => 'Resep Baru',
+    'empty_consultations' => 'Belum ada konsultasi untuk pasien ini.',
+    'empty_resep' => 'Belum ada resep untuk pasien ini.',
+    'empty_medical_record' => 'Belum ada rekam medis untuk pasien ini.',
+    'medical_record_date' => 'Waktu',
+    'medical_record_type' => 'Jenis',
+    'medical_record_activity' => 'Aktivitas',
+    'medical_record_detail' => 'Keterangan',
+    'sina_embed_hint' => 'Ruang chat SINA tertanam di bawah. Buka di tab baru bila tidak tampil.',
+    'open_in_new_tab' => 'Buka di Tab Baru',
 ];

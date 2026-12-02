@@ -22,7 +22,7 @@ return [
     'mitra_frontpage' => 'Frontpage mitra',
     'mitra_status'    => 'Status Mitra',
     'branch_count'    => 'Jumlah Cabang',
-    'customer_count'  => 'Jumlah Pelanggan',
+    'customer_count'  => 'Jumlah Pasien',
     'db_label'        => 'database',
     'public_note'     => 'Ini adalah halaman publik mitra di :url. Data di atas dibaca langsung dari database mitra :db (database terpisah dari pusat).',
     'public_note_alt' => 'Ini adalah halaman publik mitra di :url. Data di atas dibaca langsung dari database mitra.',

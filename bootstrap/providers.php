@@ -28,6 +28,7 @@ return [
     Modules\PaymentProvider\Providers\PaymentProviderServiceProvider::class,
     Modules\Pelanggan\Providers\PelangganServiceProvider::class,
     Modules\Practitioners\Providers\PractitionersServiceProvider::class,
+    Modules\Resep\Providers\ResepServiceProvider::class,
     Modules\Role\Providers\RoleServiceProvider::class,
     Modules\Setting\Providers\SettingServiceProvider::class,
     Modules\Sina\Providers\SinaServiceProvider::class,

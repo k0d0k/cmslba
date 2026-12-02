@@ -56,6 +56,24 @@ class Pelanggan extends Model
         return $this->hasMany(\Modules\Assessment\Entities\PatientAssessment::class, 'pelanggan_id');
     }
 
+    /** Konsultasi pasien (relasi ke consultations.patient_id). */
+    public function consultations(): HasMany
+    {
+        return $this->hasMany(\Modules\Consultation\Models\Consultation::class, 'patient_id');
+    }
+
+    /** Pemeriksaan LBA pasien (relasi ke lba_examinations.patient_id). */
+    public function lbaExaminations(): HasMany
+    {
+        return $this->hasMany(\Modules\Lba\Models\LbaExamination::class, 'patient_id');
+    }
+
+    /** Resep pasien (relasi ke patient_resep.pelanggan_id). */
+    public function reseps(): HasMany
+    {
+        return $this->hasMany(\Modules\Resep\Models\PatientResep::class, 'pelanggan_id');
+    }
+
     /**
      * Id role akun user yang terhubung (dipakai untuk mengisi pilihan role
      * pada form edit). Null bila belum ada akun / tanpa role.

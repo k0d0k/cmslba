@@ -10,7 +10,7 @@ class MenuSeeder extends Seeder
     /**
      * Susunan menu admin:
      *   Dashboard
-     *   Data Mitra   -> Multi Mitra, Cabang, Pelanggan, Website Mitra, Agenda (events)
+     *   Data Mitra   -> Multi Mitra, Cabang, Pasien, Resep, Website Mitra, Agenda (events)
      *   Data Master  -> Brand, Registry Modul, Paket Langganan, User, Integrasi SINA AI
      *   Modul        -> Janji Temu (appointments)
      *   Konsultasi   -> Konsultasi (consultations)
@@ -48,16 +48,21 @@ class MenuSeeder extends Seeder
             ],
             [
                 'key' => 'pelanggan', 'icon' => 'users', 'sort' => 2, 'parent' => 'mitra',
-                'title' => ['id' => 'Pelanggan', 'en' => 'Customers', 'ms' => 'Pelanggan'],
+                'title' => ['id' => 'Pasien', 'en' => 'Patients', 'ms' => 'Pesakit'],
                 'route_name' => 'admin.pelanggan.index', 'resource' => 'Pelanggan', 'is_crud' => true,
             ],
             [
-                'key' => 'mitra_website', 'icon' => 'globe', 'sort' => 3, 'parent' => 'mitra',
+                'key' => 'resep', 'icon' => 'pill', 'sort' => 3, 'parent' => 'mitra',
+                'title' => ['id' => 'Resep', 'en' => 'Prescriptions', 'ms' => 'Preskripsi'],
+                'route_name' => 'admin.resep.index', 'resource' => 'PatientResep', 'is_crud' => true,
+            ],
+            [
+                'key' => 'mitra_website', 'icon' => 'globe', 'sort' => 4, 'parent' => 'mitra',
                 'title' => ['id' => 'Website Mitra', 'en' => 'Partner Website', 'ms' => 'Laman Rakan'],
                 'route_name' => 'admin.mitra_website.index',
             ],
             [
-                'key' => 'events', 'icon' => 'calendar-days', 'sort' => 4, 'parent' => 'mitra',
+                'key' => 'events', 'icon' => 'calendar-days', 'sort' => 5, 'parent' => 'mitra',
                 'title' => ['id' => 'Agenda', 'en' => 'Events', 'ms' => 'Acara'],
                 'route_name' => 'admin.events.index', 'resource' => 'Event',
                 'module_key' => 'events', 'is_crud' => true,

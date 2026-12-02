@@ -19,23 +19,65 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="card"><div class="card-body"><p class="text-sm text-slate-500">{{ __('assessment.appointments_tab') }}</p><p class="text-2xl font-semibold">{{ $appointments->count() }}</p></div></div>
             <div class="card"><div class="card-body"><p class="text-sm text-slate-500">{{ __('assessment.assessments_tab') }}</p><p class="text-2xl font-semibold">{{ $assessments->count() }}</p></div></div>
-            <div class="card"><div class="card-body"><p class="text-sm text-slate-500">{{ __('assessment.lba_tab') }}</p><p class="text-2xl font-semibold">{{ $examinations->count() }}</p></div></div>
+            <div class="card"><div class="card-body"><p class="text-sm text-slate-500">{{ __('assessment.consultations_tab') }}</p><p class="text-2xl font-semibold">{{ $consultations->count() }}</p></div></div>
+            <div class="card"><div class="card-body"><p class="text-sm text-slate-500">{{ __('assessment.resep_tab') }}</p><p class="text-2xl font-semibold">{{ $reseps->count() }}</p></div></div>
         </div>
 
         <div class="card">
             <div class="card-header border-b-0 pb-0">
                 <div class="flex flex-wrap gap-2" role="tablist" aria-label="{{ __('assessment.patient_dashboard') }}">
-                    <button type="button" class="btn btn-primary btn-sm" data-patient-tab="appointments">{{ __('assessment.appointments_tab') }}</button>
-                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="assessments">{{ __('assessment.assessments_tab') }}</button>
-                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="lba">{{ __('assessment.lba_tab') }}</button>
-                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="sina">{{ __('assessment.sina_tab') }}</button>
+                    <button type="button" class="btn btn-primary btn-sm" data-patient-tab="patient"><i data-lucide="user-round"></i> {{ __('assessment.patient_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="appointments"><i data-lucide="calendar-clock"></i> {{ __('assessment.appointments_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="assessments"><i data-lucide="clipboard-heart"></i> {{ __('assessment.assessments_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="consultations"><i data-lucide="message-square"></i> {{ __('assessment.consultations_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="lba"><i data-lucide="microscope"></i> {{ __('assessment.lba_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="resep"><i data-lucide="pill"></i> {{ __('assessment.resep_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="medical_record"><i data-lucide="file-text"></i> {{ __('assessment.medical_record_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="sina"><i data-lucide="message-circle"></i> {{ __('assessment.sina_tab') }}</button>
                 </div>
             </div>
             <div class="card-body">
-                <section data-patient-panel="appointments">
+                {{-- ==================== 1. Pelanggan/Pasien ==================== --}}
+                <section data-patient-panel="patient">
+                    <h2 class="mb-3 font-semibold">{{ __('assessment.patient_profile') }}</h2>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr]">
+                        <div class="w-32">
+                            @if($patient->picture)
+                                <button type="button" class="js-image-preview inline-block" data-full-src="{{ \Illuminate\Support\Facades\Storage::url($patient->picture) }}">
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::url($patient->picture) }}" alt="" class="w-32 h-32 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80">
+                                </button>
+                            @else
+                                <div class="w-32 h-32 rounded-lg bg-slate-50 border border-dashed border-slate-200 grid place-items-center text-slate-300">
+                                    <i data-lucide="image"></i>
+                                </div>
+                            @endif
+                        </div>
+                        <dl class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                            <div><dt class="text-xs text-slate-400">{{ __('common.patient_number') }}</dt><dd class="text-sm text-slate-700">{{ $patient->patient_number ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.name') }}</dt><dd class="text-sm text-slate-700">{{ $patient->name ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.sex') }}</dt><dd class="text-sm text-slate-700">{{ $patient->sex ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.birthday') }}</dt><dd class="text-sm text-slate-700">{{ optional($patient->date_of_birth)->format('d/m/Y') ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.email') }}</dt><dd class="text-sm text-slate-700">{{ $patient->email ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.phone') }}</dt><dd class="text-sm text-slate-700">{{ $patient->phone ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.city') }}</dt><dd class="text-sm text-slate-700">{{ $patient->city ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.region') }}</dt><dd class="text-sm text-slate-700">{{ $patient->region ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.country') }}</dt><dd class="text-sm text-slate-700">{{ $patient->country ?: '-' }}</dd></div>
+                            <div><dt class="text-xs text-slate-400">{{ __('common.status') }}</dt><dd class="text-sm text-slate-700">{{ $patient->is_active ? __('common.active') : __('common.inactive') }}</dd></div>
+                        </dl>
+                    </div>
+                    @if($patient->address)
+                        <div class="mt-4">
+                            <dt class="text-xs text-slate-400">{{ __('common.address') }}</dt>
+                            <dd class="text-sm text-slate-700">{{ $patient->address }}</dd>
+                        </div>
+                    @endif
+                </section>
+
+                {{-- ==================== 2. Appointments ==================== --}}
+                <section class="hidden" data-patient-panel="appointments">
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-semibold">{{ __('assessment.appointments_tab') }}</h2>
                         @if($canCreateAppointment)
@@ -63,6 +105,7 @@
                     </div>
                 </section>
 
+                {{-- ==================== 3. Assessment ==================== --}}
                 <section class="hidden" data-patient-panel="assessments">
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-semibold">{{ __('assessment.assessments_tab') }}</h2>
@@ -90,6 +133,36 @@
                     </div>
                 </section>
 
+                {{-- ==================== 4. Konsultasi ==================== --}}
+                <section class="hidden" data-patient-panel="consultations">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h2 class="font-semibold">{{ __('assessment.consultations_tab') }}</h2>
+                        @if($canCreateConsultation)
+                            <a class="btn btn-primary btn-sm" href="{{ route('admin.consultations.index') }}"><i data-lucide="plus"></i> {{ __('assessment.new_consultation') }}</a>
+                        @endif
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('consultation.schedule') }}</th><th class="p-2">{{ __('consultation.status') }}</th><th class="p-2">{{ __('common.staff') }}</th><th class="p-2">{{ __('appointments.no_urut') }}</th><th class="p-2">{{ __('assessment.medical_record_detail') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
+                            <tbody>
+                                @forelse($consultations as $consultation)
+                                    <tr class="border-b">
+                                        <td class="p-2">{{ optional($consultation->started_at)->format('d/m/Y H:i') ?: '-' }}</td>
+                                        <td class="p-2">{{ optional($consultation->consultationStatus)->name ?: '-' }}</td>
+                                        <td class="p-2">{{ optional($consultation->staffUser)->name ?: '-' }}</td>
+                                        <td class="p-2">{{ optional($consultation->appointment)->no_urut ?: '-' }}</td>
+                                        <td class="p-2">{{ \Illuminate\Support\Str::limit($consultation->summary, 60) ?: '-' }}</td>
+                                        <td class="p-2"><a class="btn btn-secondary btn-sm" href="{{ route('admin.consultations.review', $consultation->getRouteKey()) }}">{{ __('common.view') }}</a></td>
+                                    </tr>
+                                @empty
+                                    <tr><td class="p-4 text-center text-slate-400" colspan="6">{{ __('assessment.empty_consultations') }}</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {{-- ==================== 5. Pemeriksaan LBA ==================== --}}
                 <section class="hidden" data-patient-panel="lba">
                     <h2 class="mb-3 font-semibold">{{ __('assessment.lba_tab') }}</h2>
                     <div class="overflow-x-auto">
@@ -112,14 +185,78 @@
                     </div>
                 </section>
 
+                {{-- ==================== 6. Resep ==================== --}}
+                <section class="hidden" data-patient-panel="resep">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h2 class="font-semibold">{{ __('assessment.resep_tab') }}</h2>
+                        @if($canCreateResep)
+                            <a class="btn btn-primary btn-sm" href="{{ route('admin.resep.create') }}"><i data-lucide="plus"></i> {{ __('assessment.new_resep') }}</a>
+                        @endif
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('common.brand') }}</th><th class="p-2">{{ __('appointments.no_urut') }}</th><th class="p-2">{{ __('resep.diagnosis') }}</th><th class="p-2">{{ __('resep.waktu_minum') }}</th><th class="p-2">{{ __('resep.dosis') }}</th><th class="p-2">{{ __('common.status') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
+                            <tbody>
+                                @forelse($reseps as $resep)
+                                    <tr class="border-b">
+                                        <td class="p-2">{{ optional($resep->brand)->name ?: '-' }}</td>
+                                        <td class="p-2">{{ optional($resep->appointment)->no_urut ?: '-' }}</td>
+                                        <td class="p-2">{{ \Illuminate\Support\Str::limit($resep->diagnosis, 50) ?: '-' }}</td>
+                                        <td class="p-2">{{ $resep->waktu_minum ?: '-' }}</td>
+                                        <td class="p-2">{{ $resep->dosis ?: '-' }}</td>
+                                        <td class="p-2">{{ __('resep.status_' . $resep->status) }}</td>
+                                        <td class="p-2"><a class="btn btn-secondary btn-sm" href="{{ route('admin.resep.edit', $resep->getRouteKey()) }}">{{ __('common.edit') }}</a></td>
+                                    </tr>
+                                @empty
+                                    <tr><td class="p-4 text-center text-slate-400" colspan="7">{{ __('assessment.empty_resep') }}</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {{-- ==================== 7. Medical Record ==================== --}}
+                <section class="hidden" data-patient-panel="medical_record">
+                    <h2 class="mb-3 font-semibold">{{ __('assessment.medical_record_tab') }}</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('assessment.medical_record_date') }}</th><th class="p-2">{{ __('assessment.medical_record_type') }}</th><th class="p-2">{{ __('assessment.medical_record_activity') }}</th><th class="p-2">{{ __('assessment.medical_record_detail') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
+                            <tbody>
+                                @forelse($medicalRecords as $record)
+                                    <tr class="border-b">
+                                        <td class="p-2 whitespace-nowrap">{{ optional($record['date'])->format('d/m/Y H:i') ?: '-' }}</td>
+                                        <td class="p-2"><span class="badge bg-secondary">{{ $record['type'] }}</span></td>
+                                        <td class="p-2">{{ $record['title'] ?: '-' }}</td>
+                                        <td class="p-2">{{ \Illuminate\Support\Str::limit($record['detail'], 70) ?: '-' }}</td>
+                                        <td class="p-2"><a class="btn btn-secondary btn-sm" href="{{ $record['url'] }}">{{ __('common.view') }}</a></td>
+                                    </tr>
+                                @empty
+                                    <tr><td class="p-4 text-center text-slate-400" colspan="5">{{ __('assessment.empty_medical_record') }}</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {{-- ==================== 8. Chat SINA ==================== --}}
                 <section class="hidden" data-patient-panel="sina">
-                    <div class="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-indigo-50 p-5">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="font-semibold text-slate-800">{{ __('assessment.sina_title') }}</h2>
-                            <p class="mt-1 text-sm text-slate-600">{{ __('assessment.sina_description') }}</p>
+                            <p class="mt-1 text-sm text-slate-600">{{ __('assessment.sina_embed_hint') }}</p>
                         </div>
-                        <a class="btn btn-primary" href="{{ $sinaChatUrl }}"><i data-lucide="message-circle"></i> {{ __('assessment.open_sina') }}</a>
+                        <div class="flex flex-wrap gap-2">
+                            <a class="btn btn-secondary btn-sm" href="{{ $sinaChatUrl }}"><i data-lucide="message-square"></i> {{ __('assessment.open_sina') }}</a>
+                            <a class="btn btn-primary btn-sm" href="{{ $sinaEmbedUrl }}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> {{ __('assessment.open_in_new_tab') }}</a>
+                        </div>
                     </div>
+                    <iframe
+                        src="{{ $sinaEmbedUrl }}/"
+                        title="{{ __('assessment.sina_tab') }}"
+                        class="w-full rounded-lg border border-slate-200"
+                        style="height: 70vh;"
+                        loading="lazy"
+                        referrerpolicy="no-referrer"></iframe>
                 </section>
             </div>
         </div>
