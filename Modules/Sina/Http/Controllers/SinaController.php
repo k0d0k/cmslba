@@ -10,6 +10,7 @@ use Modules\Setting\Models\Setting;
 use Modules\Sina\Models\AiProviderConfig;
 use Modules\Sina\Models\AiTopup;
 use Modules\Sina\Models\AiUsageRecord;
+use Modules\Sina\Services\SinaChatService;
 use Modules\Sina\Services\SinaCreditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ use Yajra\DataTables\Facades\DataTables;
  */
 class SinaController extends Controller
 {
-    public function __construct(protected SinaCreditService $credits)
+    public function __construct(protected SinaCreditService $credits, protected SinaChatService $chat)
     {
     }
 
@@ -113,6 +114,7 @@ class SinaController extends Controller
             'canUpdate'      => $this->can('update'),
             'canManagePrice' => $isPrincipal && $this->can('update'),
             'providers'      => $this->providerOptions(),
+            'sinaConfig'     => $mitra ? $this->chat->configFor($mitra) : null,
         ]);
     }
 
@@ -122,12 +124,240 @@ class SinaController extends Controller
      */
     public function chat(Request $request)
     {
+        $this->authorizeAbility('view');
+
         $patientId = $request->query('patient_id');
         $patient = $patientId ? \Modules\Pelanggan\Models\Pelanggan::find($patientId) : null;
+        $mitra = $this->resolveMitra($request);
 
         return view('sina::chat', [
-            'patient' => $patient,
+            'patient'    => $patient,
+            'mitra'      => $mitra,
+            'sinaConfig' => $mitra ? $this->chat->configFor($mitra) : null,
         ]);
+    }
+
+    /** Daftar model SINA yang tersedia (dari Open WebUI /api/models). */
+    public function models(Request $request)
+    {
+        $this->authorizeAbility('view');
+        $mitra = $this->resolveMitra($request);
+
+        $models = $this->chat->models($mitra);
+
+        return response()->json([
+            'models'   => $models,
+            'default'  => $mitra ? $this->chat->configFor($mitra)['model'] : config('lbacloud.sina.model'),
+        ]);
+    }
+
+    /** Kirim percakapan ke SINA (non-stream) dan kembalikan balasan lengkap. */
+    public function send(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $mitra = $this->resolveMitra($request);
+        abort_unless($mitra, 404, __('sina.no_mitra'));
+
+        $data = $request->validate([
+            'model'            => ['nullable', 'string', 'max:255'],
+            'messages'         => ['required', 'array', 'min:1'],
+            'messages.*.role'  => ['required', 'in:system,user,assistant'],
+            'messages.*.content' => ['required', 'string'],
+        ]);
+
+        if ($blocked = $this->creditGuard($mitra)) {
+            return response()->json($blocked, 422);
+        }
+
+        $result = $this->chat->chat($mitra, $data['messages'], $data['model'] ?? null);
+
+        if (! $result['ok']) {
+            return response()->json([
+                'ok'    => false,
+                'error' => $result['error'] ?: __('sina.chat_upstream_error'),
+            ], $result['status'] >= 400 ? min(502, $result['status']) : 502);
+        }
+
+        $billing = $this->bill($mitra, $result['usage'], $result['model']);
+
+        return response()->json([
+            'ok'      => true,
+            'content' => $result['content'],
+            'usage'   => $result['usage'],
+            'model'   => $result['model'],
+            'billing' => $billing,
+        ]);
+    }
+
+    /**
+     * Proxy streaming SSE dari SINA ke browser.
+     *
+     * Meneruskan potongan jawaban sebagai event `{"delta": "..."}` dan, pada
+     * akhir, mengirim `{"done": true, "usage": {...}, "billing": {...}}`.
+     */
+    public function stream(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $mitra = $this->resolveMitra($request);
+        abort_unless($mitra, 404, __('sina.no_mitra'));
+
+        $data = $request->validate([
+            'model'            => ['nullable', 'string', 'max:255'],
+            'messages'         => ['required', 'array', 'min:1'],
+            'messages.*.role'  => ['required', 'in:system,user,assistant'],
+            'messages.*.content' => ['required', 'string'],
+        ]);
+
+        $guard = $this->creditGuard($mitra);
+
+        return response()->stream(function () use ($mitra, $data, $guard) {
+            $emit = function (array $payload): void {
+                echo 'data: ' . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
+                if (ob_get_level() > 0) {
+                    @ob_flush();
+                }
+                flush();
+            };
+
+            // Batalkan bila saldo kredit tidak mencukupi.
+            if ($guard) {
+                $emit(['done' => true, 'error' => $guard['error'], 'billing' => null]);
+                return;
+            }
+
+            $upstream = $this->chat->streamRequest($mitra, $data['messages'], $data['model'] ?? null);
+            if (! $upstream) {
+                $emit(['done' => true, 'error' => __('sina.chat_upstream_error')]);
+                return;
+            }
+
+            if ($upstream->getStatusCode() >= 400) {
+                $emit(['done' => true, 'error' => __('sina.chat_upstream_error')]);
+                return;
+            }
+
+            $body = $upstream->getBody();
+            $buffer = '';
+            $usage = null;
+            $model = $data['model'] ?? null;
+
+            while (! $body->eof()) {
+                $chunk = $body->read(2048);
+                if ($chunk === '') {
+                    usleep(2000);
+                    continue;
+                }
+                $buffer .= $chunk;
+
+                while (($pos = strpos($buffer, "\n")) !== false) {
+                    $line = trim(substr($buffer, 0, $pos));
+                    $buffer = substr($buffer, $pos + 1);
+
+                    if ($line === '' || ! str_starts_with($line, 'data:')) {
+                        continue;
+                    }
+                    $payload = trim(substr($line, 5));
+                    if ($payload === '' || $payload === '[DONE]') {
+                        continue;
+                    }
+                    $json = json_decode($payload, true);
+                    if (! is_array($json)) {
+                        continue;
+                    }
+                    $delta = $json['choices'][0]['delta']['content']
+                        ?? ($json['choices'][0]['message']['content'] ?? '');
+                    if (is_string($delta) && $delta !== '') {
+                        $emit(['delta' => $delta]);
+                    }
+                    if (! empty($json['usage'])) {
+                        $usage = $json['usage'];
+                    }
+                    if (! empty($json['model'])) {
+                        $model = $json['model'];
+                    }
+                }
+            }
+
+            $emit([
+                'done'    => true,
+                'usage'   => $usage,
+                'model'   => $model,
+                'billing' => $this->bill($mitra, $usage, $model),
+            ]);
+        }, 200, [
+            'Content-Type'    => 'text/event-stream',
+            'Cache-Control'   => 'no-cache, no-transform',
+            'X-Accel-Buffering' => 'no',
+            'Connection'      => 'keep-alive',
+        ]);
+    }
+
+    /**
+     * Pastikan mitra punya saldo kredit sebelum memanggil SINA. Mengembalikan
+     * array error bila saldo habis, atau null bila boleh lanjut.
+     */
+    protected function creditGuard(Mitra $mitra): ?array
+    {
+        $pricing = $this->pricing();
+        if (! $pricing['billing_enabled']) {
+            return null;
+        }
+
+        $wallet = $this->credits->walletFor($mitra);
+        if ($wallet->balance_credits <= 0) {
+            return ['ok' => false, 'error' => __('sina.insufficient_credits')];
+        }
+
+        return null;
+    }
+
+    /**
+     * Tagih kredit atas satu balasan SINA yang selesai.
+     *
+     * Perhitungan: bila token usage tersedia dipakai tarif per 1.000 token
+     * (dibulatkan ke atas, minimal 1 unit); bila tidak, dipakai tarif per chat.
+     */
+    protected function bill(Mitra $mitra, ?array $usage, ?string $model): array
+    {
+        $pricing = $this->pricing();
+        if (! $pricing['billing_enabled']) {
+            return ['credits' => 0, 'enabled' => false];
+        }
+
+        $wallet = $this->credits->walletFor($mitra);
+        $tokens = (int) ($usage['total_tokens'] ?? 0);
+
+        if ($tokens > 0) {
+            $units = max(1, (int) ceil($tokens / 1000));
+            $unitPrice = (int) $pricing['credit_per_1000'];
+            $ruleRef = 'per_1000_tokens';
+        } else {
+            $units = 1;
+            $unitPrice = (int) $pricing['credit_per_chat'];
+            $ruleRef = 'per_chat';
+        }
+
+        $credits = $unitPrice * $units;
+        $cfg = $this->chat->configFor($mitra);
+
+        $this->credits->charge($wallet, $credits, [
+            'provider'           => $cfg['provider'],
+            'model_name'         => $model ?: $cfg['model'],
+            'unit_price_credits' => $unitPrice,
+            'credit_units'       => $units,
+            'pricing_rule_ref'   => $ruleRef,
+            'job_reference'      => 'sina-chat-' . strtolower((string) \Illuminate\Support\Str::ulid()),
+        ]);
+
+        $wallet->refresh();
+
+        return [
+            'credits' => $credits,
+            'enabled' => true,
+            'balance' => $wallet->balance_credits,
+        ];
     }
 
     /** Riwayat pemakaian kredit (DataTables). */

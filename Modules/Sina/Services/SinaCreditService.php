@@ -3,7 +3,9 @@
 namespace Modules\Sina\Services;
 
 use Modules\Mitra\Models\Mitra;
+use Modules\Sina\Models\AiUsageRecord;
 use Modules\Sina\Models\AiWallet;
+use Illuminate\Support\Str;
 
 /**
  * Pengelolaan kredit SINA AI per mitra.
@@ -62,5 +64,36 @@ class SinaCreditService
         ]);
 
         return $wallet->refresh();
+    }
+
+    /**
+     * Tagih pemakaian kredit SINA dan catat riwayatnya.
+     *
+     * @param  array{provider?:string, model_name?:string, unit_price_credits?:int, credit_units?:int, job_reference?:string, pricing_rule_ref?:?string}  $meta
+     */
+    public function charge(AiWallet $wallet, int $credits, array $meta = []): ?AiUsageRecord
+    {
+        $credits = max(0, $credits);
+        if ($credits === 0) {
+            return null;
+        }
+
+        $wallet->update([
+            'balance_credits' => max(0, $wallet->balance_credits - $credits),
+            'used_credits'    => $wallet->used_credits + $credits,
+        ]);
+
+        return AiUsageRecord::create([
+            'mitra_id'           => $wallet->mitra_id,
+            'wallet_id'          => $wallet->id,
+            'job_reference'      => $meta['job_reference'] ?? ('sina-chat-' . Str::lower(Str::ulid())),
+            'provider'           => $meta['provider'] ?? 'sina',
+            'model_name'         => $meta['model_name'] ?? null,
+            'pricing_rule_ref'   => $meta['pricing_rule_ref'] ?? null,
+            'unit_price_credits' => max(0, (int) ($meta['unit_price_credits'] ?? 0)),
+            'credit_units'       => max(0, (int) ($meta['credit_units'] ?? 0)),
+            'idempotency_key'    => (string) Str::ulid(),
+            'recorded_at'        => now(),
+        ]);
     }
 }

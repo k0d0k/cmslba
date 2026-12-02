@@ -19,6 +19,9 @@ Route::middleware(['web', 'auth', 'tenant'])
 
         Route::get('sina', [$controller, 'index'])->name('sina.index');
         Route::get('sina/chat', [$controller, 'chat'])->name('sina.chat');
+        Route::get('sina/chat/models', [$controller, 'models'])->name('sina.chat.models');
+        Route::post('sina/chat/send', [$controller, 'send'])->name('sina.chat.send');
+        Route::post('sina/chat/stream', [$controller, 'stream'])->name('sina.chat.stream');
         Route::get('sina/data', [$controller, 'data'])->name('sina.data');
         Route::get('sina/topups', [$controller, 'topups'])->name('sina.topups');
         Route::post('sina/config', [$controller, 'updateConfig'])->name('sina.config');

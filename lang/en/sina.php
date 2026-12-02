@@ -14,6 +14,7 @@ return [
     'tab_price'    => 'Token & Pricing',
     'tab_balance'  => 'SINA AI Credit Balance',
     'tab_topup'    => 'Add Credit (Top-up)',
+    'tab_chat'     => 'SINA Chat Console',
 
     'provider'                => 'Provider',
     'label'                   => 'Label',
@@ -75,4 +76,17 @@ return [
     'provider_gemini'    => 'Google Gemini',
     'provider_groq'      => 'Groq',
     'provider_custom'    => 'Custom (OpenAI compatible)',
+
+    // ----- SINA Chat Console -----
+    'chat_console_hint'    => 'Ask SINA AI freely on behalf of tenant :mitra. Each reply consumes the tenant SINA credits.',
+    'chat_patient_system'  => 'You are SINA AI, the LBA Cloud medical assistant. Help analyze the patient laboratory (LBA) examination results concisely, accurately, and professionally. Patient context: :patient.',
+    'chat_role_you'        => 'You',
+    'chat_role_sina'       => 'SINA',
+    'chat_thinking'        => 'SINA is composing a reply...',
+    'chat_empty'           => 'Start a conversation with SINA AI.',
+    'chat_upstream_error'  => 'Failed to reach SINA AI. Please try again.',
+    'chat_empty_reply'     => 'SINA returned no reply.',
+    'chat_placeholder'     => 'Write a message to SINA AI...',
+    'insufficient_credits' => 'SINA AI credit balance is insufficient.',
+    'model_default'        => 'Default model',
 ];

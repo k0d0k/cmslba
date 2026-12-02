@@ -14,6 +14,7 @@ return [
     'tab_price'    => 'Token & Harga',
     'tab_balance'  => 'Saldo Kredit SINA AI',
     'tab_topup'    => 'Tambah Kredit (Top-up)',
+    'tab_chat'     => 'Konsol Chat SINA',
 
     'provider'                => 'Penyedia',
     'label'                   => 'Label',
@@ -75,4 +76,17 @@ return [
     'provider_gemini'    => 'Google Gemini',
     'provider_groq'      => 'Groq',
     'provider_custom'    => 'Custom (OpenAI compatible)',
+
+    // ----- Konsol Chat SINA -----
+    'chat_console_hint'    => 'Ajukan pertanyaan bebas ke SINA AI atas nama mitra :mitra. Setiap balasan memakai kredit SINA mitra.',
+    'chat_patient_system'  => 'Anda adalah SINA AI, asisten medis LBA Cloud. Bantu analisis hasil pemeriksaan laboratorium (LBA) pasien secara ringkas, akurat, dan profesional. Konteks pasien: :patient.',
+    'chat_role_you'        => 'Anda',
+    'chat_role_sina'       => 'SINA',
+    'chat_thinking'        => 'SINA sedang menyusun jawaban...',
+    'chat_empty'           => 'Mulai percakapan dengan SINA AI.',
+    'chat_upstream_error'  => 'Gagal menghubungi SINA AI. Silakan coba lagi.',
+    'chat_empty_reply'     => 'SINA tidak memberikan jawaban.',
+    'chat_placeholder'     => 'Tulis pesan untuk SINA AI...',
+    'insufficient_credits' => 'Saldo kredit SINA AI tidak mencukupi.',
+    'model_default'        => 'Model bawaan',
 ];

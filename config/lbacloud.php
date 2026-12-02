@@ -110,4 +110,19 @@ return [
     |--------------------------------------------------------------------------
     */
     'modules_path' => base_path('Modules'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Integrasi SINA AI (Open WebUI)
+    |--------------------------------------------------------------------------
+    | Nilai bawaan bila mitra belum mengisi "EndPoin Penyedia SINA". SINA
+    | berjalan di atas Open WebUI yang menyediakan API kompatibel-OpenAI
+    | (/api/models, /api/chat/completions) dan memerlukan Bearer API key.
+    */
+    'sina' => [
+        'base_url' => env('SINA_BASE_URL', 'https://sina.lbacloud.com'),
+        'api_key'  => env('SINA_API_KEY'),
+        'model'    => env('SINA_MODEL', 'Sina-latest'),
+        'timeout'  => (int) env('SINA_TIMEOUT', 120),
+    ],
 ];

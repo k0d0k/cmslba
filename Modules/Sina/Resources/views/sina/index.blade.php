@@ -70,6 +70,7 @@
                         <button type="button" class="sina-tab" data-tab="price">{{ __('sina.tab_price') }}</button>
                         <button type="button" class="sina-tab" data-tab="balance">{{ __('sina.tab_balance') }}</button>
                         <button type="button" class="sina-tab" data-tab="topup">{{ __('sina.tab_topup') }}</button>
+                        <button type="button" class="sina-tab" data-tab="chat">{{ __('sina.tab_chat') }}</button>
                     </nav>
                 </div>
 
@@ -328,6 +329,20 @@
                                 <tbody></tbody>
                             </table>
                         </div>
+                    </div>
+
+                    {{-- ---------- TAB: Konsol Chat SINA ---------- --}}
+                    <div class="sina-panel hidden" data-panel="chat">
+                        <p class="text-xs text-slate-500 mb-3">
+                            {{ __('sina.chat_console_hint', ['mitra' => $mitra->name]) }}
+                        </p>
+                        @include('sina::partials.chat', [
+                            'chatKey'    => 'sina-console-chat',
+                            'patient'    => null,
+                            'mitra'      => $mitra,
+                            'sinaConfig' => $sinaConfig,
+                            'height'     => 'h-[28rem]',
+                        ])
                     </div>
 
                 </div>
