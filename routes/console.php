@@ -38,6 +38,11 @@ Artisan::command('tenants:migrate', function (TenantService $tenantService) {
                 '--database' => 'tenant',
                 '--force' => true,
             ]);
+            Artisan::call('db:seed', [
+                '--class' => \Modules\Assessment\Database\Seeders\LbaClinicalAssessmentSeeder::class,
+                '--database' => 'tenant',
+                '--force' => true,
+            ]);
             $this->info("Assessment templates seeded for {$mitra->name}.");
         } finally {
             $tenantService->disconnect();

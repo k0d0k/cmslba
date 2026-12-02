@@ -26,6 +26,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('lba_examinations/data', [$examination, 'data'])->name('lba_examinations.data');
         Route::get('lba_examinations/create', [$examination, 'create'])->name('lba_examinations.create');
         Route::get('lba_examinations/start/{appointment}', [$examination, 'start'])->name('lba_examinations.start');
+        Route::get('lba_examinations/{examination}/result', [$examination, 'result'])->name('lba_examinations.result');
         Route::post('lba_examinations/begin/{appointment}', [$examination, 'beginSession'])->name('lba_examinations.begin');
         Route::post('lba_examinations', [$examination, 'store'])->name('lba_examinations.store');
 

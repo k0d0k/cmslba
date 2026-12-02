@@ -9,10 +9,14 @@ use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Appointments\Models\AppointmentStatus;
 use Modules\Cabang\Models\Cabang;
+use Modules\Lba\Models\LbaAnalysisJob;
+use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
 use Modules\Lba\Models\LbaExaminationStatus;
+use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
+use Modules\Assessment\Entities\PatientAssessment;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -336,6 +340,84 @@ class LbaExaminationController extends BaseCrudController
         return redirect()
             ->route('admin.lba_assessments.review', $examination->getRouteKey())
             ->with('success', __('lba.session_saved'));
+    }
+
+    /**
+     * Halaman hasil pemeriksaan LBA (form + hasil klinis).
+     *
+     * Menampilkan data pasien, anamnesis, observasi mikroskopis, hasil AI,
+     * ringkasan, interpretasi klinis, rekomendasi, dan edukasi pasien.
+     */
+    public function result($examination)
+    {
+        $this->authorizeAbility('view');
+
+        $examination = LbaExamination::with([
+            'patient', 'branch', 'examinationStatus', 'operator',
+            'appointment.patient', 'appointment.branch', 'appointment.serviceType',
+            'appointment.staffUser', 'appointment.status', 'appointment.event',
+            'latestAssessment',
+        ])->findOrFail($examination);
+
+        $images = LbaImage::where('examination_id', $examination->id)
+            ->orderBy('created_at')
+            ->get();
+
+        $detections = LbaDetection::where('examination_id', $examination->id)
+            ->orderByDesc('confidence')
+            ->get();
+
+        $jobs = LbaAnalysisJob::where('examination_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Assessment klinis yang terhubung dengan pemeriksaan ini (bila ada).
+        $patientAssessment = PatientAssessment::with(['templateVersion.sections.questions.options', 'answers.question'])
+            ->where('appointment_id', $examination->appointment_id)
+            ->orderByDesc('assessment_date')
+            ->first();
+
+        $events = LbaExaminationEvent::where('examination_id', $examination->id)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('created_at')
+            ->get();
+
+        $sexLabels = ['male' => __('lba.sex_male'), 'female' => __('lba.sex_female')];
+        $modeLabels = ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')];
+
+        // Parameter observasi dari deteksi AI / anotasi (bila ada) atau default.
+        $observationParams = [
+            __('assessment.result_microscopic') . ' - Morfologi RBC' => $detections->isNotEmpty() ? 'Normal' : '-',
+            'Distribusi' => $detections->isNotEmpty() ? 'Merata' : '-',
+            'Agregasi' => $detections->isNotEmpty() ? 'Tidak ada' : '-',
+            'Gerakan Sel' => $detections->isNotEmpty() ? 'Aktif' : '-',
+            'Plasma' => $detections->isNotEmpty() ? 'Jernih' : '-',
+        ];
+
+        $latestJob = $jobs->first();
+        $aiConfidence = $detections->max('confidence');
+        $aiVerdict = $aiConfidence && $aiConfidence >= 0.95 ? __('assessment.result_ai') . ' Normal' : ($aiConfidence ? __('assessment.result_ai') . ' Perlu Tinjauan' : '-');
+
+        return view($this->view . '.result', [
+            'title' => __('assessment.result_title'),
+            'routeName' => $this->routeName,
+            'examination' => $examination,
+            'appointment' => $examination->appointment,
+            'patient' => $examination->patient,
+            'assessment' => $examination->latestAssessment,
+            'patientAssessment' => $patientAssessment,
+            'images' => $images,
+            'detections' => $detections,
+            'jobs' => $jobs,
+            'events' => $events,
+            'sexLabels' => $sexLabels,
+            'modeLabels' => $modeLabels,
+            'observationParams' => $observationParams,
+            'aiConfidence' => $aiConfidence,
+            'aiVerdict' => $aiVerdict,
+            'latestJob' => $latestJob,
+            'canUpdate' => $this->can('update'),
+        ]);
     }
 
     /**

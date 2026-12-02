@@ -24,6 +24,9 @@
         <div class="flex items-center justify-between">
             <h1 class="text-lg font-semibold text-slate-700">{{ $title }}</h1>
             <div class="flex items-center gap-2">
+                <a href="{{ route('admin.lba_examinations.result', $examination->getRouteKey()) }}" class="btn btn-primary btn-sm">
+                    <i data-lucide="file-text"></i> {{ __('assessment.result_title') }}
+                </a>
                 <a href="{{ route($routeName . '.workspace', $examination->getRouteKey()) }}" class="btn btn-primary btn-sm">
                     <i data-lucide="microscope"></i> {{ __('lba.workspace') }}
                 </a>
