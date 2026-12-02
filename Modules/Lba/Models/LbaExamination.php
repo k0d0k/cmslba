@@ -37,6 +37,8 @@ class LbaExamination extends Model
         'patient_id', 'branch_id', 'appointment_id', 'no_urut', 'operator_user_id', 'mode',
         'status', 'captured_at', 'instrument', 'magnification', 'calibration',
         'notes', 'consent_id', 'created_by',
+        'observation_area', 'rbc_visual_description', 'cell_distribution_description',
+        'visible_structure_description', 'motion_observation', 'operator_observation',
     ];
 
     protected $casts = [

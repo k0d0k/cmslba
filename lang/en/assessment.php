@@ -114,4 +114,5 @@ return [
     'select_patient_first' => 'Please select a patient first.',
     'microscope_error' => 'Failed to open the microscope workspace. Please try again.',
     'image_load_error' => 'Failed to load microscope images.',
+    'observation_from_workspace' => 'Auto-filled from the Microscope Workspace.',
 ];

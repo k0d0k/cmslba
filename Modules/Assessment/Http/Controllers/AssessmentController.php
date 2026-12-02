@@ -108,6 +108,7 @@ class AssessmentController extends BaseCrudController
             'patient_id' => ['required', 'integer'],
             'template_version_id' => ['required', 'string'],
             'appointment_id' => ['nullable', 'string'],
+            'lba_examination_id' => ['nullable', 'string'],
             'chief_complaint' => ['nullable', 'string', 'max:5000'],
             'clinical_notes' => ['nullable', 'string', 'max:20000'],
             'answers' => ['nullable', 'array'],
@@ -132,6 +133,22 @@ class AssessmentController extends BaseCrudController
             }
         }
 
+        // Pemeriksaan LBA yang dipakai untuk section "Observasi Mikroskopis oleh
+        // Operator". Field observasi diisi di workspace dan disalin ke
+        // assessment_answers saat assessment disimpan (bukan dari form).
+        $observationExam = ! empty($data['lba_examination_id'])
+            ? LbaExamination::find($data['lba_examination_id'])
+            : ($appointment ? LbaExamination::where('appointment_id', $appointment->id)->first() : null);
+
+        $observationQuestionCodes = [
+            'OBSERVATION_AREA'              => 'observation_area',
+            'RBC_VISUAL_DESCRIPTION'        => 'rbc_visual_description',
+            'CELL_DISTRIBUTION_DESCRIPTION'   => 'cell_distribution_description',
+            'VISIBLE_STRUCTURE_DESCRIPTION'  => 'visible_structure_description',
+            'MOTION_OBSERVATION'            => 'motion_observation',
+            'OPERATOR_OBSERVATION'           => 'operator_observation',
+        ];
+
         $questionMap = $version->sections
             ->flatMap(fn ($section) => $section->questions)
             ->keyBy('id');
@@ -140,6 +157,12 @@ class AssessmentController extends BaseCrudController
 
         foreach ($questionMap as $question) {
             $value = $answers[$question->id] ?? null;
+            // Field observasi selalu diambil dari pemeriksaan LBA, bukan form.
+            if (isset($observationQuestionCodes[$question->code]) && $observationExam) {
+                $field = $observationQuestionCodes[$question->code];
+                $value = $observationExam->{$field};
+                $answers[$question->id] = $value;
+            }
             if ($question->is_required && blank($value)) {
                 $errors['answers.' . $question->id] = __('assessment.required_answer', ['question' => $question->label]);
                 continue;
@@ -258,8 +281,8 @@ class AssessmentController extends BaseCrudController
     }
 
     /**
-     * Daftar gambar mikroskop yang sudah diambil untuk sebuah pemeriksaan LBA.
-     * Dipakai untuk preview pada section observasi mikroskopis.
+     * Daftar gambar mikroskop + data observasi operator untuk sebuah pemeriksaan LBA.
+     * Dipakai untuk preview dan prefill (read-only) pada section observasi mikroskopis.
      */
     public function microscopeImages(Request $request)
     {
@@ -268,6 +291,8 @@ class AssessmentController extends BaseCrudController
         $data = $request->validate([
             'examination_id' => ['required', 'string'],
         ]);
+
+        $examination = LbaExamination::findOrFail($data['examination_id']);
 
         $images = \Modules\Lba\Models\LbaImage::where('examination_id', $data['examination_id'])
             ->orderBy('created_at')
@@ -279,7 +304,18 @@ class AssessmentController extends BaseCrudController
                 'captured_at' => optional($image->captured_at)->format('d/m/Y H:i'),
             ]);
 
-        return response()->json(['images' => $images]);
+        // Field observasi yang diisi operator di workspace; dipakai untuk prefill
+        // section MICROSCOPIC_OBSERVATION (read-only) pada halaman create assessment.
+        $observation = [
+            'observation_area'              => $examination->observation_area,
+            'rbc_visual_description'        => $examination->rbc_visual_description,
+            'cell_distribution_description' => $examination->cell_distribution_description,
+            'visible_structure_description' => $examination->visible_structure_description,
+            'motion_observation'            => $examination->motion_observation,
+            'operator_observation'          => $examination->operator_observation,
+        ];
+
+        return response()->json(['images' => $images, 'observation' => $observation]);
     }
 
     public function show($assessment)

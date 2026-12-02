@@ -177,6 +177,13 @@
                             if (question.is_required && question.input_type !== 'checkbox') field.required = true;
                             if (question.default_value && !field.value) field.value = question.default_value;
                         }
+                        // Section "Observasi Mikroskopis oleh Operator" hanya view:
+                        // field diisi dari Ruang Kerja Mikroskop dan tidak dapat diedit di sini.
+                        if (section.code === 'MICROSCOPIC_OBSERVATION' && field.tagName !== 'DIV') {
+                            field.setAttribute('readonly', 'readonly');
+                            field.classList.add('bg-slate-50');
+                            field.setAttribute('data-obs-code', question.code);
+                        }
                         if (question.unit) {
                             var unitWrap = el('div', 'flex items-center gap-2');
                             unitWrap.appendChild(field);
@@ -186,6 +193,9 @@
                         wrapper.appendChild(label);
                         wrapper.appendChild(field);
                         if (question.description) wrapper.appendChild(el('p', 'mt-1 text-xs text-slate-500', question.description));
+                        if (section.code === 'MICROSCOPIC_OBSERVATION') {
+                            wrapper.appendChild(el('p', 'mt-1 text-xs text-indigo-500', @json(__('assessment.observation_from_workspace'))));
+                        }
                         card.appendChild(wrapper);
                     });
                     container.appendChild(card);
@@ -200,6 +210,34 @@
             var examIdInput = document.getElementById('lba_examination_id');
             var microscopeUrl = @json(route('admin.assessments.microscope'));
             var microscopeImagesUrl = @json(route('admin.assessments.microscope.images'));
+
+            // Pemetaan kode pertanyaan section MICROSCOPIC_OBSERVATION ke kolom
+            // observasi pada tabel lba_examinations (diisi operator di workspace).
+            var obsFieldMap = {
+                OBSERVATION_AREA: 'observation_area',
+                RBC_VISUAL_DESCRIPTION: 'rbc_visual_description',
+                CELL_DISTRIBUTION_DESCRIPTION: 'cell_distribution_description',
+                VISIBLE_STRUCTURE_DESCRIPTION: 'visible_structure_description',
+                MOTION_OBSERVATION: 'motion_observation',
+                OPERATOR_OBSERVATION: 'operator_observation',
+            };
+
+            function applyObservationData(observation) {
+                if (!observation) return;
+                var inputs = document.querySelectorAll('[data-obs-code]');
+                inputs.forEach(function (inp) {
+                    var code = inp.getAttribute('data-obs-code');
+                    var key = obsFieldMap[code];
+                    if (key && observation[key] != null) {
+                        inp.value = observation[key];
+                    }
+                });
+            }
+
+            function clearObservationData() {
+                var inputs = document.querySelectorAll('[data-obs-code]');
+                inputs.forEach(function (inp) { inp.value = ''; });
+            }
 
             function openMicroscopeWorkspace() {
                 var patientId = patientSelect.value;
@@ -243,6 +281,9 @@
                 })
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
+                    // Isi field observasi (read-only) dari data pemeriksaan LBA.
+                    applyObservationData(data.observation);
+
                     var images = data.images || [];
                     if (!images.length) {
                         preview.innerHTML = '<p class="text-xs text-slate-400">' + @json(__('assessment.no_images_yet')) + '</p>';
@@ -270,6 +311,7 @@
                 patientSelect.addEventListener('change', function () {
                     // Reset pemeriksaan LBA ketika pasien berubah.
                     examIdInput.value = '';
+                    clearObservationData();
                     var preview = document.getElementById('microscope-images-preview');
                     if (preview) preview.innerHTML = '<p class="text-xs text-slate-400">' + @json(__('assessment.no_images_yet')) + '</p>';
 

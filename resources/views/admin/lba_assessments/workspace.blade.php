@@ -235,6 +235,44 @@
                     </dl>
                 </div>
 
+                {{-- ==================== Observasi Mikroskopis oleh Operator ==================== --}}
+                <div class="lba-ws__block" data-ws-observation>
+                    <p class="lba-ws__block-title">{{ __('lba.ws_observation_title') }}</p>
+                    <p class="lba-ws__hint mb-3">{{ __('lba.ws_observation_hint') }}</p>
+                    <form data-ws-observation-form>
+                        <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-area">{{ __('lba.ws_observation_area') }}</label>
+                            <input class="lba-ws__input" id="lba-ws-obs-area" type="text" data-ws-obs="observation_area">
+                        </div>
+                        <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-rbc">{{ __('lba.ws_rbc_visual') }}</label>
+                            <textarea class="lba-ws__textarea" id="lba-ws-obs-rbc" data-ws-obs="rbc_visual_description"></textarea>
+                        </div>
+                        <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-dist">{{ __('lba.ws_cell_distribution') }}</label>
+                            <textarea class="lba-ws__textarea" id="lba-ws-obs-dist" data-ws-obs="cell_distribution_description"></textarea>
+                        </div>
+                        <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-struct">{{ __('lba.ws_visible_structure') }}</label>
+                            <textarea class="lba-ws__textarea" id="lba-ws-obs-struct" data-ws-obs="visible_structure_description"></textarea>
+                        </div>
+                        <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-motion">{{ __('lba.ws_motion_observation') }}</label>
+                            <textarea class="lba-ws__textarea" id="lba-ws-obs-motion" data-ws-obs="motion_observation"></textarea>
+                        </div>
+                        <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-op">{{ __('lba.ws_operator_observation') }} *</label>
+                            <textarea class="lba-ws__textarea" id="lba-ws-obs-op" data-ws-obs="operator_observation" required></textarea>
+                        </div>
+                        <div class="lba-ws__statusrow">
+                            <span class="lba-ws__hint" data-ws-obs-status></span>
+                            <button class="lba-ws__btn lba-ws__btn--primary" type="button" data-ws-obs-save>
+                                <i data-lucide="save"></i> {{ __('lba.ws_observation_save') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
                 <div class="lba-ws__block">
                     <p class="lba-ws__block-title">{{ __('lba.ws_selected_annotation') }}</p>
                     <div class="lba-ws__field">
@@ -1148,6 +1186,58 @@
                     if (up.form) up.form.reset();
                 });
             }
+
+            // ------------------------------------------------------------------
+            // Observasi Mikroskopis oleh Operator (diisi di workspace, read-only di assessment)
+            // ------------------------------------------------------------------
+            const obs = {
+                form: $('[data-ws-observation-form]'),
+                fields: $$('[data-ws-obs]'),
+                saveBtn: $('[data-ws-obs-save]'),
+                status: $('[data-ws-obs-status]'),
+            };
+            const obsLabels = (labels.observation) || {};
+
+            // Isi field observasi dari data pemeriksaan yang sudah ada.
+            const obsData = cfg.observation || {};
+            obs.fields.forEach((f) => {
+                const key = f.dataset.wsObs;
+                if (obsData[key] != null) f.value = obsData[key];
+            });
+
+            let obsTimer = null;
+            function setObsStatus(text, isError) {
+                if (obs.status) {
+                    obs.status.textContent = text || '';
+                    obs.status.style.color = isError ? '#ffb4c6' : '';
+                }
+            }
+
+            async function saveObservation() {
+                if (!obs.form || !cfg.urls.observationStore) return;
+                const payload = {};
+                obs.fields.forEach((f) => { payload[f.dataset.wsObs] = f.value || null; });
+                try {
+                    const res = await fetch(cfg.urls.observationStore, {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify(payload),
+                    });
+                    if (!res.ok) throw new Error('save');
+                    setObsStatus(obsLabels.saved || 'Tersimpan', false);
+                    setTimeout(() => setObsStatus('', false), 2000);
+                } catch (e) {
+                    setObsStatus(obsLabels.saveError || 'Gagal menyimpan.', true);
+                }
+            }
+
+            function scheduleSaveObservation() {
+                clearTimeout(obsTimer);
+                obsTimer = setTimeout(saveObservation, 800);
+            }
+
+            obs.fields.forEach((f) => f.addEventListener('input', scheduleSaveObservation));
+            if (obs.saveBtn) obs.saveBtn.addEventListener('click', saveObservation);
 
             // ------------------------------------------------------------------
             // Ikat event

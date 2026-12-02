@@ -114,4 +114,5 @@ return [
     'select_patient_first' => 'Silakan pilih pasien terlebih dahulu.',
     'microscope_error' => 'Gagal membuka ruang kerja mikroskop. Silakan coba lagi.',
     'image_load_error' => 'Gagal memuat gambar mikroskop.',
+    'observation_from_workspace' => 'Diisi otomatis dari Ruang Kerja Mikroskop.',
 ];

@@ -218,6 +218,32 @@ class LbaAssessmentController extends BaseCrudController
     }
 
     /**
+     * Simpan field "Observasi Mikroskopis oleh Operator" yang diisi operator
+     * di Ruang Kerja Mikroskop. Data ini kemudian ditampilkan (read-only) pada
+     * section MICROSCOPIC_OBSERVATION halaman create assessment dan disalin
+     * ke assessment_answers saat assessment disimpan.
+     */
+    public function saveObservation(Request $request, $examination)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'observation_area'              => ['nullable', 'string', 'max:5000'],
+            'rbc_visual_description'        => ['nullable', 'string', 'max:5000'],
+            'cell_distribution_description' => ['nullable', 'string', 'max:5000'],
+            'visible_structure_description' => ['nullable', 'string', 'max:5000'],
+            'motion_observation'            => ['nullable', 'string', 'max:5000'],
+            'operator_observation'          => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $examination->fill($data)->save();
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
      * Ruang Kerja Mikroskop LBA (clone halaman "workspace") untuk satu pemeriksaan.
      *
      * Menampilkan citra mikroskop dengan penggeseran/zoom, alat anotasi
@@ -258,6 +284,15 @@ class LbaAssessmentController extends BaseCrudController
                 'annotationUpdate'  => route($this->routeName . '.annotations.update', [$examination->getRouteKey(), '__ID__']),
                 'annotationDestroy' => route($this->routeName . '.annotations.destroy', [$examination->getRouteKey(), '__ID__']),
                 'imageStore'        => route($this->routeName . '.images.store', $examination->getRouteKey()),
+                'observationStore'  => route($this->routeName . '.observation.save', $examination->getRouteKey()),
+            ],
+            'observation' => [
+                'observation_area'              => $examination->observation_area,
+                'rbc_visual_description'        => $examination->rbc_visual_description,
+                'cell_distribution_description' => $examination->cell_distribution_description,
+                'visible_structure_description' => $examination->visible_structure_description,
+                'motion_observation'            => $examination->motion_observation,
+                'operator_observation'          => $examination->operator_observation,
             ],
             'labels' => [
                 'sourceManual' => __('lba.source_manual_import'),
@@ -283,6 +318,19 @@ class LbaAssessmentController extends BaseCrudController
                 'instrumentFallback' => __('lba.instrument'),
                 'uploadFileRequired' => __('lba.ws_upload_file_required'),
                 'uploadError'        => __('lba.ws_upload_error'),
+                'observation' => [
+                    'title'        => __('lba.ws_observation_title'),
+                    'hint'         => __('lba.ws_observation_hint'),
+                    'area'         => __('lba.ws_observation_area'),
+                    'rbc'          => __('lba.ws_rbc_visual'),
+                    'distribution' => __('lba.ws_cell_distribution'),
+                    'structure'    => __('lba.ws_visible_structure'),
+                    'motion'       => __('lba.ws_motion_observation'),
+                    'operator'     => __('lba.ws_operator_observation'),
+                    'save'         => __('lba.ws_observation_save'),
+                    'saved'        => __('lba.ws_observation_saved'),
+                    'saveError'    => __('lba.ws_observation_save_error'),
+                ],
             ],
             'images' => $images->map(fn (LbaImage $image) => $this->imagePayload($image))->values(),
             'annotations' => $annotations->map(fn (LbaAnnotation $a) => $this->annotationPayload($a))->values(),
