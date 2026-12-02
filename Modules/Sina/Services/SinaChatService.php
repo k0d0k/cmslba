@@ -47,7 +47,7 @@ class SinaChatService
         return [
             'base_url' => rtrim((string) ($config->base_url ?? config('lbacloud.sina.base_url')), '/'),
             'model'    => (string) ($config->model ?? config('lbacloud.sina.model')),
-            'api_key'  => $config->api_key ?: config('lbacloud.sina.api_key'),
+            'api_key'  => ($config->api_key ?? null) ?: config('lbacloud.sina.api_key'),
             'provider' => (string) ($config->provider ?? 'custom'),
         ];
     }
