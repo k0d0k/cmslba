@@ -15,8 +15,14 @@
                     <a class="ml-2 underline" href="{{ route('admin.assessments.templates') }}">{{ __('assessment.manage_templates') }}</a>
                 </div>
             @else
-                <form method="POST" action="{{ route('admin.assessments.store') }}" class="space-y-5">
+                @php
+                    $isEditing = ! empty($editingAssessmentId ?? null);
+                @endphp
+                <form method="POST" action="{{ $isEditing ? route('admin.assessments.update', $editingAssessmentId) : route('admin.assessments.store') }}" class="space-y-5">
                     @csrf
+                    @if($isEditing)
+                        @method('PUT')
+                    @endif
                     <input type="hidden" name="lba_examination_id" id="lba_examination_id" value="">
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
@@ -52,16 +58,22 @@
                         </div>
                     </div>
 
+                    {{-- Status assessment pasien (completed / not completed) --}}
+                    <div id="patient-assessments-status" class="hidden rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <p class="mb-2 text-sm font-medium text-slate-600">{{ __('assessment.patient_assessments_status') }}</p>
+                        <div id="patient-assessments-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+
                     <div>
                         <label class="form-label" for="chief_complaint">{{ __('assessment.chief_complaint') }}</label>
-                        <textarea class="form-control" id="chief_complaint" name="chief_complaint" rows="2">{{ old('chief_complaint') }}</textarea>
+                        <textarea class="form-control" id="chief_complaint" name="chief_complaint" rows="2">{{ old('chief_complaint', $chiefComplaint ?? '') }}</textarea>
                     </div>
 
                     <div id="assessment-question-fields" class="space-y-4"></div>
 
                     <div>
                         <label class="form-label" for="clinical_notes">{{ __('assessment.clinical_notes') }}</label>
-                        <textarea class="form-control" id="clinical_notes" name="clinical_notes" rows="4">{{ old('clinical_notes') }}</textarea>
+                        <textarea class="form-control" id="clinical_notes" name="clinical_notes" rows="4">{{ old('clinical_notes', $clinicalNotes ?? '') }}</textarea>
                     </div>
 
                     @if($errors->any())
@@ -70,7 +82,7 @@
                         </div>
                     @endif
                     <div class="flex justify-end">
-                        <button class="btn btn-primary" type="submit"><i data-lucide="save"></i> {{ __('assessment.start_assessment') }}</button>
+                        <button class="btn btn-primary" type="submit"><i data-lucide="save"></i> {{ $isEditing ? __('assessment.save_changes') : __('assessment.start_assessment') }}</button>
                     </div>
                 </form>
             @endif
@@ -78,6 +90,12 @@
     </div>
 
     <script type="application/json" id="assessment-versions-data">{!! json_encode($versionsData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}</script>
+    @if(!empty($existingAnswers ?? null))
+        <script type="application/json" id="assessment-existing-answers">{!! json_encode($existingAnswers, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}</script>
+    @endif
+    @if(!empty($patientAssessments ?? null))
+        <script type="application/json" id="patient-assessments-data">{!! json_encode($patientAssessments, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}</script>
+    @endif
     <script>
         (function () {
             var dataEl = document.getElementById('assessment-versions-data');
@@ -86,6 +104,34 @@
             if (!dataEl || !select || !container) return;
             var versions = JSON.parse(dataEl.textContent || '{}');
             var booleanLabels = { yes: @json(__('common.yes')), no: @json(__('common.no')) };
+
+            // Jawaban existing (mode edit) untuk prefill field.
+            var existingAnswersEl = document.getElementById('assessment-existing-answers');
+            var existingAnswers = existingAnswersEl ? JSON.parse(existingAnswersEl.textContent || '{}') : {};
+
+            // Assessment pasien yang sudah ada (untuk badge status).
+            var patientAssessmentsEl = document.getElementById('patient-assessments-data');
+            var patientAssessments = patientAssessmentsEl ? JSON.parse(patientAssessmentsEl.textContent || '[]') : [];
+
+            function applyExistingAnswer(field, question) {
+                var val = existingAnswers[question.id];
+                if (val === undefined || val === null || val === '') return;
+                if (question.input_type === 'checkbox' && Array.isArray(val)) {
+                    var inputs = field.querySelectorAll('input[type="checkbox"]');
+                    inputs.forEach(function (inp) {
+                        if (val.indexOf(inp.value) !== -1) inp.checked = true;
+                    });
+                } else if (question.input_type === 'radio') {
+                    var radios = field.querySelectorAll('input[type="radio"]');
+                    radios.forEach(function (inp) {
+                        if (String(inp.value) === String(val)) inp.checked = true;
+                    });
+                } else if (field.tagName === 'SELECT') {
+                    field.value = String(val);
+                } else if (field.tagName === 'INPUT' || field.tagName === 'TEXTAREA') {
+                    field.value = Array.isArray(val) ? val.join(', ') : val;
+                }
+            }
 
             function el(tag, className, text) {
                 var node = document.createElement(tag);
@@ -184,6 +230,8 @@
                             field.classList.add('bg-slate-50');
                             field.setAttribute('data-obs-code', question.code);
                         }
+                        // Prefill jawaban existing (mode edit).
+                        applyExistingAnswer(field, question);
                         if (question.unit) {
                             var unitWrap = el('div', 'flex items-center gap-2');
                             unitWrap.appendChild(field);
@@ -307,6 +355,32 @@
                 });
             }
 
+            function renderPatientAssessmentsStatus() {
+                var box = document.getElementById('patient-assessments-status');
+                var list = document.getElementById('patient-assessments-list');
+                if (!box || !list) return;
+                if (!patientSelect.value || !patientAssessments.length) {
+                    box.classList.add('hidden');
+                    list.innerHTML = '';
+                    return;
+                }
+                box.classList.remove('hidden');
+                list.innerHTML = '';
+                patientAssessments.forEach(function (a) {
+                    var isCompleted = a.status === 'completed';
+                    var badge = document.createElement('a');
+                    badge.href = a.show_url;
+                    badge.target = '_blank';
+                    badge.className = 'inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ' +
+                        (isCompleted ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700');
+                    badge.innerHTML = (a.assessment_number || '#') + ' · ' +
+                        (a.template_name || '') + ' · ' +
+                        (isCompleted ? @json(__('assessment.completed')) : @json(__('assessment.not_completed'))) +
+                        (a.assessment_date ? ' · ' + a.assessment_date : '');
+                    list.appendChild(badge);
+                });
+            }
+
             if (patientSelect && appointmentSelect) {
                 patientSelect.addEventListener('change', function () {
                     // Reset pemeriksaan LBA ketika pasien berubah.
@@ -322,6 +396,7 @@
                     if (appointmentSelect.selectedOptions[0] && appointmentSelect.selectedOptions[0].hidden) {
                         appointmentSelect.value = '';
                     }
+                    renderPatientAssessmentsStatus();
                 });
                 patientSelect.dispatchEvent(new Event('change'));
             }

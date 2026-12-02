@@ -14,6 +14,10 @@
                     @if($assessment->pelanggan)
                         <a class="btn btn-secondary btn-sm" href="{{ route('admin.pelanggan.dashboard', $assessment->pelanggan->slug) }}"><i data-lucide="layout-dashboard"></i> {{ __('assessment.patient_dashboard') }}</a>
                     @endif
+                    @if($canUpdate && $assessment->status !== 'completed')
+                        <a class="btn btn-warning btn-sm" href="{{ route('admin.assessments.edit', $assessment->id) }}"><i data-lucide="pencil"></i> {{ __('assessment.edit') }}</a>
+                    @endif
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()"><i data-lucide="printer"></i> {{ __('assessment.print') }}</button>
                     <a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.index') }}"><i data-lucide="arrow-left"></i> {{ __('common.back') }}</a>
                 </div>
             </div>
@@ -41,6 +45,22 @@
                         </div>
                     @endforeach
                 </div>
+
+                {{-- Tampilkan gambar capture mikroskop untuk section Observasi Mikroskopis --}}
+                @if($section->code === 'MICROSCOPIC_OBSERVATION' && $lbaImages->isNotEmpty())
+                    <div class="card-body border-t border-slate-100">
+                        <p class="mb-2 font-medium">{{ __('assessment.microscope_images') }}</p>
+                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                            @foreach($lbaImages as $image)
+                                <a href="{{ $image['url'] }}" target="_blank" class="block rounded-md border border-slate-200 bg-white p-1 hover:border-indigo-400">
+                                    <img src="{{ $image['url'] }}" alt="" class="h-32 w-full rounded object-cover">
+                                    <p class="mt-1 truncate text-[11px] text-slate-500">{{ $image['label'] }}</p>
+                                    <p class="truncate text-[10px] text-slate-400">{{ $image['captured_at'] }}</p>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </section>
         @endforeach
 

@@ -115,4 +115,13 @@ return [
     'microscope_error' => 'Failed to open the microscope workspace. Please try again.',
     'image_load_error' => 'Failed to load microscope images.',
     'observation_from_workspace' => 'Auto-filled from the Microscope Workspace.',
+    'print' => 'Print',
+    'edit' => 'Edit',
+    'edit_title' => 'Edit Assessment',
+    'save_changes' => 'Save Changes',
+    'cannot_edit_completed' => 'Completed assessments cannot be edited.',
+    'microscope_images' => 'Microscope Images',
+    'patient_assessments_status' => 'Patient Assessment Status',
+    'completed' => 'Completed',
+    'not_completed' => 'Not Completed',
 ];

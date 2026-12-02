@@ -115,4 +115,13 @@ return [
     'microscope_error' => 'Gagal membuka ruang kerja mikroskop. Sila cuba lagi.',
     'image_load_error' => 'Gagal memuatkan imej mikroskop.',
     'observation_from_workspace' => 'Diisi automatik dari Ruang Kerja Mikroskop.',
+    'print' => 'Cetak',
+    'edit' => 'Ubah',
+    'edit_title' => 'Ubah Penilaian',
+    'save_changes' => 'Simpan Perubahan',
+    'cannot_edit_completed' => 'Penilaian yang telah selesai tidak boleh diubah.',
+    'microscope_images' => 'Imej Mikroskop',
+    'patient_assessments_status' => 'Status Penilaian Pesakit',
+    'completed' => 'Selesai',
+    'not_completed' => 'Belum Selesai',
 ];

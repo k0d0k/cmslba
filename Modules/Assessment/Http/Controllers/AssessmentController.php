@@ -66,14 +66,35 @@ class AssessmentController extends BaseCrudController
             ->limit(500)
             ->get();
 
+        // Assessment yang sudah ada per pasien (untuk menampilkan status
+        // completed/not completed di halaman create).
+        $selectedPatientId = request()->query('patient_id');
+        $patientAssessments = collect();
+        if ($selectedPatientId) {
+            $patientAssessments = PatientAssessment::where('pelanggan_id', $selectedPatientId)
+                ->orWhere('patient_id', (string) $selectedPatientId)
+                ->with('template')
+                ->orderByDesc('assessment_date')
+                ->get()
+                ->map(fn ($a) => [
+                    'id' => $a->id,
+                    'assessment_number' => $a->assessment_number,
+                    'status' => $a->status,
+                    'assessment_date' => optional($a->assessment_date)->format('d/m/Y H:i'),
+                    'template_name' => optional($a->template)->name,
+                    'show_url' => route($this->routeName . '.show', $a->getRouteKey()),
+                ]);
+        }
+
         return view($this->view . '.create', [
             'title' => __('assessment.create_title'),
             'patients' => $this->patientsQuery()->orderBy('name')->get(),
             'appointments' => $appointments,
             'versions' => $versions,
-            'selectedPatientId' => request()->query('patient_id'),
+            'selectedPatientId' => $selectedPatientId,
             'selectedAppointmentId' => request()->query('appointment_id'),
             'selectedVersionId' => request()->query('template_version_id') ?: optional($versions->first())->id,
+            'patientAssessments' => $patientAssessments,
             'versionsData' => $versions->mapWithKeys(fn ($version) => [
                 $version->id => [
                     'sections' => $version->sections->map(fn ($section) => [
@@ -327,10 +348,229 @@ class AssessmentController extends BaseCrudController
             'answers.question', 'vitalSigns', 'diagnoses', 'plans', 'attachments',
         ])->findOrFail($assessment);
 
+        // Pemeriksaan LBA terkait (untuk menampilkan gambar capture pada section
+        // "Observasi Mikroskopis oleh Operator").
+        $lbaExamination = null;
+        $lbaImages = collect();
+        if ($record->appointment_id) {
+            $lbaExamination = LbaExamination::where('appointment_id', $record->appointment_id)->first();
+        }
+        if ($lbaExamination) {
+            $lbaImages = \Modules\Lba\Models\LbaImage::where('examination_id', $lbaExamination->id)
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn ($image) => [
+                    'id' => $image->id,
+                    'url' => route('admin.lba_assessments.image_file', $image->id),
+                    'label' => $image->instrument_label ?: $image->original_name,
+                    'captured_at' => optional($image->captured_at)->format('d/m/Y H:i'),
+                ]);
+        }
+
         return view($this->view . '.show', [
             'title' => __('assessment.detail_title'),
             'assessment' => $record,
+            'lbaExamination' => $lbaExamination,
+            'lbaImages' => $lbaImages,
+            'canUpdate' => $this->can('update'),
         ]);
+    }
+
+    /**
+     * Form edit assessment (hanya untuk status belum completed).
+     * Merender halaman create dengan data assessment yang sudah ada.
+     */
+    public function edit($assessment)
+    {
+        $this->authorizeAbility('update');
+
+        $record = PatientAssessment::with([
+            'pelanggan', 'template.category', 'templateVersion.sections.questions.options',
+            'answers.question',
+        ])->findOrFail($assessment);
+
+        if ($record->status === 'completed') {
+            return redirect()
+                ->route($this->routeName . '.show', $record->getRouteKey())
+                ->with('error', __('assessment.cannot_edit_completed'));
+        }
+
+        $versions = AssessmentTemplateVersion::query()
+            ->with(['template.category', 'sections.questions.options'])
+            ->where('status', 'published')
+            ->whereHas('template', fn ($q) => $q->where('status', 'published'))
+            ->where(fn ($q) => $q->whereNull('effective_from')->orWhereDate('effective_from', '<=', now()->toDateString()))
+            ->orderByDesc('published_at')
+            ->get();
+
+        $appointments = Appointment::with(['patient', 'branch', 'serviceType', 'status'])
+            ->orderByDesc('starts_at')
+            ->limit(500)
+            ->get();
+
+        // Pemetaan jawaban existing untuk prefill field di form.
+        $existingAnswers = $record->answers->mapWithKeys(fn ($a) => [
+            $a->question_id => data_get($a->answer_value, 'value', $a->answer_text),
+        ])->all();
+
+        return view($this->view . '.create', [
+            'title' => __('assessment.edit_title'),
+            'patients' => $this->patientsQuery()->orderBy('name')->get(),
+            'appointments' => $appointments,
+            'versions' => $versions,
+            'selectedPatientId' => $record->pelanggan_id ?: $record->patient_id,
+            'selectedAppointmentId' => $record->appointment_id,
+            'selectedVersionId' => $record->template_version_id,
+            'existingAnswers' => $existingAnswers,
+            'editingAssessmentId' => $record->id,
+            'chiefComplaint' => $record->chief_complaint,
+            'clinicalNotes' => $record->clinical_notes,
+            'versionsData' => $versions->mapWithKeys(fn ($version) => [
+                $version->id => [
+                    'sections' => $version->sections->map(fn ($section) => [
+                        'code' => $section->code,
+                        'name' => $section->name,
+                        'description' => $section->description,
+                        'questions' => $section->questions->map(fn ($question) => [
+                            'id' => $question->id,
+                            'label' => $question->label,
+                            'description' => $question->description,
+                            'input_type' => $question->input_type,
+                            'default_value' => $question->default_value,
+                            'placeholder' => $question->placeholder,
+                            'unit' => $question->unit,
+                            'is_required' => $question->is_required,
+                            'options' => $question->options->map(fn ($option) => [
+                                'label' => $option->label,
+                                'value' => $option->value,
+                            ])->values(),
+                        ])->values(),
+                    ])->values(),
+                ],
+            ]),
+        ]);
+    }
+
+    /**
+     * Update assessment yang sudah ada (status belum completed).
+     */
+    public function update(Request $request, $assessment)
+    {
+        $this->authorizeAbility('update');
+
+        $data = $request->validate([
+            'patient_id' => ['required', 'integer'],
+            'template_version_id' => ['required', 'string'],
+            'appointment_id' => ['nullable', 'string'],
+            'lba_examination_id' => ['nullable', 'string'],
+            'chief_complaint' => ['nullable', 'string', 'max:5000'],
+            'clinical_notes' => ['nullable', 'string', 'max:20000'],
+            'answers' => ['nullable', 'array'],
+        ]);
+
+        $record = PatientAssessment::findOrFail($assessment);
+        if ($record->status === 'completed') {
+            return redirect()
+                ->route($this->routeName . '.show', $record->getRouteKey())
+                ->with('error', __('assessment.cannot_edit_completed'));
+        }
+
+        $patient = $this->patientsQuery()->findOrFail($data['patient_id']);
+        $version = AssessmentTemplateVersion::with(['template', 'sections.questions.options'])
+            ->where('status', 'published')
+            ->whereHas('template', fn ($q) => $q->where('status', 'published'))
+            ->where(fn ($q) => $q->whereNull('effective_from')->orWhereDate('effective_from', '<=', now()->toDateString()))
+            ->findOrFail($data['template_version_id']);
+
+        $appointment = null;
+        if (! empty($data['appointment_id'])) {
+            $appointment = Appointment::findOrFail($data['appointment_id']);
+        }
+
+        $observationExam = ! empty($data['lba_examination_id'])
+            ? LbaExamination::find($data['lba_examination_id'])
+            : ($appointment ? LbaExamination::where('appointment_id', $appointment->id)->first() : null);
+
+        $observationQuestionCodes = [
+            'OBSERVATION_AREA'              => 'observation_area',
+            'RBC_VISUAL_DESCRIPTION'        => 'rbc_visual_description',
+            'CELL_DISTRIBUTION_DESCRIPTION'   => 'cell_distribution_description',
+            'VISIBLE_STRUCTURE_DESCRIPTION'  => 'visible_structure_description',
+            'MOTION_OBSERVATION'            => 'motion_observation',
+            'OPERATOR_OBSERVATION'           => 'operator_observation',
+        ];
+
+        $questionMap = $version->sections->flatMap(fn ($s) => $s->questions)->keyBy('id');
+        $answers = $data['answers'] ?? [];
+        $errors = [];
+
+        foreach ($questionMap as $question) {
+            $value = $answers[$question->id] ?? null;
+            if (isset($observationQuestionCodes[$question->code]) && $observationExam) {
+                $field = $observationQuestionCodes[$question->code];
+                $value = $observationExam->{$field};
+                $answers[$question->id] = $value;
+            }
+            if ($question->is_required && blank($value)) {
+                $errors['answers.' . $question->id] = __('assessment.required_answer', ['question' => $question->label]);
+                continue;
+            }
+            if (blank($value)) continue;
+            if ($question->input_type === 'number' && ! is_numeric($value)) {
+                $errors['answers.' . $question->id] = __('assessment.invalid_number', ['question' => $question->label]);
+                continue;
+            }
+            $values = is_array($value) ? $value : [$value];
+            $allowed = $question->options->pluck('value')->all();
+            if ($allowed && collect($values)->contains(fn ($item) => ! in_array((string) $item, $allowed, true))) {
+                $errors['answers.' . $question->id] = __('assessment.invalid_option', ['question' => $question->label]);
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        DB::connection('tenant')->transaction(function () use ($record, $patient, $version, $appointment, $data, $questionMap, $answers) {
+            $now = now();
+            $record->update([
+                'patient_id' => (string) $patient->id,
+                'pelanggan_id' => $patient->id,
+                'branch_id' => $appointment?->branch_id,
+                'appointment_id' => $appointment?->id,
+                'template_id' => $version->template_id,
+                'template_version_id' => $version->id,
+                'chief_complaint' => $data['chief_complaint'] ?? null,
+                'clinical_notes' => $data['clinical_notes'] ?? null,
+                'status' => 'completed',
+                'completed_at' => $now,
+            ]);
+
+            AssessmentAnswer::where('assessment_id', $record->id)->delete();
+
+            foreach ($questionMap as $question) {
+                $value = $answers[$question->id] ?? null;
+                if (blank($value)) continue;
+
+                $normalized = is_array($value) ? array_values($value) : $value;
+                $scalar = is_array($normalized) ? null : (string) $normalized;
+                AssessmentAnswer::create([
+                    'assessment_id' => $record->id,
+                    'question_id' => $question->id,
+                    'answer_value' => ['value' => $normalized],
+                    'answer_text' => $scalar,
+                    'numeric_value' => $scalar !== null && is_numeric($scalar) ? $scalar : null,
+                    'boolean_value' => $scalar === null ? null : (in_array(strtolower($scalar), ['1', 'true', 'yes'], true) ? true : (in_array(strtolower($scalar), ['0', 'false', 'no'], true) ? false : null)),
+                    'unit' => $question->unit,
+                    'examined_by' => auth()->id(),
+                    'examined_at' => $now,
+                    'group_instance' => 0,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route($this->routeName . '.show', $record->getRouteKey())
+            ->with('success', __('assessment.saved'));
     }
 
     public function templates()

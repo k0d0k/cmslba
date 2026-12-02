@@ -17,5 +17,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('assessments/templates', [$controller, 'templates'])->name('assessments.templates');
         Route::get('assessments/templates/create', [$controller, 'createTemplate'])->name('assessments.templates.create');
         Route::post('assessments/templates', [$controller, 'storeTemplate'])->name('assessments.templates.store');
+        Route::get('assessments/{assessment}/edit', [$controller, 'edit'])->name('assessments.edit');
+        Route::put('assessments/{assessment}', [$controller, 'update'])->name('assessments.update');
         Route::get('assessments/{assessment}', [$controller, 'show'])->name('assessments.show');
     });
