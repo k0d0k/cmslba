@@ -24,6 +24,18 @@
         $ctx = trim(($patient->name ?? '') . ($patient->patient_number ? ' · No. RM ' . $patient->patient_number : ''));
         $systemPrompt = __('sina.chat_patient_system', ['patient' => $ctx]);
     }
+
+    // Label antarmuka yang dipakai oleh skrip klien (dikirim via data-attributes).
+    $chatLabels = [
+        'you'         => __('sina.chat_role_you'),
+        'sina'        => __('sina.chat_role_sina'),
+        'thinking'    => __('sina.chat_thinking'),
+        'empty'       => __('sina.chat_empty'),
+        'error'       => __('sina.chat_upstream_error'),
+        'noBalance'   => __('sina.insufficient_credits'),
+        'placeholder' => __('sina.chat_placeholder'),
+        'balance'     => __('sina.balance_available'),
+    ];
 @endphp
 
 <div class="sina-chat" id="{{ $chatKey }}"
@@ -33,16 +45,7 @@
      data-model="{{ $sinaConfig['model'] ?? '' }}"
      data-system="{{ $systemPrompt }}"
      data-csrf="{{ csrf_token() }}"
-     data-labels='@json([
-        "you" => __("sina.chat_role_you"),
-        "sina" => __("sina.chat_role_sina"),
-        "thinking" => __("sina.chat_thinking"),
-        "empty" => __("sina.chat_empty"),
-        "error" => __("sina.chat_upstream_error"),
-        "noBalance" => __("sina.insufficient_credits"),
-        "placeholder" => __("sina.chat_placeholder"),
-        "balance" => __("sina.balance_available"),
-     ])'>
+     data-labels='@json($chatLabels)'>
 
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
