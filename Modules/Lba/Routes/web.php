@@ -28,6 +28,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('lba_examinations/start/{appointment}', [$examination, 'start'])->name('lba_examinations.start');
         Route::get('lba_examinations/{examination}/result', [$examination, 'result'])->name('lba_examinations.result');
         Route::post('lba_examinations/begin/{appointment}', [$examination, 'beginSession'])->name('lba_examinations.begin');
+        Route::post('lba_examinations/start-patient/{patient}', [$examination, 'beginForPatient'])->name('lba_examinations.begin_patient');
         Route::post('lba_examinations', [$examination, 'store'])->name('lba_examinations.store');
 
         // Penilaian LBA — daftar pemeriksaan & halaman penilaian.

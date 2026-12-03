@@ -254,6 +254,11 @@ class AssessmentController extends BaseCrudController
             return $assessment;
         });
 
+        // Dari dashboard pasien: kembali ke dashboard setelah tersimpan.
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', __('assessment.saved'));
+        }
+
         return redirect()
             ->route($this->routeName . '.show', $assessment->getRouteKey())
             ->with('success', __('assessment.saved'));

@@ -17,6 +17,7 @@ use Modules\Lba\Models\LbaExaminationStatus;
 use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
 use Modules\Assessment\Entities\PatientAssessment;
+use Modules\Pelanggan\Models\Pelanggan;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -46,6 +47,9 @@ class LbaExaminationController extends BaseCrudController
 
     /** id status janji temu "Hadir" (appointments_status). */
     protected const APPOINTMENT_STATUS_HADIR = 3;
+
+    /** id status janji temu awal/terjadwal (appointments_status). */
+    protected const APPOINTMENT_STATUS_SCHEDULED = 1;
 
     protected function title(): string
     {
@@ -233,6 +237,51 @@ class LbaExaminationController extends BaseCrudController
             'startedAt'      => $examination->captured_at ?: ($appointment->starts_at ?: now()),
             'defaultBranch'  => session('active_cabang_id') ?: ($examination->branch_id ?? $appointment->branch_id),
             'defaultOperator' => $examination->operator_user_id ?: $appointment->staff_user_id,
+            'redirectTo'     => request()->query('redirect'),
+        ]);
+    }
+
+    /**
+     * Mulai pemeriksaan LBA langsung dari dashboard pasien. Memakai janji temu
+     * berjenis layanan "Pemeriksaan LBA" paling baru milik pasien; bila belum
+     * ada, janji temu baru dibuat otomatis.
+     */
+    public function beginForPatient(Request $request, $patient)
+    {
+        $this->authorizeAbility('create');
+
+        $patientModel = Pelanggan::where('slug', $patient)->firstOrFail();
+        $appointment = $this->resolveAppointmentForPatient($patientModel);
+
+        return $this->beginSession($appointment->getRouteKey());
+    }
+
+    /**
+     * Janji temu Pemeriksaan LBA terbaru milik pasien, atau janji temu baru
+     * bila pasien belum memilikinya.
+     */
+    protected function resolveAppointmentForPatient(Pelanggan $patient): Appointment
+    {
+        $appointment = Appointment::query()
+            ->where(fn ($q) => $q->where('pelanggan_id', $patient->id)
+                ->orWhere('patient_id', (string) $patient->id))
+            ->where('service_type_id', self::EXAM_SERVICE_TYPE_ID)
+            ->orderByDesc('starts_at')
+            ->first();
+
+        if ($appointment) {
+            return $appointment;
+        }
+
+        return Appointment::create([
+            'mitra_uuid'      => $this->currentMitra()?->uuid,
+            'patient_id'      => (string) $patient->id,
+            'pelanggan_id'    => $patient->id,
+            'branch_id'       => $patient->cabang_id,
+            'service_type_id' => self::EXAM_SERVICE_TYPE_ID,
+            'status_id'       => self::APPOINTMENT_STATUS_SCHEDULED,
+            'starts_at'       => now(),
+            'ends_at'         => now(),
         ]);
     }
 
@@ -278,7 +327,10 @@ class LbaExaminationController extends BaseCrudController
         $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
 
         return redirect()
-            ->route($this->routeName . '.start', $appointment->getRouteKey())
+            ->route($this->routeName . '.start', array_filter([
+                'appointment' => $appointment->getRouteKey(),
+                'redirect'    => $this->safeRedirectTarget(request()),
+            ]))
             ->with('success', __('lba.session_started'));
     }
 
@@ -335,6 +387,11 @@ class LbaExaminationController extends BaseCrudController
 
         // Pastikan janji temu ditandai Hadir.
         $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+
+        // Dari dashboard pasien: kembali ke dashboard setelah tersimpan.
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', __('lba.session_saved'));
+        }
 
         // Arahkan ke halaman penilaian LBA.
         return redirect()

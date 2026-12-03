@@ -21,6 +21,9 @@
     <form method="POST" action="{{ route($routeName . '.store') }}" class="space-y-4 max-w-4xl">
         @csrf
         <input type="hidden" name="appointment_id" value="{{ $appointment->id }}">
+        @if(!empty($redirectTo ?? null))
+            <input type="hidden" name="_redirect" value="{{ $redirectTo }}">
+        @endif
 
         {{-- ==================== Data Pendaftar ==================== --}}
         <div class="card">

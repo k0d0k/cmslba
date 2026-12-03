@@ -132,6 +132,7 @@ return [
     'medical_record_tab' => 'Rekam Medis',
     'patient_profile' => 'Profil Pasien',
     'new_consultation' => 'Konsultasi Baru',
+    'new_lba' => 'Pemeriksaan LBA Baru',
     'new_resep' => 'Resep Baru',
     'empty_consultations' => 'Belum ada konsultasi untuk pasien ini.',
     'empty_resep' => 'Belum ada resep untuk pasien ini.',

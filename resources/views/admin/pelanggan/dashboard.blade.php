@@ -4,6 +4,17 @@
 
 @section('content')
     <div class="space-y-4">
+        @if($errors->any())
+            <div class="card border border-red-200">
+                <div class="card-body text-sm text-red-600">
+                    <ul class="list-inside list-disc space-y-1">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        @endif
         <div class="card">
             <div class="card-body flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -81,7 +92,7 @@
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-semibold">{{ __('assessment.appointments_tab') }}</h2>
                         @if($canCreateAppointment)
-                            <a class="btn btn-primary btn-sm" href="{{ route('admin.appointments.create', ['patient_id' => $patient->id]) }}"><i data-lucide="plus"></i> {{ __('assessment.new_appointment') }}</a>
+                            <a class="btn btn-primary btn-sm" href="{{ route('admin.appointments.create', ['patient_id' => $patient->id, '_redirect' => $dashboardUrl]) }}"><i data-lucide="plus"></i> {{ __('assessment.new_appointment') }}</a>
                         @endif
                     </div>
                     <div class="overflow-x-auto">
@@ -138,7 +149,14 @@
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-semibold">{{ __('assessment.consultations_tab') }}</h2>
                         @if($canCreateConsultation)
-                            <a class="btn btn-primary btn-sm" href="{{ route('admin.consultations.index') }}"><i data-lucide="plus"></i> {{ __('assessment.new_consultation') }}</a>
+                            <form method="POST" action="{{ route('admin.consultations.begin_patient', ['patient' => $patient->getRouteKey()]) }}" class="js-confirm inline"
+                                  data-title="Do you want to start the Consultation?"
+                                  data-confirm="Do you want to start the Consultation?"
+                                  data-confirm-text="{{ __('consultation.confirm_start_yes') }}">
+                                @csrf
+                                <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
+                                <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> {{ __('assessment.new_consultation') }}</button>
+                            </form>
                         @endif
                     </div>
                     <div class="overflow-x-auto">
@@ -164,7 +182,19 @@
 
                 {{-- ==================== 5. Pemeriksaan LBA ==================== --}}
                 <section class="hidden" data-patient-panel="lba">
-                    <h2 class="mb-3 font-semibold">{{ __('assessment.lba_tab') }}</h2>
+                    <div class="mb-3 flex items-center justify-between">
+                        <h2 class="font-semibold">{{ __('assessment.lba_tab') }}</h2>
+                        @if($canCreateLba)
+                            <form method="POST" action="{{ route('admin.lba_examinations.begin_patient', ['patient' => $patient->getRouteKey()]) }}" class="js-confirm inline"
+                                  data-title="Do you want to start the LBA Examination?"
+                                  data-confirm="Do you want to start the LBA Examination?"
+                                  data-confirm-text="{{ __('lba.confirm_start_yes') }}">
+                                @csrf
+                                <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
+                                <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> {{ __('assessment.new_lba') }}</button>
+                            </form>
+                        @endif
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('lba.no_urut') }}</th><th class="p-2">{{ __('lba.captured_at') }}</th><th class="p-2">{{ __('common.branch') }}</th><th class="p-2">{{ __('common.status') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
@@ -190,7 +220,7 @@
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-semibold">{{ __('assessment.resep_tab') }}</h2>
                         @if($canCreateResep)
-                            <a class="btn btn-primary btn-sm" href="{{ route('admin.resep.create') }}"><i data-lucide="plus"></i> {{ __('assessment.new_resep') }}</a>
+                            <button type="button" class="btn btn-primary btn-sm" data-open-resep-modal><i data-lucide="plus"></i> {{ __('assessment.new_resep') }}</button>
                         @endif
                     </div>
                     <div class="overflow-x-auto">
@@ -262,6 +292,97 @@
         </div>
     </div>
 
+    {{-- ==================== Modal: Resep Baru ==================== --}}
+    @if($canCreateResep)
+        <div id="resep-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+            <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-xl">
+                <form method="POST" action="{{ route('admin.resep.store') }}" class="space-y-4 p-5">
+                    @csrf
+                    <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-slate-800">{{ __('assessment.new_resep') }}</h3>
+                        <button type="button" class="text-2xl leading-none text-slate-400 hover:text-slate-600" data-close-resep-modal aria-label="{{ __('common.cancel') }}">&times;</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="form-label">{{ __('common.customer') }}</label>
+                            <select class="form-control" disabled>
+                                <option selected>{{ $patient->name }}</option>
+                            </select>
+                            <input type="hidden" name="pelanggan_id" value="{{ $patient->id }}">
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('common.appointment') }}</label>
+                            <select name="appointment_id" class="form-control">
+                                <option value="">-</option>
+                                @foreach($appointments as $appointment)
+                                    <option value="{{ $appointment->id }}">
+                                        {{ optional($appointment->starts_at)->format('d/m/Y H:i') }} · {{ $appointment->no_urut ?: optional($appointment->serviceType)->name ?: '-' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('common.brand') }}</label>
+                            <select name="brand_id" class="form-control">
+                                <option value="">-</option>
+                                @foreach($brands as $brand)
+                                    <option value="{{ $brand->id }}">{{ $brand->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('common.status') }}</label>
+                            <select name="status" class="form-control" required>
+                                <option value="draft" selected>{{ __('resep.status_draft') }}</option>
+                                <option value="dispensed">{{ __('resep.status_dispensed') }}</option>
+                                <option value="cancelled">{{ __('resep.status_cancelled') }}</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="form-label">{{ __('resep.diagnosis') }}</label>
+                            <textarea name="diagnosis" rows="2" class="form-control"></textarea>
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('resep.waktu_minum') }}</label>
+                            <input type="text" name="waktu_minum" class="form-control">
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('resep.dosis') }}</label>
+                            <input type="text" name="dosis" class="form-control">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="form-label">{{ __('common.note') }}</label>
+                            <textarea name="notes" rows="2" class="form-control"></textarea>
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('resep.signed_by') }}</label>
+                            <input type="text" name="signed_by" class="form-control">
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('resep.signed_date') }}</label>
+                            <input type="datetime-local" name="signed_date" class="form-control">
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('resep.dispensing_by') }}</label>
+                            <input type="text" name="dispensing_by" class="form-control">
+                        </div>
+                        <div>
+                            <label class="form-label">{{ __('resep.dispensing_date') }}</label>
+                            <input type="datetime-local" name="dispensing_date" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" class="btn btn-secondary" data-close-resep-modal>{{ __('common.cancel') }}</button>
+                        <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {{ __('common.save') }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
     <script>
         document.querySelectorAll('[data-patient-tab]').forEach(function (button) {
             button.addEventListener('click', function () {
@@ -275,5 +396,30 @@
                 });
             });
         });
+
+        (function () {
+            var modal = document.getElementById('resep-modal');
+            if (!modal) return;
+            var open = function () {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+            var close = function () {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            document.querySelectorAll('[data-open-resep-modal]').forEach(function (btn) {
+                btn.addEventListener('click', open);
+            });
+            document.querySelectorAll('[data-close-resep-modal]').forEach(function (btn) {
+                btn.addEventListener('click', close);
+            });
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) close();
+            });
+            @if($errors->any())
+                open();
+            @endif
+        })();
     </script>
 @endsection

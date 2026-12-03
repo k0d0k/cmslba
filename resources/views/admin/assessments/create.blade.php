@@ -23,6 +23,9 @@
                     @if($isEditing)
                         @method('PUT')
                     @endif
+                    @if(request()->query('_redirect'))
+                        <input type="hidden" name="_redirect" value="{{ request()->query('_redirect') }}">
+                    @endif
                     <input type="hidden" name="lba_examination_id" id="lba_examination_id" value="">
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>

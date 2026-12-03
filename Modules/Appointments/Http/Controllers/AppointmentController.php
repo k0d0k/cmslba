@@ -15,6 +15,7 @@ use Modules\Appointments\Models\AppointmentStatusHistory;
 use Modules\Cabang\Models\Cabang;
 use Modules\Events\Models\Event;
 use Modules\Mitra\Models\Mitra;
+use Modules\Pelanggan\Models\Pelanggan;
 
 /**
  * CRUD Janji Temu (Appointments) pada database mitra.
@@ -82,11 +83,20 @@ class AppointmentController extends BaseCrudController
         $this->authorizeAbility('create');
         $fields = $this->fields();
         $patientId = request()->query('patient_id');
+        $redirectTo = request()->query('_redirect');
         if ($patientId) {
+            // Dari dashboard pasien: kunci pasien ke pelanggans.id terpilih
+            // (tanpa pilihan pasien lain) dan default cabang mengikuti pasien.
+            $patient = Pelanggan::find($patientId);
             foreach ($fields as &$field) {
                 if (($field['name'] ?? null) === 'patient_id') {
                     $field['default'] = $patientId;
-                    break;
+                    $field['disabled'] = true;
+                    // Batasi pilihan relasi hanya ke pasien ini.
+                    $field['relation']['query'] = fn (Builder $query) => $query->whereKey($patientId);
+                }
+                if (($field['name'] ?? null) === 'branch_id' && $patient && $patient->cabang_id) {
+                    $field['default'] = $patient->cabang_id;
                 }
             }
             unset($field);
@@ -97,6 +107,7 @@ class AppointmentController extends BaseCrudController
             'routeName' => $this->routeName,
             'title' => $this->title(),
             'record' => null,
+            'redirectTo' => $redirectTo,
         ]);
     }
 

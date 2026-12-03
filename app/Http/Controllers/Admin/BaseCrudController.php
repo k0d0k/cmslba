@@ -60,6 +60,31 @@ abstract class BaseCrudController extends Controller
         return (new ($this->model))->getRouteKeyName();
     }
 
+    /**
+     * URL kembali yang aman dari input `_redirect`. Hanya mengizinkan URL
+     * internal aplikasi untuk mencegah open redirect.
+     */
+    protected function safeRedirectTarget(Request $request): ?string
+    {
+        $url = trim((string) $request->input('_redirect'));
+
+        if ($url === '') {
+            return null;
+        }
+
+        // Tolak URL absolut ke host selain host aplikasi.
+        if (Str::startsWith($url, ['//', 'http://', 'https://'])) {
+            $targetHost = parse_url($url, PHP_URL_HOST);
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+            if (! $targetHost || ! $appHost || strcasecmp($targetHost, $appHost) !== 0) {
+                return null;
+            }
+        }
+
+        return $url;
+    }
+
     protected function can(string $ability): bool
     {
         $user = $this->user();
@@ -396,6 +421,12 @@ abstract class BaseCrudController extends Controller
         }
 
         ($this->model)::create($data);
+
+        // Form yang menyertakan `_redirect` (mis. dari dashboard pasien)
+        // diarahkan kembali ke halaman asal setelah tersimpan.
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', __('messages.created'));
+        }
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.created'));

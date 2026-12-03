@@ -7,6 +7,7 @@ use Modules\Pelanggan\Mail\PelangganPasswordReset;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Appointments\Models\Appointment;
 use Modules\Assessment\Entities\PatientAssessment;
+use Modules\Brand\Models\Brand;
 use Modules\Consultation\Models\Consultation;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Mitra\Models\Mitra;
@@ -333,6 +334,9 @@ class PelangganController extends BaseCrudController
             && ($user->hasRole('admin_principal')
                 || (($menu = Menu::where('key', $key)->first()) && app(MenuService::class)->userCan($user, $menu, 'create')));
 
+        // URL dashboard ini dipakai sebagai tujuan kembali setelah aksi tersimpan.
+        $dashboardUrl = route('admin.pelanggan.dashboard', $patient->getRouteKey());
+
         return view('admin.pelanggan.dashboard', [
             'title' => __('assessment.patient_dashboard'),
             'patient' => $patient,
@@ -341,12 +345,15 @@ class PelangganController extends BaseCrudController
             'examinations' => $examinations,
             'consultations' => $consultations,
             'reseps' => $reseps,
+            'brands' => Brand::orderBy('name')->get(),
             'medicalRecords' => $medicalRecords,
+            'dashboardUrl' => $dashboardUrl,
             'canCreateAssessment' => $canMenu('assessment'),
             'canCreateAppointment' => $canMenu('appointments'),
             'canCreateConsultation' => $canMenu('consultations'),
+            'canCreateLba' => $canMenu('lba_examinations'),
             'canCreateResep' => $canMenu('resep'),
-            'assessmentCreateUrl' => route('admin.assessments.create', ['patient_id' => $patient->id]),
+            'assessmentCreateUrl' => route('admin.assessments.create', ['patient_id' => $patient->id, '_redirect' => $dashboardUrl]),
             'sinaEmbedUrl' => config('lbacloud.sina.base_url', 'https://sina.lbacloud.com'),
             'sinaChatUrl' => route('admin.sina.chat', ['patient_id' => $patient->id]),
         ]);

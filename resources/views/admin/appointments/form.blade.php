@@ -45,6 +45,9 @@
             @if($record)
                 @method('PUT')
             @endif
+            @if(!empty($redirectTo ?? request()->query('_redirect')))
+                <input type="hidden" name="_redirect" value="{{ $redirectTo ?? request()->query('_redirect') }}">
+            @endif
 
             @foreach($fields as $f)
                 @php
@@ -111,7 +114,7 @@
                             }
                             $relRows = $relQuery ? $relQuery->get() : collect();
                         @endphp
-                        <select name="{{ $name }}" class="form-control">
+                        <select name="{{ $name }}" class="form-control" @disabled($f['disabled'] ?? false)>
                             <option value="">-</option>
                             @foreach($relRows as $row)
                                 <option value="{{ $row->id }}" @selected((string) $value === (string) $row->id)>
@@ -119,6 +122,9 @@
                                 </option>
                             @endforeach
                         </select>
+                        @if($f['disabled'] ?? false)
+                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                        @endif
 
                     @elseif($type === 'image')
                         @if($value)

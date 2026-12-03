@@ -13,6 +13,7 @@ use Modules\Consultation\Models\ConsultationChannel;
 use Modules\Consultation\Models\ConsultationStatus;
 use Modules\Consultation\Models\ConsultationStatusHistory;
 use Modules\Mitra\Models\Mitra;
+use Modules\Pelanggan\Models\Pelanggan;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -57,6 +58,9 @@ class ConsultationController extends BaseCrudController
 
     /** id status janji temu "Hadir" (appointments_status). */
     protected const APPOINTMENT_STATUS_HADIR = 3;
+
+    /** id status janji temu awal/terjadwal (appointments_status). */
+    protected const APPOINTMENT_STATUS_SCHEDULED = 1;
 
     protected function title(): string
     {
@@ -230,6 +234,7 @@ class ConsultationController extends BaseCrudController
             'startedAt'       => $startedAt,
             'defaultStatusId' => self::STATUS_SCHEDULED_ID,
             'defaultBranch'   => session('active_cabang_id') ?: $appointment->branch_id,
+            'redirectTo'      => request()->query('redirect'),
         ]);
     }
 
@@ -261,6 +266,50 @@ class ConsultationController extends BaseCrudController
             'histories'    => $histories,
             'showEdit'     => request()->boolean('edit'),
             'selectedMitra' => $this->currentMitra(),
+        ]);
+    }
+
+    /**
+     * Mulai konsultasi langsung dari dashboard pasien. Memakai janji temu
+     * berjenis layanan "Konsultasi" paling baru milik pasien; bila belum ada,
+     * janji temu baru dibuat otomatis.
+     */
+    public function beginForPatient(Request $request, $patient)
+    {
+        $this->authorizeAbility('create');
+
+        $patientModel = Pelanggan::where('slug', $patient)->firstOrFail();
+        $appointment = $this->resolveAppointmentForPatient($patientModel);
+
+        return $this->beginSession($appointment->getRouteKey());
+    }
+
+    /**
+     * Janji temu Konsultasi terbaru milik pasien, atau janji temu baru bila
+     * pasien belum memilikinya.
+     */
+    protected function resolveAppointmentForPatient(Pelanggan $patient): Appointment
+    {
+        $appointment = Appointment::query()
+            ->where(fn ($q) => $q->where('pelanggan_id', $patient->id)
+                ->orWhere('patient_id', (string) $patient->id))
+            ->whereHas('serviceType', fn ($q) => $q->where('name', self::CONSULTATION_SERVICE))
+            ->orderByDesc('starts_at')
+            ->first();
+
+        if ($appointment) {
+            return $appointment;
+        }
+
+        return Appointment::create([
+            'mitra_uuid'      => $this->currentMitra()?->uuid,
+            'patient_id'      => (string) $patient->id,
+            'pelanggan_id'    => $patient->id,
+            'branch_id'       => $patient->cabang_id,
+            'service_type_id' => AppointmentServiceType::where('name', self::CONSULTATION_SERVICE)->value('id'),
+            'status_id'       => self::APPOINTMENT_STATUS_SCHEDULED,
+            'starts_at'       => now(),
+            'ends_at'         => now(),
         ]);
     }
 
@@ -310,7 +359,10 @@ class ConsultationController extends BaseCrudController
         $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
 
         return redirect()
-            ->route($this->routeName . '.start', $appointment->getRouteKey())
+            ->route($this->routeName . '.start', array_filter([
+                'appointment' => $appointment->getRouteKey(),
+                'redirect'    => $this->safeRedirectTarget(request()),
+            ]))
             ->with('success', __('consultation.session_started'));
     }
 
@@ -379,6 +431,11 @@ class ConsultationController extends BaseCrudController
 
         // Tandai janji temu sebagai Hadir.
         $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+
+        // Dari dashboard pasien: kembali ke dashboard setelah tersimpan.
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', $existing ? __('messages.updated') : __('messages.created'));
+        }
 
         // Tampilkan halaman review beserta tombol "Ubah".
         return redirect()
