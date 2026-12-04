@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Brand\Models\Brand;
 
 /**
  * Asesmen LBA atas sebuah pemeriksaan (katalog indikator + status alur kerja).
@@ -37,6 +38,22 @@ class LbaAssessment extends Model
     public function examination(): BelongsTo
     {
         return $this->belongsTo(LbaExamination::class, 'examination_id');
+    }
+
+    /**
+     * Merek (brand) — berada di database pusat (central).
+     */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class, 'brand_id');
+    }
+
+    /**
+     * Hasil indikator (item pemeriksaan) yang dicatat pada asesmen ini.
+     */
+    public function results(): HasMany
+    {
+        return $this->hasMany(LbaAssessmentResult::class, 'assessments_id');
     }
 
     public function items(): HasMany

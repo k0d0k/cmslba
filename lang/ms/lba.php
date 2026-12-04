@@ -157,4 +157,23 @@ return [
     'ws_observation_save' => 'Simpan Pemerhatian',
     'ws_observation_saved' => 'Pemerhatian disimpan.',
     'ws_observation_save_error' => 'Gagal menyimpan pemerhatian.',
+
+    // ==================== Kad Keputusan Penilaian Indikator ====================
+    'ws_results_title'              => 'Keputusan Penilaian Indikator',
+    'ws_results_examination'        => 'Pemeriksaan',
+    'ws_results_brand'              => 'Penilaian (Jenama / Versi / Status)',
+    'ws_results_no_assessment'      => 'Tiada penilaian',
+    'ws_results_search_indicator'   => 'Cari Indikator',
+    'ws_results_search_indicator_placeholder' => 'Taip nama indikator untuk mencari...',
+    'ws_results_result'             => 'Keputusan',
+    'ws_results_color_hijau'        => 'Hijau',
+    'ws_results_color_kuning'       => 'Kuning',
+    'ws_results_color_merah'        => 'Merah',
+    'ws_results_note'               => 'Nota',
+    'ws_results_save'               => 'Simpan Keputusan',
+    'ws_results_list'               => 'Keputusan Dicatatkan',
+    'ws_results_empty'              => 'Belum ada keputusan indikator yang dicatatkan.',
+    'ws_results_indicator_required' => 'Sila pilih indikator terlebih dahulu.',
+    'ws_results_saved'              => 'Keputusan indikator disimpan.',
+    'ws_results_save_error'         => 'Gagal menyimpan keputusan indikator.',
 ];

@@ -135,6 +135,14 @@ class LbaExamination extends Model
         return $this->hasMany(LbaAssessment::class, 'examination_id');
     }
 
+    /**
+     * Hasil indikator asesmen yang terkait dengan pemeriksaan ini.
+     */
+    public function assessmentResults(): HasMany
+    {
+        return $this->hasMany(LbaAssessmentResult::class, 'examinations_id');
+    }
+
     public function latestAssessment(): HasOne
     {
         return $this->hasOne(LbaAssessment::class, 'examination_id')->latestOfMany();

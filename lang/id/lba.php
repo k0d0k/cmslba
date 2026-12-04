@@ -157,4 +157,23 @@ return [
     'ws_observation_save' => 'Simpan Observasi',
     'ws_observation_saved' => 'Observasi tersimpan.',
     'ws_observation_save_error' => 'Gagal menyimpan observasi.',
+
+    // ==================== Kartu Hasil Asesmen Indikator ====================
+    'ws_results_title'              => 'Hasil Asesmen Indikator',
+    'ws_results_examination'        => 'Pemeriksaan',
+    'ws_results_brand'              => 'Asesmen (Merek / Versi / Status)',
+    'ws_results_no_assessment'      => 'Tanpa asesmen',
+    'ws_results_search_indicator'   => 'Cari Indikator',
+    'ws_results_search_indicator_placeholder' => 'Ketik nama indikator untuk mencari...',
+    'ws_results_result'             => 'Hasil',
+    'ws_results_color_hijau'        => 'Hijau',
+    'ws_results_color_kuning'       => 'Kuning',
+    'ws_results_color_merah'        => 'Merah',
+    'ws_results_note'               => 'Catatan',
+    'ws_results_save'               => 'Simpan Hasil',
+    'ws_results_list'               => 'Hasil Tercatat',
+    'ws_results_empty'              => 'Belum ada hasil indikator yang dicatat.',
+    'ws_results_indicator_required' => 'Pilih indikator terlebih dahulu.',
+    'ws_results_saved'              => 'Hasil indikator tersimpan.',
+    'ws_results_save_error'         => 'Gagal menyimpan hasil indikator.',
 ];

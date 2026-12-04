@@ -101,6 +101,60 @@
            paksa warna teks gelap agar isian & nama berkas terlihat. */
         #lba-ws-upload-modal { color: #1f2937; }
         #lba-ws-upload-modal .lba-ws__hint { color: #64748b; }
+
+        /* ==================== Kartu Hasil Asesmen Indikator ==================== */
+        .lba-ws__results { display: flex; flex-direction: column; gap: 1rem; }
+        .lba-ws__results-row { display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
+        @media (min-width: 720px) { .lba-ws__results-row { grid-template-columns: 1fr 1fr; } }
+        .lba-ws__color-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .lba-ws__color-btn {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 1rem; border: 1px solid var(--lba-ws-line);
+            border-radius: 0.5rem; background: rgba(255,255,255,0.04);
+            color: var(--lba-ws-fg); font-size: 0.8125rem; font-weight: 600;
+            cursor: pointer;
+        }
+        .lba-ws__color-btn:hover { background: rgba(255,255,255,0.09); }
+        .lba-ws__color-btn.is-active { border-color: currentColor; }
+        .lba-ws__color-btn[data-value="hijau"] { color: #4ade80; }
+        .lba-ws__color-btn[data-value="kuning"] { color: #facc15; }
+        .lba-ws__color-btn[data-value="merah"] { color: #f87171; }
+        .lba-ws__color-swatch { width: 0.875rem; height: 0.875rem; border-radius: 999px; display: inline-block; }
+        .lba-ws__color-btn[data-value="hijau"] .lba-ws__color-swatch { background: #4ade80; }
+        .lba-ws__color-btn[data-value="kuning"] .lba-ws__color-swatch { background: #facc15; }
+        .lba-ws__color-btn[data-value="merah"] .lba-ws__color-swatch { background: #f87171; }
+
+        .lba-ws__result-item {
+            display: flex; flex-direction: column; gap: 0.5rem;
+            padding: 0.75rem; border: 1px solid var(--lba-ws-line);
+            border-radius: 0.5rem; background: rgba(255,255,255,0.03);
+        }
+        .lba-ws__result-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+        .lba-ws__result-name { font-size: 0.875rem; font-weight: 600; color: #fff; }
+        .lba-ws__result-meta { font-size: 0.6875rem; color: var(--lba-ws-muted); }
+        .lba-ws__result-note { font-size: 0.8125rem; color: var(--lba-ws-fg); white-space: pre-wrap; }
+        .lba-ws__badge-result { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+        .lba-ws__badge-result[data-value="hijau"] { background: rgba(74,222,128,0.18); color: #4ade80; }
+        .lba-ws__badge-result[data-value="kuning"] { background: rgba(250,204,21,0.18); color: #facc15; }
+        .lba-ws__badge-result[data-value="merah"] { background: rgba(248,113,113,0.18); color: #f87171; }
+
+        /* Select2 di dalam workspace (tema gelap). */
+        .lba-ws .select2-container--default .select2-selection--single {
+            background: #08111c; border: 1px solid var(--lba-ws-line);
+            border-radius: 0.5rem; height: 2.25rem;
+        }
+        .lba-ws .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #fff; line-height: 2.25rem; font-size: 0.8125rem;
+        }
+        .lba-ws .select2-container--default .select2-selection--single .select2-selection__arrow { height: 2.25rem; }
+        .lba-ws .select2-container--default .select2-selection--single .select2-selection__arrow b { border-color: rgba(255,255,255,0.55) transparent transparent transparent; }
+        .select2-dropdown { background: #0f1d2f; border: 1px solid var(--lba-ws-line); }
+        .select2-container--default .select2-search--dropdown .select2-search__field {
+            background: #08111c; border: 1px solid var(--lba-ws-line); color: #fff;
+        }
+        .select2-container--default .select2-results__option { color: rgba(255,255,255,0.92); }
+        .select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--lba-ws-teal); color: #fff; }
+        .select2-container--default .select2-results__option[aria-selected="true"] { background: rgba(10,165,166,0.28); color: #fff; }
     </style>
 
     <div class="lba-ws" id="lba-ws">
@@ -304,6 +358,98 @@
                     <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
                 </div>
             </aside>
+        </div>
+
+        {{-- ==================== Kartu Hasil Asesmen Indikator ==================== --}}
+        <div class="lba-ws__block lba-ws__results" data-ws-results>
+            <p class="lba-ws__block-title">{{ __('lba.ws_results_title') }}</p>
+
+            {{-- Info asesmen (pemeriksaan + merek) --}}
+            <div class="lba-ws__results-row">
+                <div class="lba-ws__field">
+                    <label class="lba-ws__label">{{ __('lba.ws_results_examination') }}</label>
+                    <div class="lba-ws__input" style="cursor:default">{{ $examination->no_urut ?: $examination->id }}</div>
+                </div>
+                <div class="lba-ws__field">
+                    <label class="lba-ws__label">{{ __('lba.ws_results_brand') }}</label>
+                    <select class="lba-ws__input" data-ws-result-assessment>
+                        <option value="">{{ __('lba.ws_results_no_assessment') }}</option>
+                        @foreach($assessments as $asm)
+                            <option value="{{ $asm->id }}" data-brand="{{ optional($asm->brand)->name }}">
+                                {{ optional($asm->brand)->name ?: '-' }}
+                                · {{ $asm->catalog_version ?: '-' }}
+                                · {{ $asm->status ?: 'draft' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            {{-- Form tambah hasil indikator --}}
+            <form data-ws-result-form>
+                <div class="lba-ws__field">
+                    <label class="lba-ws__label" for="lba-ws-result-indicator">{{ __('lba.ws_results_search_indicator') }}</label>
+                    <select class="js-select2 lba-ws__input" id="lba-ws-result-indicator" data-ws-result-indicator data-placeholder="{{ __('lba.ws_results_search_indicator_placeholder') }}">
+                        <option value="">&nbsp;</option>
+                        @foreach($itemPemeriksaans as $ip)
+                            <option value="{{ $ip->id }}">{{ $ip->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="lba-ws__field">
+                    <label class="lba-ws__label">{{ __('lba.ws_results_result') }}</label>
+                    <div class="lba-ws__color-group" data-ws-result-colors>
+                        <button type="button" class="lba-ws__color-btn" data-value="hijau">
+                            <span class="lba-ws__color-swatch"></span> {{ __('lba.ws_results_color_hijau') }}
+                        </button>
+                        <button type="button" class="lba-ws__color-btn" data-value="kuning">
+                            <span class="lba-ws__color-swatch"></span> {{ __('lba.ws_results_color_kuning') }}
+                        </button>
+                        <button type="button" class="lba-ws__color-btn" data-value="merah">
+                            <span class="lba-ws__color-swatch"></span> {{ __('lba.ws_results_color_merah') }}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lba-ws__field">
+                    <label class="lba-ws__label" for="lba-ws-result-note">{{ __('lba.ws_results_note') }}</label>
+                    <textarea class="lba-ws__textarea" id="lba-ws-result-note" data-ws-result-note rows="2"></textarea>
+                </div>
+
+                <div class="lba-ws__statusrow">
+                    <span class="lba-ws__hint" data-ws-result-status></span>
+                    <button class="lba-ws__btn lba-ws__btn--primary" type="submit" data-ws-result-save>
+                        <i data-lucide="save"></i> {{ __('lba.ws_results_save') }}
+                    </button>
+                </div>
+            </form>
+
+            {{-- Daftar hasil yang sudah dicatat --}}
+            <div>
+                <p class="lba-ws__block-title">{{ __('lba.ws_results_list') }} (<span data-ws-results-count>{{ $results->count() }}</span>)</p>
+                <div class="lba-ws__list" data-ws-results-list>
+                    @forelse($results as $r)
+                        <div class="lba-ws__result-item">
+                            <div class="lba-ws__result-head">
+                                <span class="lba-ws__result-name">{{ optional($r->itemPemeriksaan)->name ?: '-' }}</span>
+                                @if($r->result)
+                                    <span class="lba-ws__badge-result" data-value="{{ $r->result }}">{{ $r->result }}</span>
+                                @endif
+                            </div>
+                            @if($r->note)
+                                <div class="lba-ws__result-note">{{ $r->note }}</div>
+                            @endif
+                            <div class="lba-ws__result-meta">
+                                {{ optional($r->staffUser)->name ?: '-' }}
+                                · {{ optional($r->created_at)->format('d/m/Y H:i') }}
+                            </div>
+                        </div>
+                    @empty
+                        <p class="lba-ws__empty">{{ __('lba.ws_results_empty') }}</p>
+                    @endforelse
+                </div>
+            </div>
         </div>
 
         {{-- ==================== Modal unggah gambar ==================== --}}
@@ -1283,6 +1429,127 @@
             } else {
                 show(cam.unsupported, true);
                 show(cam.body, false);
+            }
+
+            // ------------------------------------------------------------------
+            // Hasil Asesmen Indikator (lba_assessments_results)
+            // ------------------------------------------------------------------
+            const res = {
+                form: $('[data-ws-result-form]'),
+                indicator: $('[data-ws-result-indicator]'),
+                assessment: $('[data-ws-result-assessment]'),
+                colors: $$('[data-ws-result-colors] .lba-ws__color-btn'),
+                note: $('[data-ws-result-note]'),
+                saveBtn: $('[data-ws-result-save]'),
+                status: $('[data-ws-result-status]'),
+                list: $('[data-ws-results-list]'),
+                count: $('[data-ws-results-count]'),
+            };
+            let selectedResultColor = null;
+
+            function setResultStatus(text, isError) {
+                if (res.status) {
+                    res.status.textContent = text || '';
+                    res.status.style.color = isError ? '#ffb4c6' : '';
+                }
+            }
+
+            function setResultColor(value) {
+                selectedResultColor = (selectedResultColor === value) ? null : value;
+                res.colors.forEach((b) => b.classList.toggle('is-active', b.dataset.value === selectedResultColor));
+            }
+
+            res.colors.forEach((b) => b.addEventListener('click', () => setResultColor(b.dataset.value)));
+
+            function renderResultItem(data) {
+                const el = document.createElement('div');
+                el.className = 'lba-ws__result-item';
+                const head = document.createElement('div');
+                head.className = 'lba-ws__result-head';
+                const name = document.createElement('span');
+                name.className = 'lba-ws__result-name';
+                name.textContent = data.item_pemeriksaan_name || '-';
+                head.appendChild(name);
+                if (data.result) {
+                    const badge = document.createElement('span');
+                    badge.className = 'lba-ws__badge-result';
+                    badge.setAttribute('data-value', data.result);
+                    badge.textContent = data.result;
+                    head.appendChild(badge);
+                }
+                el.appendChild(head);
+                if (data.note) {
+                    const noteEl = document.createElement('div');
+                    noteEl.className = 'lba-ws__result-note';
+                    noteEl.textContent = data.note;
+                    el.appendChild(noteEl);
+                }
+                const meta = document.createElement('div');
+                meta.className = 'lba-ws__result-meta';
+                meta.textContent = (data.staff_user_name || '-') + ' · ' + (data.created_at || '');
+                el.appendChild(meta);
+                return el;
+            }
+
+            function prependResultItem(data) {
+                if (!res.list) return;
+                const empty = res.list.querySelector('.lba-ws__empty');
+                if (empty) empty.remove();
+                res.list.insertBefore(renderResultItem(data), res.list.firstChild);
+                if (res.count) {
+                    const n = parseInt(res.count.textContent || '0', 10) + 1;
+                    res.count.textContent = String(n);
+                }
+            }
+
+            if (res.form) {
+                res.form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const itemId = res.indicator ? res.indicator.value : '';
+                    if (!itemId) {
+                        setResultStatus(labels.resultIndicatorRequired || 'Pilih indikator terlebih dahulu.', true);
+                        return;
+                    }
+                    const payload = {
+                        assessments_id: res.assessment ? res.assessment.value : null,
+                        item_pemeriksaans_id: parseInt(itemId, 10),
+                        result: selectedResultColor,
+                        note: res.note ? res.note.value : null,
+                    };
+                    if (res.saveBtn) res.saveBtn.disabled = true;
+                    try {
+                        const resp = await fetch(cfg.urls.resultStore, {
+                            method: 'POST',
+                            headers: headers(),
+                            body: JSON.stringify(payload),
+                        });
+                        if (!resp.ok) throw new Error('save');
+                        const data = await resp.json();
+                        if (data.result) {
+                            prependResultItem(data.result);
+                            // Reset form.
+                            if (res.indicator && window.$) {
+                                window.$(res.indicator).val(null).trigger('change');
+                            } else if (res.indicator) {
+                                res.indicator.value = '';
+                            }
+                            selectedResultColor = null;
+                            res.colors.forEach((b) => b.classList.remove('is-active'));
+                            if (res.note) res.note.value = '';
+                            setResultStatus(labels.resultSaved || 'Hasil tersimpan.', false);
+                            setTimeout(() => setResultStatus('', false), 2000);
+                        }
+                    } catch (err) {
+                        setResultStatus(labels.resultSaveError || 'Gagal menyimpan hasil.', true);
+                    } finally {
+                        if (res.saveBtn) res.saveBtn.disabled = false;
+                    }
+                });
+            }
+
+            // Inisialisasi select2 untuk pencarian indikator (bila belum).
+            if (res.indicator && window.initSelect2) {
+                window.initSelect2(root);
             }
 
             setTool('select');

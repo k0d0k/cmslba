@@ -157,4 +157,23 @@ return [
     'ws_observation_save' => 'Save Observation',
     'ws_observation_saved' => 'Observation saved.',
     'ws_observation_save_error' => 'Failed to save observation.',
+
+    // ==================== Indicator Assessment Result Card ====================
+    'ws_results_title'              => 'Indicator Assessment Results',
+    'ws_results_examination'        => 'Examination',
+    'ws_results_brand'              => 'Assessment (Brand / Version / Status)',
+    'ws_results_no_assessment'      => 'No assessment',
+    'ws_results_search_indicator'   => 'Search Indicator',
+    'ws_results_search_indicator_placeholder' => 'Type indicator name to search...',
+    'ws_results_result'             => 'Result',
+    'ws_results_color_hijau'        => 'Green',
+    'ws_results_color_kuning'       => 'Yellow',
+    'ws_results_color_merah'        => 'Red',
+    'ws_results_note'               => 'Note',
+    'ws_results_save'               => 'Save Result',
+    'ws_results_list'               => 'Recorded Results',
+    'ws_results_empty'              => 'No indicator results recorded yet.',
+    'ws_results_indicator_required' => 'Please select an indicator first.',
+    'ws_results_saved'              => 'Indicator result saved.',
+    'ws_results_save_error'         => 'Failed to save indicator result.',
 ];

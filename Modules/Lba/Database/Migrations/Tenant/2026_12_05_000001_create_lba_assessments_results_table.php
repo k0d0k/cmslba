@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('lba_assessments_results', function (Blueprint $table) {
+            $table->char('id', 26)->primary();
+            $table->char('assessments_id', 26)->index();
+            $table->char('examinations_id', 26)->index();
+            // item_pemeriksaans berada di database pusat (central), sehingga FK
+            // fisik tidak dapat dibuat; cukup indeks untuk pencarian.
+            $table->unsignedBigInteger('item_pemeriksaans_id')->nullable()->index();
+            $table->string('result')->nullable();
+            $table->text('note')->nullable();
+            // staff_user_id mengikuti pola operator_user_id di lba_examinations
+            // (string) karena users berada di database pusat.
+            $table->string('staff_user_id')->nullable()->index();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('lba_assessments_results');
+    }
+};

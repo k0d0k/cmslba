@@ -44,6 +44,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::delete('lba_assessments/{examination}/annotations/{annotation}', [$assessment, 'destroyAnnotation'])->name('lba_assessments.annotations.destroy');
         Route::post('lba_assessments/{examination}/images', [$assessment, 'storeImage'])->name('lba_assessments.images.store');
         Route::post('lba_assessments/{examination}/observation', [$assessment, 'saveObservation'])->name('lba_assessments.observation.save');
+        Route::post('lba_assessments/{examination}/results', [$assessment, 'saveResult'])->name('lba_assessments.results.store');
 
         Route::get('lba_assessments/{examination}/review', [$assessment, 'review'])->name('lba_assessments.review');
         Route::post('lba_assessments/{examination}/assessment', [$assessment, 'saveAssessment'])->name('lba_assessments.assessment.save');

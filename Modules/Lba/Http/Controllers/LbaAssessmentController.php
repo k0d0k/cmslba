@@ -7,9 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Modules\Cabang\Models\Cabang;
+use Modules\ItemPemeriksaan\Models\ItemPemeriksaan;
 use Modules\Lba\Models\LbaAnalysisJob;
 use Modules\Lba\Models\LbaAnnotation;
 use Modules\Lba\Models\LbaAssessment;
+use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
@@ -244,6 +246,79 @@ class LbaAssessmentController extends BaseCrudController
     }
 
     /**
+     * Simpan hasil indikator (item pemeriksaan) untuk sebuah asesmen/pemeriksaan.
+     *
+     * Bila `result_id` dikirim dan memang milik pemeriksaan ini, data hasil
+     * diperbarui; jika tidak, hasil baru dibuat. Hasil disimpan ke tabel
+     * `lba_assessments_results` yang memuat item_pemeriksaans_id, result,
+     * note, dan staff_user_id.
+     */
+    public function saveResult(Request $request, $examination)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'result_id'           => ['nullable', 'string'],
+            'assessments_id'      => ['nullable', 'string'],
+            'item_pemeriksaans_id' => ['required', 'integer'],
+            'result'              => ['nullable', 'string', 'max:255'],
+            'note'                => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $result = null;
+        if (! empty($data['result_id'])) {
+            $result = LbaAssessmentResult::where('examinations_id', $examination->id)
+                ->findOrFail($data['result_id']);
+        }
+
+        // Pastikan assessments_id (bila dikirim) memang milik pemeriksaan ini.
+        $assessmentsId = $data['assessments_id'] ?? null;
+        if ($assessmentsId) {
+            LbaAssessment::where('examination_id', $examination->id)
+                ->findOrFail($assessmentsId);
+        }
+
+        if ($result) {
+            $result->fill([
+                'assessments_id'      => $assessmentsId,
+                'item_pemeriksaans_id' => $data['item_pemeriksaans_id'],
+                'result'              => $data['result'] ?? null,
+                'note'                => $data['note'] ?? null,
+                'staff_user_id'       => auth()->id(),
+            ])->save();
+        } else {
+            $result = LbaAssessmentResult::create([
+                'assessments_id'      => $assessmentsId,
+                'examinations_id'     => $examination->id,
+                'item_pemeriksaans_id' => $data['item_pemeriksaans_id'],
+                'result'              => $data['result'] ?? null,
+                'note'                => $data['note'] ?? null,
+                'staff_user_id'       => auth()->id(),
+            ]);
+        }
+
+        $result->load(['assessment', 'itemPemeriksaan', 'staffUser']);
+
+        return response()->json([
+            'ok'     => true,
+            'result' => [
+                'id'                  => $result->id,
+                'assessments_id'      => $result->assessments_id,
+                'examinations_id'     => $result->examinations_id,
+                'item_pemeriksaans_id' => $result->item_pemeriksaans_id,
+                'item_pemeriksaan_name' => optional($result->itemPemeriksaan)->name,
+                'result'              => $result->result,
+                'note'                => $result->note,
+                'staff_user_id'       => $result->staff_user_id,
+                'staff_user_name'     => optional($result->staffUser)->name,
+                'created_at'          => optional($result->created_at)->format('d/m/Y H:i'),
+            ],
+        ]);
+    }
+
+    /**
      * Ruang Kerja Mikroskop LBA (clone halaman "workspace") untuk satu pemeriksaan.
      *
      * Menampilkan citra mikroskop dengan penggeseran/zoom, alat anotasi
@@ -274,6 +349,23 @@ class LbaAssessmentController extends BaseCrudController
             ->orderByDesc('created_at')
             ->get();
 
+        // Asesmen LBA untuk pemeriksaan ini (beserta relasi examination & brand).
+        $assessments = LbaAssessment::with(['examination', 'brand'])
+            ->where('examination_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Daftar indikator (item pemeriksaan) untuk select2 pencarian.
+        $itemPemeriksaans = ItemPemeriksaan::where('is_active', 1)
+            ->orderBy('name')
+            ->get();
+
+        // Hasil indikator yang sudah dicatat untuk pemeriksaan ini.
+        $results = LbaAssessmentResult::with(['assessment', 'itemPemeriksaan', 'staffUser'])
+            ->where('examinations_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+
         // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
         $config = [
             'examinationId' => $examination->id,
@@ -285,6 +377,7 @@ class LbaAssessmentController extends BaseCrudController
                 'annotationDestroy' => route($this->routeName . '.annotations.destroy', [$examination->getRouteKey(), '__ID__']),
                 'imageStore'        => route($this->routeName . '.images.store', $examination->getRouteKey()),
                 'observationStore'  => route($this->routeName . '.observation.save', $examination->getRouteKey()),
+                'resultStore'       => route($this->routeName . '.results.store', $examination->getRouteKey()),
             ],
             'observation' => [
                 'observation_area'              => $examination->observation_area,
@@ -331,6 +424,9 @@ class LbaAssessmentController extends BaseCrudController
                     'saved'        => __('lba.ws_observation_saved'),
                     'saveError'    => __('lba.ws_observation_save_error'),
                 ],
+                'resultIndicatorRequired' => __('lba.ws_results_indicator_required'),
+                'resultSaved'             => __('lba.ws_results_saved'),
+                'resultSaveError'         => __('lba.ws_results_save_error'),
             ],
             'images' => $images->map(fn (LbaImage $image) => $this->imagePayload($image))->values(),
             'annotations' => $annotations->map(fn (LbaAnnotation $a) => $this->annotationPayload($a))->values(),
@@ -353,13 +449,16 @@ class LbaAssessmentController extends BaseCrudController
         ];
 
         return view($this->view . '.workspace', [
-            'title'       => __('lba.workspace_title'),
-            'routeName'   => $this->routeName,
-            'examination' => $examination,
-            'patient'     => $examination->patient,
-            'modeLabels'  => ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')],
-            'imageCount'  => $images->count(),
-            'config'      => $config,
+            'title'            => __('lba.workspace_title'),
+            'routeName'        => $this->routeName,
+            'examination'      => $examination,
+            'patient'          => $examination->patient,
+            'modeLabels'       => ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')],
+            'imageCount'       => $images->count(),
+            'config'           => $config,
+            'assessments'      => $assessments,
+            'itemPemeriksaans' => $itemPemeriksaans,
+            'results'          => $results,
         ]);
     }
 
