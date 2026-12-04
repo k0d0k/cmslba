@@ -280,10 +280,12 @@
                     <div class="card-header">7. {{ __('lba.ws_tab_results') }}</div>
                     <div class="card-body">
                         @php
-                            $ratedItemIds = $assessmentResults->pluck('item_pemeriksaans_id')->filter()->unique();
+                            $totalIndicators = \Modules\ItemPemeriksaan\Models\ItemPemeriksaan::where('is_active', 1)->count();
                             $countHijau = $assessmentResults->where('result', 'hijau')->count();
                             $countKuning = $assessmentResults->where('result', 'kuning')->count();
                             $countMerah = $assessmentResults->where('result', 'merah')->count();
+                            $countRated = (int) $assessmentResults->sum('rate');
+                            $countUnrated = max(0, $totalIndicators - $countRated);
                         @endphp
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                             <div class="rounded-lg border border-slate-200 p-3">
@@ -300,7 +302,7 @@
                             </div>
                             <div class="rounded-lg border border-slate-200 p-3">
                                 <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('lba.ws_results_summary_unrated') }}</p>
-                                <p class="text-2xl font-bold text-cyan-500">{{ $assessmentResults->count() > 0 ? max(0, \Modules\ItemPemeriksaan\Models\ItemPemeriksaan::where('is_active', 1)->count() - $ratedItemIds->count()) : \Modules\ItemPemeriksaan\Models\ItemPemeriksaan::where('is_active', 1)->count() }}</p>
+                                <p class="text-2xl font-bold text-cyan-500">{{ $countUnrated }}</p>
                             </div>
                         </div>
                         @if($assessmentResults->isNotEmpty())

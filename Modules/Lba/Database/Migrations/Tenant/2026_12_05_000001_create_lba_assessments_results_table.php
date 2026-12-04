@@ -16,6 +16,8 @@ return new class extends Migration
             // fisik tidak dapat dibuat; cukup indeks untuk pencarian.
             $table->unsignedBigInteger('item_pemeriksaans_id')->nullable()->index();
             $table->string('result')->nullable();
+            $table->boolean('rate')->default(0)->comment('1 bila sudah dinilai');
+            $table->string('rate_by')->nullable(false)->default('0')->comment('id user yang menilai');
             $table->text('note')->nullable();
             // staff_user_id mengikuti pola operator_user_id di lba_examinations
             // (string) karena users berada di database pusat.

@@ -517,11 +517,11 @@
 
             {{-- Ringkasan jumlah hasil per warna --}}
             @php
-                $ratedItemIds = $results->pluck('item_pemeriksaans_id')->filter()->unique();
                 $countHijau = $results->where('result', 'hijau')->count();
                 $countKuning = $results->where('result', 'kuning')->count();
                 $countMerah = $results->where('result', 'merah')->count();
-                $countUnrated = max(0, $itemPemeriksaans->count() - $ratedItemIds->count());
+                $countRated = (int) $results->sum('rate');
+                $countUnrated = max(0, $itemPemeriksaans->count() - $countRated);
             @endphp
             <div class="lba-ws__summary" data-ws-results-summary>
                 <div class="lba-ws__summary-card" data-color="hijau">
@@ -553,6 +553,7 @@
                              data-item-id="{{ $r->item_pemeriksaans_id }}"
                              data-assessments-id="{{ $r->assessments_id }}"
                              data-result="{{ $r->result }}"
+                             data-rate="{{ (int) $r->rate }}"
                              data-note="{{ $r->note }}">
                             <div class="lba-ws__result-head">
                                 <span class="lba-ws__result-name">{{ optional($r->itemPemeriksaan)->name ?: '-' }}</span>
@@ -1656,6 +1657,7 @@
                 el.dataset.itemId = data.item_pemeriksaans_id;
                 el.dataset.assessmentsId = data.assessments_id || '';
                 el.dataset.result = data.result || '';
+                el.dataset.rate = String(data.rate ?? 1);
                 el.dataset.note = data.note || '';
                 const head = document.createElement('div');
                 head.className = 'lba-ws__result-head';
@@ -1715,15 +1717,14 @@
             function updateResultCounts() {
                 const items = res.list ? res.list.querySelectorAll('[data-result-id]') : [];
                 const counts = { hijau: 0, kuning: 0, merah: 0 };
-                const seenItemIds = new Set();
+                let rated = 0;
                 items.forEach((item) => {
                     const color = (item.dataset.result || '').toLowerCase();
                     if (counts.hasOwnProperty(color)) counts[color]++;
-                    const itemId = item.dataset.itemId;
-                    if (itemId) seenItemIds.add(itemId);
+                    rated += parseInt(item.dataset.rate || '0', 10);
                 });
                 const totalIndicators = parseInt(cfg.totalIndicators || '0', 10);
-                const unrated = Math.max(0, totalIndicators - seenItemIds.size);
+                const unrated = Math.max(0, totalIndicators - rated);
                 if (res.summary.hijau)   res.summary.hijau.textContent   = String(counts.hijau);
                 if (res.summary.kuning)  res.summary.kuning.textContent  = String(counts.kuning);
                 if (res.summary.merah)   res.summary.merah.textContent   = String(counts.merah);

@@ -311,6 +311,9 @@ class LbaAssessmentController extends BaseCrudController
             'assessments_id'       => $assessmentsId,
             'item_pemeriksaans_id' => $data['item_pemeriksaans_id'],
             'result'               => $data['result'] ?? null,
+            // Menyimpan hasil berarti indikator sudah dinilai.
+            'rate'                 => 1,
+            'rate_by'              => (string) (auth()->id() ?? 0),
             'note'                 => $data['note'] ?? null,
             'staff_user_id'        => auth()->id(),
         ];
@@ -343,6 +346,8 @@ class LbaAssessmentController extends BaseCrudController
                 'item_pemeriksaans_id' => $result->item_pemeriksaans_id,
                 'item_pemeriksaan_name' => optional($result->itemPemeriksaan)->name,
                 'result'              => $result->result,
+                'rate'                => (int) $result->rate,
+                'rate_by'             => $result->rate_by,
                 'note'                => $result->note,
                 'staff_user_id'       => $result->staff_user_id,
                 'staff_user_name'     => optional($result->staffUser)->name,
