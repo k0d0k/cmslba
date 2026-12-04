@@ -422,6 +422,13 @@ abstract class BaseCrudController extends Controller
 
         ($this->model)::create($data);
 
+        // Tombol "Simpan & Tambah Lagi" pada form: kembali ke halaman create
+        // agar pengguna dapat langsung mengisi data berikutnya.
+        if ($request->boolean('_create_other')) {
+            return redirect()->route($this->routeName . '.create')
+                ->with('success', __('messages.created'));
+        }
+
         // Form yang menyertakan `_redirect` (mis. dari dashboard pasien)
         // diarahkan kembali ke halaman asal setelah tersimpan.
         if ($target = $this->safeRedirectTarget($request)) {

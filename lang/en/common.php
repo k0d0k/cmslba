@@ -9,6 +9,7 @@ return [
     'add'          => 'Add',
     'actions'      => 'Actions',
     'save'         => 'Save',
+    'save_create_other' => 'Save & Create Other',
     'cancel'       => 'Cancel',
     'back'         => 'Back',
     'search'       => 'Search',

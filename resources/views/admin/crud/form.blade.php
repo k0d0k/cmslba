@@ -142,6 +142,9 @@
 
             <div class="flex items-center gap-2 pt-2">
                 <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {{ __('common.save') }}</button>
+                @unless($record)
+                    <button type="submit" name="_create_other" value="1" class="btn btn-secondary"><i data-lucide="plus"></i> {{ __('common.save_create_other') }}</button>
+                @endunless
                 <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary"><i data-lucide="x"></i> {{ __('common.cancel') }}</a>
             </div>
         </form>

@@ -898,7 +898,7 @@ class MenuSeeder extends Seeder
     'parent_id' => 32,
     'key' => 'assessment',
     'title' => '{"en": "Assessment", "id": "Assessment", "ms": "Penilaian"}',
-    'icon' => 'clipboard-heart',
+    'icon' => 'clipboard-list',
     'type' => 'link',
     'route_name' => 'admin.assessments.index',
     'url' => NULL,

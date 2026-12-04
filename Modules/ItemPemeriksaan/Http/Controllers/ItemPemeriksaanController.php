@@ -14,6 +14,7 @@ class ItemPemeriksaanController extends BaseCrudController
     protected bool $hasCabang = false;
     protected array $fields = [
         ['name' => 'name', 'type' => 'string', 'label' => 'Item Pemeriksaan', 'nullable' => false],
+        ['name' => 'short', 'type' => 'string', 'label' => 'Short', 'nullable' => true],
         [
                 'name' => 'is_active',
                 'type' => 'boolean',

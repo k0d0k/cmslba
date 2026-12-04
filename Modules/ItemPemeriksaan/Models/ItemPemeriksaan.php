@@ -13,7 +13,7 @@ class ItemPemeriksaan extends Model
 
     protected $table = 'item_pemeriksaans';
 
-    protected $fillable = ['slug', 'name', 'is_active'];
+    protected $fillable = ['slug', 'name', 'short', 'is_active'];
 
     protected $casts = [
         

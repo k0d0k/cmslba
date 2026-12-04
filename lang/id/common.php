@@ -9,6 +9,7 @@ return [
     'add'          => 'Tambah',
     'actions'      => 'Aksi',
     'save'         => 'Simpan',
+    'save_create_other' => 'Simpan & Buat Lainnya',
     'cancel'       => 'Batal',
     'back'         => 'Kembali',
     'search'       => 'Cari',

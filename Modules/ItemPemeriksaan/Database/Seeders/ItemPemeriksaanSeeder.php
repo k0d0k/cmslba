@@ -284,6 +284,9 @@ class ItemPemeriksaanSeeder extends Seeder
 
         DB::transaction(function () use ($rows) {
             foreach ($rows as $row) {
+                // Kolom `short` belum diisi pada data awal; default sementara memakai id.
+                $row['short'] ??= (string) $row['id'];
+
                 DB::table('item_pemeriksaans')->updateOrInsert(
                     ['id' => $row['id']],
                     $row
