@@ -176,6 +176,14 @@ return [
     'ws_results_indicator_required' => 'Please select an indicator first.',
     'ws_results_saved'              => 'Indicator result saved.',
     'ws_results_save_error'         => 'Failed to save indicator result.',
+    'ws_results_edit'               => 'Edit',
+    'ws_results_update'             => 'Update Result',
+    'ws_results_cancel'             => 'Cancel',
+    'ws_results_updated'            => 'Indicator result updated.',
+    'ws_results_deleted'            => 'Indicator result deleted.',
+    'ws_results_delete_error'       => 'Failed to delete indicator result.',
+    'ws_results_delete_confirm'     => 'Delete this indicator result?',
+    'ws_results_editing'            => 'Editing indicator result.',
 
     // Workspace Tabs
     'ws_tab_program'                => 'Program Phase',

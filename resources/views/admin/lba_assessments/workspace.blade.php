@@ -137,6 +137,17 @@
         .lba-ws__badge-result[data-value="hijau"] { background: rgba(74,222,128,0.18); color: #4ade80; }
         .lba-ws__badge-result[data-value="kuning"] { background: rgba(250,204,21,0.18); color: #facc15; }
         .lba-ws__badge-result[data-value="merah"] { background: rgba(248,113,113,0.18); color: #f87171; }
+        .lba-ws__result-actions { display: flex; gap: 0.375rem; }
+        .lba-ws__icon-btn {
+            display: inline-flex; align-items: center; gap: 0.25rem;
+            padding: 0.25rem 0.5rem; border: 1px solid var(--lba-ws-line);
+            border-radius: 0.375rem; background: rgba(255,255,255,0.04);
+            color: var(--lba-ws-fg); font-size: 0.75rem; font-weight: 600; cursor: pointer;
+        }
+        .lba-ws__icon-btn:hover { background: rgba(255,255,255,0.09); }
+        .lba-ws__icon-btn--danger { border-color: rgba(225,29,72,0.5); color: #ffb4c6; }
+        .lba-ws__icon-btn--danger:hover { background: rgba(225,29,72,0.18); }
+        .lba-ws__result-actions svg { width: 0.875rem; height: 0.875rem; }
 
         /* Select2 di dalam workspace (tema gelap). */
         .lba-ws .select2-container--default .select2-selection--single {
@@ -477,8 +488,11 @@
 
                 <div class="lba-ws__statusrow">
                     <span class="lba-ws__hint" data-ws-result-status></span>
+                    <button class="lba-ws__btn hidden" type="button" data-ws-result-cancel>
+                        {{ __('lba.ws_results_cancel') }}
+                    </button>
                     <button class="lba-ws__btn lba-ws__btn--primary" type="submit" data-ws-result-save>
-                        <i data-lucide="save"></i> {{ __('lba.ws_results_save') }}
+                        <i data-lucide="save"></i> <span data-ws-result-save-label>{{ __('lba.ws_results_save') }}</span>
                     </button>
                 </div>
             </form>
@@ -488,7 +502,11 @@
                 <p class="lba-ws__block-title">{{ __('lba.ws_results_list') }} (<span data-ws-results-count>{{ $results->count() }}</span>)</p>
                 <div class="lba-ws__list" data-ws-results-list>
                     @forelse($results as $r)
-                        <div class="lba-ws__result-item">
+                        <div class="lba-ws__result-item"
+                             data-result-id="{{ $r->id }}"
+                             data-item-id="{{ $r->item_pemeriksaans_id }}"
+                             data-result="{{ $r->result }}"
+                             data-note="{{ $r->note }}">
                             <div class="lba-ws__result-head">
                                 <span class="lba-ws__result-name">{{ optional($r->itemPemeriksaan)->name ?: '-' }}</span>
                                 @if($r->result)
@@ -501,6 +519,14 @@
                             <div class="lba-ws__result-meta">
                                 {{ optional($r->staffUser)->name ?: '-' }}
                                 · {{ optional($r->created_at)->format('d/m/Y H:i') }}
+                            </div>
+                            <div class="lba-ws__result-actions">
+                                <button class="lba-ws__icon-btn" type="button" data-ws-result-edit>
+                                    <i data-lucide="pencil"></i> {{ __('lba.ws_results_edit') }}
+                                </button>
+                                <button class="lba-ws__icon-btn lba-ws__icon-btn--danger" type="button" data-ws-result-delete>
+                                    <i data-lucide="trash-2"></i> {{ __('lba.ws_results_delete') }}
+                                </button>
                             </div>
                         </div>
                     @empty
@@ -1507,11 +1533,15 @@
                 colors: $$('[data-ws-result-colors] .lba-ws__color-btn'),
                 note: $('[data-ws-result-note]'),
                 saveBtn: $('[data-ws-result-save]'),
+                saveLabel: $('[data-ws-result-save-label]'),
+                cancelBtn: $('[data-ws-result-cancel]'),
                 status: $('[data-ws-result-status]'),
                 list: $('[data-ws-results-list]'),
                 count: $('[data-ws-results-count]'),
             };
             let selectedResultColor = null;
+            let editingResultId = null;
+            const defaultResultSaveLabel = res.saveLabel ? res.saveLabel.textContent : (labels.resultSave || 'Simpan Hasil');
 
             function setResultStatus(text, isError) {
                 if (res.status) {
@@ -1527,9 +1557,44 @@
 
             res.colors.forEach((b) => b.addEventListener('click', () => setResultColor(b.dataset.value)));
 
+            function resetResultForm() {
+                editingResultId = null;
+                if (res.indicator && window.$) {
+                    window.$(res.indicator).val(null).trigger('change');
+                } else if (res.indicator) {
+                    res.indicator.value = '';
+                }
+                selectedResultColor = null;
+                res.colors.forEach((b) => b.classList.remove('is-active'));
+                if (res.note) res.note.value = '';
+                if (res.cancelBtn) res.cancelBtn.classList.add('hidden');
+                if (res.saveLabel) res.saveLabel.textContent = defaultResultSaveLabel;
+            }
+
+            function beginEditResult(item) {
+                editingResultId = item.dataset.resultId || null;
+                const itemId = item.dataset.itemId || '';
+                if (res.indicator && window.$) {
+                    window.$(res.indicator).val(itemId).trigger('change');
+                } else if (res.indicator) {
+                    res.indicator.value = itemId;
+                }
+                selectedResultColor = item.dataset.result || null;
+                res.colors.forEach((b) => b.classList.toggle('is-active', b.dataset.value === selectedResultColor));
+                if (res.note) res.note.value = item.dataset.note || '';
+                if (res.cancelBtn) res.cancelBtn.classList.remove('hidden');
+                if (res.saveLabel) res.saveLabel.textContent = labels.resultUpdate || 'Perbarui Hasil';
+                setResultStatus(labels.resultEditing || 'Sedang mengedit hasil indikator.', false);
+                if (res.form && res.form.scrollIntoView) res.form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
             function renderResultItem(data) {
                 const el = document.createElement('div');
                 el.className = 'lba-ws__result-item';
+                el.dataset.resultId = data.id;
+                el.dataset.itemId = data.item_pemeriksaans_id;
+                el.dataset.result = data.result || '';
+                el.dataset.note = data.note || '';
                 const head = document.createElement('div');
                 head.className = 'lba-ws__result-head';
                 const name = document.createElement('span');
@@ -1554,18 +1619,96 @@
                 meta.className = 'lba-ws__result-meta';
                 meta.textContent = (data.staff_user_name || '-') + ' · ' + (data.created_at || '');
                 el.appendChild(meta);
+
+                const actions = document.createElement('div');
+                actions.className = 'lba-ws__result-actions';
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'lba-ws__icon-btn';
+                editBtn.setAttribute('data-ws-result-edit', '');
+                editBtn.innerHTML = '<i data-lucide="pencil"></i> ';
+                editBtn.appendChild(document.createTextNode(labels.resultEdit || 'Edit'));
+                actions.appendChild(editBtn);
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'lba-ws__icon-btn lba-ws__icon-btn--danger';
+                delBtn.setAttribute('data-ws-result-delete', '');
+                delBtn.innerHTML = '<i data-lucide="trash-2"></i> ';
+                delBtn.appendChild(document.createTextNode(labels.resultDelete || 'Hapus'));
+                actions.appendChild(delBtn);
+                el.appendChild(actions);
+
                 return el;
             }
 
-            function prependResultItem(data) {
+            function resultItemEmpty() {
+                const p = document.createElement('p');
+                p.className = 'lba-ws__empty';
+                p.textContent = labels.resultEmpty || '';
+                return p;
+            }
+
+            function upsertResultItem(data) {
                 if (!res.list) return;
-                const empty = res.list.querySelector('.lba-ws__empty');
-                if (empty) empty.remove();
-                res.list.insertBefore(renderResultItem(data), res.list.firstChild);
-                if (res.count) {
-                    const n = parseInt(res.count.textContent || '0', 10) + 1;
-                    res.count.textContent = String(n);
+                const node = renderResultItem(data);
+                const existing = res.list.querySelector('[data-result-id="' + data.id + '"]');
+                if (existing) {
+                    existing.replaceWith(node);
+                } else {
+                    const empty = res.list.querySelector('.lba-ws__empty');
+                    if (empty) empty.remove();
+                    res.list.insertBefore(node, res.list.firstChild);
+                    if (res.count) {
+                        res.count.textContent = String(parseInt(res.count.textContent || '0', 10) + 1);
+                    }
                 }
+                if (window.initIcons) window.initIcons(root);
+            }
+
+            async function deleteResultItem(item) {
+                const id = item.dataset.resultId;
+                if (!id) return;
+                if (!window.confirm(labels.resultDeleteConfirm || 'Hapus hasil indikator ini?')) return;
+                const url = (cfg.urls.resultDestroy || '').replace('__ID__', id);
+                try {
+                    const resp = await fetch(url, { method: 'DELETE', headers: headers() });
+                    if (!resp.ok) throw new Error('delete');
+                    if (editingResultId === id) resetResultForm();
+                    item.remove();
+                    if (res.count) {
+                        res.count.textContent = String(Math.max(0, parseInt(res.count.textContent || '0', 10) - 1));
+                    }
+                    if (res.list && !res.list.querySelector('[data-result-id]')) {
+                        res.list.appendChild(resultItemEmpty());
+                    }
+                    setResultStatus(labels.resultDeleted || 'Hasil indikator dihapus.', false);
+                    setTimeout(() => setResultStatus('', false), 2000);
+                } catch (err) {
+                    setResultStatus(labels.resultDeleteError || 'Gagal menghapus hasil indikator.', true);
+                }
+            }
+
+            if (res.list) {
+                res.list.addEventListener('click', (e) => {
+                    const editBtn = e.target.closest('[data-ws-result-edit]');
+                    if (editBtn) {
+                        const item = editBtn.closest('[data-result-id]');
+                        if (item) beginEditResult(item);
+                        return;
+                    }
+                    const delBtn = e.target.closest('[data-ws-result-delete]');
+                    if (delBtn) {
+                        const item = delBtn.closest('[data-result-id]');
+                        if (item) deleteResultItem(item);
+                    }
+                });
+            }
+
+            if (res.cancelBtn) {
+                res.cancelBtn.addEventListener('click', () => {
+                    resetResultForm();
+                    setResultStatus('', false);
+                });
             }
 
             if (res.form) {
@@ -1576,7 +1719,9 @@
                         setResultStatus(labels.resultIndicatorRequired || 'Pilih indikator terlebih dahulu.', true);
                         return;
                     }
+                    const wasEditing = !!editingResultId;
                     const payload = {
+                        result_id: editingResultId,
                         assessments_id: res.assessment ? res.assessment.value : null,
                         item_pemeriksaans_id: parseInt(itemId, 10),
                         result: selectedResultColor,
@@ -1592,17 +1737,14 @@
                         if (!resp.ok) throw new Error('save');
                         const data = await resp.json();
                         if (data.result) {
-                            prependResultItem(data.result);
-                            // Reset form.
-                            if (res.indicator && window.$) {
-                                window.$(res.indicator).val(null).trigger('change');
-                            } else if (res.indicator) {
-                                res.indicator.value = '';
-                            }
-                            selectedResultColor = null;
-                            res.colors.forEach((b) => b.classList.remove('is-active'));
-                            if (res.note) res.note.value = '';
-                            setResultStatus(labels.resultSaved || 'Hasil tersimpan.', false);
+                            upsertResultItem(data.result);
+                            resetResultForm();
+                            setResultStatus(
+                                wasEditing
+                                    ? (labels.resultUpdated || 'Hasil indikator diperbarui.')
+                                    : (labels.resultSaved || 'Hasil tersimpan.'),
+                                false
+                            );
                             setTimeout(() => setResultStatus('', false), 2000);
                         }
                     } catch (err) {

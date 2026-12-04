@@ -176,6 +176,14 @@ return [
     'ws_results_indicator_required' => 'Pilih indikator terlebih dahulu.',
     'ws_results_saved'              => 'Hasil indikator tersimpan.',
     'ws_results_save_error'         => 'Gagal menyimpan hasil indikator.',
+    'ws_results_edit'               => 'Edit',
+    'ws_results_update'             => 'Perbarui Hasil',
+    'ws_results_cancel'             => 'Batal',
+    'ws_results_updated'            => 'Hasil indikator diperbarui.',
+    'ws_results_deleted'            => 'Hasil indikator dihapus.',
+    'ws_results_delete_error'       => 'Gagal menghapus hasil indikator.',
+    'ws_results_delete_confirm'     => 'Hapus hasil indikator ini?',
+    'ws_results_editing'            => 'Sedang mengedit hasil indikator.',
 
     // Tab Workspace
     'ws_tab_program'                => 'Fase Program',

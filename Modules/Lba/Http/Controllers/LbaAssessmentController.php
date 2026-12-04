@@ -281,22 +281,35 @@ class LbaAssessmentController extends BaseCrudController
                 ->findOrFail($assessmentsId);
         }
 
+        // Cegah duplikasi: satu indikator hanya boleh tercatat sekali untuk
+        // kombinasi asesmen + pemeriksaan yang sama.
+        $existing = LbaAssessmentResult::where('examinations_id', $examination->id)
+            ->where('assessments_id', $assessmentsId)
+            ->where('item_pemeriksaans_id', $data['item_pemeriksaans_id'])
+            ->first();
+
+        $payload = [
+            'assessments_id'       => $assessmentsId,
+            'item_pemeriksaans_id' => $data['item_pemeriksaans_id'],
+            'result'               => $data['result'] ?? null,
+            'note'                 => $data['note'] ?? null,
+            'staff_user_id'        => auth()->id(),
+        ];
+
         if ($result) {
-            $result->fill([
-                'assessments_id'      => $assessmentsId,
-                'item_pemeriksaans_id' => $data['item_pemeriksaans_id'],
-                'result'              => $data['result'] ?? null,
-                'note'                => $data['note'] ?? null,
-                'staff_user_id'       => auth()->id(),
-            ])->save();
+            // Mode edit: bila baris lain sudah memakai indeks yang sama,
+            // hapus agar tidak terjadi duplikasi.
+            if ($existing && $existing->id !== $result->id) {
+                $existing->delete();
+            }
+            $result->fill($payload)->save();
+        } elseif ($existing) {
+            // Sudah ada (indeks sama) → perbarui, jangan buat baris baru.
+            $existing->fill($payload)->save();
+            $result = $existing;
         } else {
-            $result = LbaAssessmentResult::create([
-                'assessments_id'      => $assessmentsId,
-                'examinations_id'     => $examination->id,
-                'item_pemeriksaans_id' => $data['item_pemeriksaans_id'],
-                'result'              => $data['result'] ?? null,
-                'note'                => $data['note'] ?? null,
-                'staff_user_id'       => auth()->id(),
+            $result = LbaAssessmentResult::create($payload + [
+                'examinations_id' => $examination->id,
             ]);
         }
 
@@ -317,6 +330,21 @@ class LbaAssessmentController extends BaseCrudController
                 'created_at'          => optional($result->created_at)->format('d/m/Y H:i'),
             ],
         ]);
+    }
+
+    /** Hapus hasil indikator (lba_assessments_results) pada sebuah pemeriksaan. */
+    public function destroyResult($examination, $result)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $result = LbaAssessmentResult::where('examinations_id', $examination->id)
+            ->findOrFail($result);
+
+        $result->delete();
+
+        return response()->json(['ok' => true]);
     }
 
     /**
@@ -445,6 +473,7 @@ class LbaAssessmentController extends BaseCrudController
                 'imageStore'        => route($this->routeName . '.images.store', $examination->getRouteKey()),
                 'observationStore'  => route($this->routeName . '.observation.save', $examination->getRouteKey()),
                 'resultStore'       => route($this->routeName . '.results.store', $examination->getRouteKey()),
+                'resultDestroy'     => route($this->routeName . '.results.destroy', [$examination->getRouteKey(), '__ID__']),
                 'programStore'      => route($this->routeName . '.program.save', $examination->getRouteKey()),
             ],
             'observation' => [
@@ -494,7 +523,16 @@ class LbaAssessmentController extends BaseCrudController
                 ],
                 'resultIndicatorRequired' => __('lba.ws_results_indicator_required'),
                 'resultSaved'             => __('lba.ws_results_saved'),
+                'resultUpdated'           => __('lba.ws_results_updated'),
                 'resultSaveError'         => __('lba.ws_results_save_error'),
+                'resultEdit'              => __('lba.ws_results_edit'),
+                'resultUpdate'            => __('lba.ws_results_update'),
+                'resultDelete'            => __('lba.ws_results_delete'),
+                'resultDeleted'           => __('lba.ws_results_deleted'),
+                'resultDeleteError'       => __('lba.ws_results_delete_error'),
+                'resultDeleteConfirm'     => __('lba.ws_results_delete_confirm'),
+                'resultEditing'           => __('lba.ws_results_editing'),
+                'resultEmpty'             => __('lba.ws_results_empty'),
                 'programSaved'            => __('lba.ws_program_saved'),
                 'programSaveError'        => __('lba.ws_program_save_error'),
             ],

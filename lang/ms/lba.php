@@ -176,6 +176,14 @@ return [
     'ws_results_indicator_required' => 'Sila pilih indikator terlebih dahulu.',
     'ws_results_saved'              => 'Keputusan indikator disimpan.',
     'ws_results_save_error'         => 'Gagal menyimpan keputusan indikator.',
+    'ws_results_edit'               => 'Sunting',
+    'ws_results_update'             => 'Kemas Kini Keputusan',
+    'ws_results_cancel'             => 'Batal',
+    'ws_results_updated'            => 'Keputusan indikator dikemas kini.',
+    'ws_results_deleted'            => 'Keputusan indikator dipadamkan.',
+    'ws_results_delete_error'       => 'Gagal memadamkan keputusan indikator.',
+    'ws_results_delete_confirm'     => 'Padamkan keputusan indikator ini?',
+    'ws_results_editing'            => 'Sedang menyunting keputusan indikator.',
 
     // Tab Workspace
     'ws_tab_program'                => 'Fasa Program',

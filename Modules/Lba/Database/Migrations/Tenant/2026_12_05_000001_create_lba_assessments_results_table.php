@@ -20,6 +20,12 @@ return new class extends Migration
             // staff_user_id mengikuti pola operator_user_id di lba_examinations
             // (string) karena users berada di database pusat.
             $table->string('staff_user_id')->nullable()->index();
+            // Satu indikator (item_pemeriksaans) hanya boleh tercatat sekali
+            // untuk kombinasi asesmen + pemeriksaan yang sama.
+            $table->unique(
+                ['assessments_id', 'examinations_id', 'item_pemeriksaans_id'],
+                'lba_assessments_results_unique'
+            );
             $table->timestamps();
         });
     }
