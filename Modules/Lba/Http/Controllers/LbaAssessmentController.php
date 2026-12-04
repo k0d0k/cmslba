@@ -316,9 +316,11 @@ class LbaAssessmentController extends BaseCrudController
             'assessments_id'       => $assessmentsId,
             'item_pemeriksaans_id' => $data['item_pemeriksaans_id'],
             'result'               => $data['result'] ?? null,
-            // Menyimpan hasil berarti indikator sudah dinilai.
-            'rate'                 => 1,
-            'rate_by'              => (string) (auth()->id() ?? 0),
+            // Default saat menyimpan hasil: belum dinilai.
+            // rate=1, rate_by, rate_date di-set saat user klik tombol "Nilai".
+            'rate'                 => 0,
+            'rate_by'              => '0',
+            'rate_date'            => null,
             'note'                 => $data['note'] ?? null,
             'staff_user_id'        => auth()->id(),
         ];
@@ -353,6 +355,8 @@ class LbaAssessmentController extends BaseCrudController
                 'result'              => $result->result,
                 'rate'                => (int) $result->rate,
                 'rate_by'             => $result->rate_by,
+                'rate_by_name'        => $this->rateByName($result->rate_by),
+                'rate_date'           => optional($result->rate_date)->format('d/m/Y H:i'),
                 'note'                => $result->note,
                 'staff_user_id'       => $result->staff_user_id,
                 'staff_user_name'     => optional($result->staffUser)->name,
@@ -374,6 +378,44 @@ class LbaAssessmentController extends BaseCrudController
         $result->delete();
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Tandai hasil indikator sebagai "sudah dinilai".
+     *
+     * Set rate=1, rate_by=user yang login, dan rate_date=now().
+     */
+    public function rateResult($examination, $result)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $result = LbaAssessmentResult::where('examinations_id', $examination->id)
+            ->findOrFail($result);
+
+        $result->fill([
+            'rate'      => 1,
+            'rate_by'   => (string) (auth()->id() ?? 0),
+            'rate_date' => now(),
+        ])->save();
+
+        return response()->json([
+            'ok'   => true,
+            'rate' => (int) $result->rate,
+            'rate_by'      => $result->rate_by,
+            'rate_by_name' => $this->rateByName($result->rate_by),
+            'rate_date'    => optional($result->rate_date)->format('d/m/Y H:i'),
+        ]);
+    }
+
+    /** Nama user yang menilai berdasarkan rate_by (user id). */
+    private function rateByName($rateBy): string
+    {
+        if (blank($rateBy) || $rateBy === '0') {
+            return '-';
+        }
+        return optional(\Modules\User\Models\User::find($rateBy))->name ?: '-';
     }
 
     /**
@@ -511,6 +553,7 @@ class LbaAssessmentController extends BaseCrudController
                 'observationStore'  => route($this->routeName . '.observation.save', $examination->getRouteKey()),
                 'resultStore'       => route($this->routeName . '.results.store', $examination->getRouteKey()),
                 'resultDestroy'     => route($this->routeName . '.results.destroy', [$examination->getRouteKey(), '__ID__']),
+                'resultRate'        => route($this->routeName . '.results.rate', [$examination->getRouteKey(), '__ID__']),
                 'programStore'      => route($this->routeName . '.program.save', $examination->getRouteKey()),
             ],
             'observation' => [
@@ -573,6 +616,15 @@ class LbaAssessmentController extends BaseCrudController
                 'resultDeleteYes'         => __('lba.ws_results_delete_yes'),
                 'resultDeleteNo'          => __('lba.ws_results_delete_no'),
                 'resultEditing'           => __('lba.ws_results_editing'),
+                'resultRate'              => __('lba.ws_results_rate'),
+                'resultRated'             => __('lba.ws_results_rated'),
+                'resultRateError'         => __('lba.ws_results_rate_error'),
+                'resultRateConfirm'       => __('lba.ws_results_rate_confirm'),
+                'resultRateConfirmText'   => __('lba.ws_results_rate_confirm_text'),
+                'resultRateYes'           => __('lba.ws_results_rate_yes'),
+                'resultRateNo'            => __('lba.ws_results_rate_no'),
+                'resultRateBy'            => __('lba.ws_results_rate_by'),
+                'resultNotYetRated'       => __('lba.ws_results_not_yet_rated'),
                 'resultEmpty'             => __('lba.ws_results_empty'),
                 'resultSummaryHijau'      => __('lba.ws_results_summary_hijau'),
                 'resultSummaryKuning'     => __('lba.ws_results_summary_kuning'),

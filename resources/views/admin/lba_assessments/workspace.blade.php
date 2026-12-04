@@ -165,6 +165,13 @@
         .lba-ws__icon-btn:hover { background: rgba(255,255,255,0.09); }
         .lba-ws__icon-btn--danger { border-color: rgba(225,29,72,0.5); color: #ffb4c6; }
         .lba-ws__icon-btn--danger:hover { background: rgba(225,29,72,0.18); }
+        .lba-ws__icon-btn--primary { border-color: transparent; background: var(--lba-ws-teal); color: #fff; }
+        .lba-ws__icon-btn--primary:hover { background: #0b8f90; }
+        .lba-ws__result-rate { margin-top: 0.375rem; }
+        .lba-ws__badge-rate { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; }
+        .lba-ws__badge-rate svg { width: 0.875rem; height: 0.875rem; }
+        .lba-ws__badge-rate.is-rated { background: rgba(74,222,128,0.16); color: #4ade80; }
+        .lba-ws__badge-rate.is-unrated { background: rgba(255,255,255,0.06); color: var(--lba-ws-muted); }
         .lba-ws__result-actions svg { width: 0.875rem; height: 0.875rem; }
 
         /* Select2 di dalam workspace (tema gelap). */
@@ -554,6 +561,8 @@
                              data-assessments-id="{{ $r->assessments_id }}"
                              data-result="{{ $r->result }}"
                              data-rate="{{ (int) $r->rate }}"
+                             data-rate-by-name="{{ $r->rate_by && $r->rate_by !== '0' ? optional(\Modules\User\Models\User::find($r->rate_by))->name : '' }}"
+                             data-rate-date="{{ optional($r->rate_date)->format('d/m/Y H:i') }}"
                              data-note="{{ $r->note }}">
                             <div class="lba-ws__result-head">
                                 <span class="lba-ws__result-name">{{ optional($r->itemPemeriksaan)->name ?: '-' }}</span>
@@ -568,6 +577,20 @@
                                 {{ optional($r->staffUser)->name ?: '-' }}
                                 · {{ optional($r->created_at)->format('d/m/Y H:i') }}
                             </div>
+                            <div class="lba-ws__result-rate" data-ws-result-rate-info>
+                                @if($r->rate)
+                                    <span class="lba-ws__badge-rate is-rated">
+                                        <i data-lucide="check-circle-2"></i>
+                                        {{ __('lba.ws_results_rate_by') }}: {{ $r->rate_by && $r->rate_by !== '0' ? optional(\Modules\User\Models\User::find($r->rate_by))->name : '-' }}
+                                        · {{ optional($r->rate_date)->format('d/m/Y H:i') }}
+                                    </span>
+                                @else
+                                    <span class="lba-ws__badge-rate is-unrated">
+                                        <i data-lucide="circle-dashed"></i>
+                                        {{ __('lba.ws_results_not_yet_rated') }}
+                                    </span>
+                                @endif
+                            </div>
                             <div class="lba-ws__result-actions">
                                 <button class="lba-ws__icon-btn" type="button" data-ws-result-edit>
                                     <i data-lucide="pencil"></i> {{ __('lba.ws_results_edit') }}
@@ -575,6 +598,11 @@
                                 <button class="lba-ws__icon-btn lba-ws__icon-btn--danger" type="button" data-ws-result-delete>
                                     <i data-lucide="trash-2"></i> {{ __('lba.ws_results_delete') }}
                                 </button>
+                                @if(!$r->rate)
+                                <button class="lba-ws__icon-btn lba-ws__icon-btn--primary" type="button" data-ws-result-rate>
+                                    <i data-lucide="check-check"></i> {{ __('lba.ws_results_rate') }}
+                                </button>
+                                @endif
                             </div>
                         </div>
                     @empty
@@ -1657,7 +1685,9 @@
                 el.dataset.itemId = data.item_pemeriksaans_id;
                 el.dataset.assessmentsId = data.assessments_id || '';
                 el.dataset.result = data.result || '';
-                el.dataset.rate = String(data.rate ?? 1);
+                el.dataset.rate = String(data.rate ?? 0);
+                el.dataset.rateByName = data.rate_by_name || '';
+                el.dataset.rateDate = data.rate_date || '';
                 el.dataset.note = data.note || '';
                 const head = document.createElement('div');
                 head.className = 'lba-ws__result-head';
@@ -1684,6 +1714,28 @@
                 meta.textContent = (data.staff_user_name || '-') + ' · ' + (data.created_at || '');
                 el.appendChild(meta);
 
+                // Badge status penilaian (sudah/belum dinilai)
+                const rateWrap = document.createElement('div');
+                rateWrap.className = 'lba-ws__result-rate';
+                rateWrap.setAttribute('data-ws-result-rate-info', '');
+                const rateBadge = document.createElement('span');
+                rateBadge.className = 'lba-ws__badge-rate';
+                const isRated = parseInt(data.rate || '0', 10) === 1;
+                if (isRated) {
+                    rateBadge.classList.add('is-rated');
+                    rateBadge.innerHTML = '<i data-lucide="check-circle-2"></i> ';
+                    rateBadge.appendChild(document.createTextNode(
+                        (labels.resultRateBy || 'Dinilai oleh') + ': ' + (data.rate_by_name || '-') +
+                        (data.rate_date ? ' · ' + data.rate_date : '')
+                    ));
+                } else {
+                    rateBadge.classList.add('is-unrated');
+                    rateBadge.innerHTML = '<i data-lucide="circle-dashed"></i> ';
+                    rateBadge.appendChild(document.createTextNode(labels.resultNotYetRated || 'Belum dinilai'));
+                }
+                rateWrap.appendChild(rateBadge);
+                el.appendChild(rateWrap);
+
                 const actions = document.createElement('div');
                 actions.className = 'lba-ws__result-actions';
                 const editBtn = document.createElement('button');
@@ -1700,6 +1752,15 @@
                 delBtn.innerHTML = '<i data-lucide="trash-2"></i> ';
                 delBtn.appendChild(document.createTextNode(labels.resultDelete || 'Hapus'));
                 actions.appendChild(delBtn);
+                if (!isRated) {
+                    const rateBtn = document.createElement('button');
+                    rateBtn.type = 'button';
+                    rateBtn.className = 'lba-ws__icon-btn lba-ws__icon-btn--primary';
+                    rateBtn.setAttribute('data-ws-result-rate', '');
+                    rateBtn.innerHTML = '<i data-lucide="check-check"></i> ';
+                    rateBtn.appendChild(document.createTextNode(labels.resultRate || 'Nilai'));
+                    actions.appendChild(rateBtn);
+                }
                 el.appendChild(actions);
 
                 return el;
@@ -1803,6 +1864,81 @@
                 }
             }
 
+            // Tandai hasil indikator sebagai "sudah dinilai" (rate=1).
+            async function rateResultItem(item) {
+                const id = item.dataset.resultId;
+                if (!id) return;
+
+                if (window.Swal) {
+                    const confirm = await window.Swal.fire({
+                        icon: 'question',
+                        title: labels.resultRateConfirm || 'Nilai indikator ini?',
+                        text: labels.resultRateConfirmText || 'Indikator akan ditandai sebagai sudah dinilai.',
+                        showCancelButton: true,
+                        confirmButtonText: labels.resultRateYes || 'Ya, Nilai',
+                        cancelButtonText: labels.resultRateNo || 'Batal',
+                        confirmButtonColor: '#0aa5a6',
+                        cancelButtonColor: '#64748b',
+                        reverseButtons: true,
+                    });
+                    if (!confirm.isConfirmed) return;
+                } else if (!window.confirm(labels.resultRateConfirm || 'Nilai indikator ini?')) {
+                    return;
+                }
+
+                const url = (cfg.urls.resultRate || '').replace('__ID__', id);
+                try {
+                    const resp = await fetch(url, { method: 'POST', headers: headers() });
+                    const data = await resp.json();
+                    if (!resp.ok || !data.ok) throw new Error('rate');
+
+                    // Update data atribut item
+                    item.dataset.rate = String(data.rate ?? 1);
+                    item.dataset.rateByName = data.rate_by_name || '';
+                    item.dataset.rateDate = data.rate_date || '';
+
+                    // Update badge status penilaian
+                    const rateInfo = item.querySelector('[data-ws-result-rate-info]');
+                    if (rateInfo) {
+                        const badge = rateInfo.querySelector('.lba-ws__badge-rate');
+                        if (badge) {
+                            badge.classList.remove('is-unrated');
+                            badge.classList.add('is-rated');
+                            badge.innerHTML = '<i data-lucide="check-circle-2"></i> ';
+                            badge.appendChild(document.createTextNode(
+                                (labels.resultRateBy || 'Dinilai oleh') + ': ' + (data.rate_by_name || '-') +
+                                (data.rate_date ? ' · ' + data.rate_date : '')
+                            ));
+                        }
+                    }
+
+                    // Hapus tombol "Nilai" karena sudah dinilai
+                    const rateBtn = item.querySelector('[data-ws-result-rate]');
+                    if (rateBtn) rateBtn.remove();
+
+                    if (window.initIcons) window.initIcons(item);
+                    updateResultCounts();
+
+                    if (window.Swal) {
+                        window.Swal.fire({
+                            icon: 'success',
+                            title: labels.resultRated || 'Indikator berhasil dinilai.',
+                            timer: 1600,
+                            showConfirmButton: false,
+                        });
+                    } else {
+                        setResultStatus(labels.resultRated || 'Indikator berhasil dinilai.', false);
+                        setTimeout(() => setResultStatus('', false), 2000);
+                    }
+                } catch (err) {
+                    if (window.Swal) {
+                        window.Swal.fire({ icon: 'error', title: 'Gagal', text: labels.resultRateError || 'Gagal menandai indikator sebagai dinilai.' });
+                    } else {
+                        setResultStatus(labels.resultRateError || 'Gagal menandai indikator sebagai dinilai.', true);
+                    }
+                }
+            }
+
             if (res.list) {
                 res.list.addEventListener('click', (e) => {
                     const editBtn = e.target.closest('[data-ws-result-edit]');
@@ -1815,6 +1951,12 @@
                     if (delBtn) {
                         const item = delBtn.closest('[data-result-id]');
                         if (item) deleteResultItem(item);
+                        return;
+                    }
+                    const rateBtn = e.target.closest('[data-ws-result-rate]');
+                    if (rateBtn) {
+                        const item = rateBtn.closest('[data-result-id]');
+                        if (item) rateResultItem(item);
                     }
                 });
             }

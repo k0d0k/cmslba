@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('result')->nullable();
             $table->boolean('rate')->default(0)->comment('1 bila sudah dinilai');
             $table->string('rate_by')->nullable(false)->default('0')->comment('id user yang menilai');
+            $table->dateTime('rate_date')->nullable()->comment('waktu saat dinilai');
             $table->text('note')->nullable();
             // staff_user_id mengikuti pola operator_user_id di lba_examinations
             // (string) karena users berada di database pusat.

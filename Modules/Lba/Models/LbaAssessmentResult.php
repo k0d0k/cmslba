@@ -23,11 +23,12 @@ class LbaAssessmentResult extends Model
 
     protected $fillable = [
         'assessments_id', 'examinations_id', 'item_pemeriksaans_id',
-        'result', 'rate', 'rate_by', 'note', 'staff_user_id',
+        'result', 'rate', 'rate_by', 'rate_date', 'note', 'staff_user_id',
     ];
 
     protected $casts = [
-        'rate' => 'boolean',
+        'rate'      => 'boolean',
+        'rate_date' => 'datetime',
     ];
 
     public function assessment(): BelongsTo
