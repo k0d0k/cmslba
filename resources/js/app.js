@@ -81,42 +81,50 @@ function initSidebar() {
 }
 
 /**
- * Pemilih group menu pada sidebar. Hanya item dari group terpilih yang tampil
- * agar daftar menu tidak memanjang. Prioritas pilihan: group dari halaman aktif
- * (data-active) -> pilihan tersimpan (localStorage) -> group pertama.
+ * Grup menu sidebar bersifat collapse per group: setiap judul group dapat
+ * dibuka/ditutup sendiri. Group yang memuat menu aktif otomatis terbuka;
+ * status buka/tutup lainnya diingat lewat localStorage.
  */
-function initSidebarGroupNav() {
-    const select = document.getElementById('sidebar-group-select');
+function initSidebarCollapse() {
     const wrap = document.getElementById('sidebar-groups');
-    if (!select || !wrap) return;
+    if (!wrap) return;
 
-    const panels = Array.from(wrap.querySelectorAll('[data-sidebar-group]'));
-    const keys = panels.map((p) => p.dataset.sidebarGroup);
-    if (!keys.length) return;
+    const groups = Array.from(wrap.querySelectorAll('[data-sidebar-group]'));
+    if (!groups.length) return;
 
-    const storeKey = 'sidebar-group';
+    const storeKey = 'sidebar-groups-open';
+    let stored = {};
+    try { stored = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (e) { stored = {}; }
 
-    const show = (key) => {
-        panels.forEach((p) => p.classList.toggle('hidden', p.dataset.sidebarGroup !== key));
-        select.value = key;
+    const setOpen = (group, isOpen) => {
+        const toggle = group.querySelector(':scope > [data-sidebar-group-toggle]');
+        group.classList.toggle('is-open', isOpen);
+        toggle?.setAttribute('aria-expanded', String(isOpen));
     };
 
-    let stored = null;
-    try { stored = localStorage.getItem(storeKey); } catch (e) { stored = null; }
+    // Render awal: buka group berisi menu aktif atau yang tersimpan terbuka.
+    groups.forEach((group) => {
+        const containsActive = !!group.querySelector('.sidebar-link.active');
+        setOpen(group, containsActive || stored[group.dataset.sidebarGroup] === true);
+    });
 
-    const active = select.dataset.active;
-    const initial = keys.includes(active) ? active
-        : (keys.includes(stored) ? stored : keys[0]);
+    wrap.addEventListener('click', (e) => {
+        const toggle = e.target.closest('[data-sidebar-group-toggle]');
+        if (!toggle || !wrap.contains(toggle)) return;
 
-    show(initial);
+        const group = toggle.closest('[data-sidebar-group]');
+        if (!group) return;
 
-    select.addEventListener('change', () => {
-        show(select.value);
-        try { localStorage.setItem(storeKey, select.value); } catch (e) { /* abaikan */ }
+        const isOpen = !group.classList.contains('is-open');
+        setOpen(group, isOpen);
+        try {
+            stored[group.dataset.sidebarGroup] = isOpen;
+            localStorage.setItem(storeKey, JSON.stringify(stored));
+        } catch (e) { /* abaikan */ }
     });
 }
 
-window.initSidebarGroupNav = initSidebarGroupNav;
+window.initSidebarCollapse = initSidebarCollapse;
 
 function initDeletes() {
     document.addEventListener('click', async (e) => {
@@ -794,7 +802,7 @@ function initPasswordToggles() {
 function boot() {
     initIcons();
     initSidebar();
-    initSidebarGroupNav();
+    initSidebarCollapse();
     initDeletes();
     initConfirmForms();
     initDataTables();

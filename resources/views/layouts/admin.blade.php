@@ -10,36 +10,12 @@
 
     $activeMitra = app()->bound('active_mitra') ? app('active_mitra') : null;
     $isPrincipal = $currentUser?->isPrincipal() ?? false;
-    $currentRoute = request()->route()?->getName();
 
-    // Sidebar dikelompokkan: menu group dipilih lewat dropdown agar daftar menu
-    // tidak memanjang ke bawah. Menu di luar group (mis. Dashboard) selalu tampil.
+    // Sidebar dikelompokkan per group; setiap group dapat dibuka/ditutup
+    // (collapse per group) agar daftar menu tidak memanjang ke bawah. Menu di
+    // luar group (mis. Dashboard) selalu tampil.
     $sidebarGroups = $sidebarItems->where('type', 'group')->values();
     $sidebarRootLinks = $sidebarItems->where('type', '!=', 'group')->values();
-
-    $activeGroupKey = null;
-    if ($currentRoute) {
-        $containsRoute = function ($items, $routeName) use (&$containsRoute) {
-            foreach ($items as $i) {
-                if ($i->route_name === $routeName) {
-                    return true;
-                }
-                if ($containsRoute($i->children_tree ?? collect(), $routeName)) {
-                    return true;
-                }
-            }
-
-            return false;
-        };
-        foreach ($sidebarGroups as $g) {
-            if ($containsRoute($g->children_tree ?? collect(), $currentRoute)) {
-                $activeGroupKey = $g->key;
-                break;
-            }
-        }
-    }
-    // Dipakai untuk render awal; JS akan menyesuaikan bila ada pilihan tersimpan.
-    $preSelectedGroupKey = $activeGroupKey ?? $sidebarGroups->first()?->key;
 
     // Daftar cabang pada database mitra yang sedang aktif (untuk pemilih cabang).
     $cabangs = collect();
@@ -121,32 +97,9 @@
             @include('layouts.partials.menu-item', ['items' => $sidebarRootLinks, 'level' => 0])
 
             @if($sidebarGroups->count())
-                {{-- Pemilih group menu: hanya item dari group terpilih yang tampil. --}}
-                <div class="sidebar-group-switch mt-3">
-                    <label for="sidebar-group-select" class="sidebar-group-label">
-                        <i data-lucide="folder-tree"></i>
-                        <span>{{ __('common.menu_group') }}</span>
-                    </label>
-                    <select id="sidebar-group-select" class="sidebar-select" data-active="{{ $activeGroupKey }}">
-                        <option value="all" @selected($preSelectedGroupKey === 'all')>{{ __('common.all') }}</option>
-                        @foreach($sidebarGroups as $g)
-                            <option value="{{ $g->key }}" @selected($g->key === $preSelectedGroupKey)>{{ $g->label() }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
+                {{-- Setiap group dapat dibuka/ditutup sendiri (collapse per group). --}}
                 <div id="sidebar-groups" class="flex flex-col gap-0.5 mt-2">
-                    @foreach($sidebarGroups as $g)
-                        <div class="sidebar-group-panel {{ $g->key === $preSelectedGroupKey ? '' : 'hidden' }}"
-                             data-sidebar-group="{{ $g->key }}">
-                            @include('layouts.partials.menu-item', ['items' => $g->children_tree ?? collect(), 'level' => 1])
-                        </div>
-                    @endforeach
-                    {{-- Pilihan "Semua": tampilkan menu dari seluruh group sekaligus. --}}
-                    <div class="sidebar-group-panel {{ $preSelectedGroupKey === 'all' ? '' : 'hidden' }}"
-                         data-sidebar-group="all">
-                        @include('layouts.partials.menu-item', ['items' => $sidebarGroups, 'level' => 1])
-                    </div>
+                    @include('layouts.partials.menu-item', ['items' => $sidebarGroups, 'level' => 1])
                 </div>
             @endif
         </nav>

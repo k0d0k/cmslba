@@ -63,6 +63,22 @@ class Menu extends Model
         return $title[$locale] ?? $title['id'] ?? $title['en'] ?? $this->key;
     }
 
+    /** Apakah menu ini atau turunannya menunjuk ke route yang sedang aktif. */
+    public function hasActiveRoute(?string $routeName): bool
+    {
+        if ($routeName && $this->route_name === $routeName) {
+            return true;
+        }
+
+        foreach ($this->children_tree ?? [] as $child) {
+            if ($child->hasActiveRoute($routeName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Peran yang diberi akses + ability CRUD-nya. */
     public function roles()
     {
