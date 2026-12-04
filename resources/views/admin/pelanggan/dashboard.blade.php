@@ -106,7 +106,37 @@
                                         <td class="p-2">{{ optional($appointment->serviceType)->name ?: '-' }}</td>
                                         <td class="p-2">{{ optional($appointment->status)->name ?: '-' }}</td>
                                         <td class="p-2">{{ $appointment->no_urut ?: '-' }}</td>
-                                        <td class="p-2"><a class="btn btn-secondary btn-sm" href="{{ route('admin.appointments.show', $appointment->getRouteKey()) }}">{{ __('common.view') }}</a></td>
+                                        <td class="p-2">
+                                            <div class="flex flex-wrap items-center gap-1">
+                                                <a class="btn btn-secondary btn-sm" href="{{ route('admin.appointments.show', $appointment->getRouteKey()) }}">{{ __('common.view') }}</a>
+                                                @if($canCreateAssessment)
+                                                    <a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.create', ['patient_id' => $patient->id, 'appointment_id' => $appointment->id, '_redirect' => $dashboardUrl]) }}">{{ __('assessment.new_assessment') }}</a>
+                                                @endif
+                                                @if($canCreateConsultation)
+                                                    <form method="POST" action="{{ route('admin.consultations.begin', $appointment->getRouteKey()) }}" class="js-confirm inline"
+                                                          data-title="{{ __('consultation.confirm_start_title') }}"
+                                                          data-confirm="{{ __('consultation.confirm_start') }}"
+                                                          data-confirm-text="{{ __('consultation.confirm_start_yes') }}">
+                                                        @csrf
+                                                        <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
+                                                        <button type="submit" class="btn btn-secondary btn-sm">{{ __('assessment.new_consultation') }}</button>
+                                                    </form>
+                                                @endif
+                                                @if($canCreateLba)
+                                                    <form method="POST" action="{{ route('admin.lba_examinations.begin', $appointment->getRouteKey()) }}" class="js-confirm inline"
+                                                          data-title="{{ __('lba.confirm_start_title') }}"
+                                                          data-confirm="{{ __('lba.confirm_start') }}"
+                                                          data-confirm-text="{{ __('lba.confirm_start_yes') }}">
+                                                        @csrf
+                                                        <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
+                                                        <button type="submit" class="btn btn-secondary btn-sm">{{ __('assessment.new_lba') }}</button>
+                                                    </form>
+                                                @endif
+                                                @if($canCreateResep)
+                                                    <button type="button" class="btn btn-secondary btn-sm" data-open-resep-modal data-appointment-id="{{ $appointment->id }}">{{ __('assessment.new_resep') }}</button>
+                                                @endif
+                                            </div>
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr><td class="p-4 text-center text-slate-400" colspan="6">{{ __('assessment.empty_appointments') }}</td></tr>
@@ -118,12 +148,7 @@
 
                 {{-- ==================== 3. Assessment ==================== --}}
                 <section class="hidden" data-patient-panel="assessments">
-                    <div class="mb-3 flex items-center justify-between">
-                        <h2 class="font-semibold">{{ __('assessment.assessments_tab') }}</h2>
-                        @if($canCreateAssessment)
-                            <a class="btn btn-primary btn-sm" href="{{ $assessmentCreateUrl }}"><i data-lucide="plus"></i> {{ __('assessment.new_assessment') }}</a>
-                        @endif
-                    </div>
+                    <h2 class="mb-3 font-semibold">{{ __('assessment.assessments_tab') }}</h2>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('assessment.number') }}</th><th class="p-2">{{ __('assessment.date') }}</th><th class="p-2">{{ __('assessment.template') }}</th><th class="p-2">{{ __('common.status') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
@@ -146,19 +171,7 @@
 
                 {{-- ==================== 4. Konsultasi ==================== --}}
                 <section class="hidden" data-patient-panel="consultations">
-                    <div class="mb-3 flex items-center justify-between">
-                        <h2 class="font-semibold">{{ __('assessment.consultations_tab') }}</h2>
-                        @if($canCreateConsultation)
-                            <form method="POST" action="{{ route('admin.consultations.begin_patient', ['patient' => $patient->getRouteKey()]) }}" class="js-confirm inline"
-                                  data-title="Do you want to start the Consultation?"
-                                  data-confirm="Do you want to start the Consultation?"
-                                  data-confirm-text="{{ __('consultation.confirm_start_yes') }}">
-                                @csrf
-                                <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
-                                <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> {{ __('assessment.new_consultation') }}</button>
-                            </form>
-                        @endif
-                    </div>
+                    <h2 class="mb-3 font-semibold">{{ __('assessment.consultations_tab') }}</h2>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('consultation.schedule') }}</th><th class="p-2">{{ __('consultation.status') }}</th><th class="p-2">{{ __('common.staff') }}</th><th class="p-2">{{ __('appointments.no_urut') }}</th><th class="p-2">{{ __('assessment.medical_record_detail') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
@@ -182,19 +195,7 @@
 
                 {{-- ==================== 5. Pemeriksaan LBA ==================== --}}
                 <section class="hidden" data-patient-panel="lba">
-                    <div class="mb-3 flex items-center justify-between">
-                        <h2 class="font-semibold">{{ __('assessment.lba_tab') }}</h2>
-                        @if($canCreateLba)
-                            <form method="POST" action="{{ route('admin.lba_examinations.begin_patient', ['patient' => $patient->getRouteKey()]) }}" class="js-confirm inline"
-                                  data-title="Do you want to start the LBA Examination?"
-                                  data-confirm="Do you want to start the LBA Examination?"
-                                  data-confirm-text="{{ __('lba.confirm_start_yes') }}">
-                                @csrf
-                                <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
-                                <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> {{ __('assessment.new_lba') }}</button>
-                            </form>
-                        @endif
-                    </div>
+                    <h2 class="mb-3 font-semibold">{{ __('assessment.lba_tab') }}</h2>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('lba.no_urut') }}</th><th class="p-2">{{ __('lba.captured_at') }}</th><th class="p-2">{{ __('common.branch') }}</th><th class="p-2">{{ __('common.status') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
@@ -217,12 +218,7 @@
 
                 {{-- ==================== 6. Resep ==================== --}}
                 <section class="hidden" data-patient-panel="resep">
-                    <div class="mb-3 flex items-center justify-between">
-                        <h2 class="font-semibold">{{ __('assessment.resep_tab') }}</h2>
-                        @if($canCreateResep)
-                            <button type="button" class="btn btn-primary btn-sm" data-open-resep-modal><i data-lucide="plus"></i> {{ __('assessment.new_resep') }}</button>
-                        @endif
-                    </div>
+                    <h2 class="mb-3 font-semibold">{{ __('assessment.resep_tab') }}</h2>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('common.brand') }}</th><th class="p-2">{{ __('appointments.no_urut') }}</th><th class="p-2">{{ __('resep.diagnosis') }}</th><th class="p-2">{{ __('resep.waktu_minum') }}</th><th class="p-2">{{ __('resep.dosis') }}</th><th class="p-2">{{ __('common.status') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
@@ -400,16 +396,22 @@
         (function () {
             var modal = document.getElementById('resep-modal');
             if (!modal) return;
-            var open = function () {
+            var open = function (appointmentId) {
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                var select = modal.querySelector('select[name="appointment_id"]');
+                if (select && appointmentId) {
+                    select.value = appointmentId;
+                }
             };
             var close = function () {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
             };
             document.querySelectorAll('[data-open-resep-modal]').forEach(function (btn) {
-                btn.addEventListener('click', open);
+                btn.addEventListener('click', function () {
+                    open(btn.dataset.appointmentId);
+                });
             });
             document.querySelectorAll('[data-close-resep-modal]').forEach(function (btn) {
                 btn.addEventListener('click', close);

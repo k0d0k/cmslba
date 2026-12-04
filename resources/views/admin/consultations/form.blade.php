@@ -11,6 +11,7 @@
         $staffDefault = old('staff_user_id', optional($existing)->staff_user_id ?? $appointment->staff_user_id);
         $typeDefault = old('type', optional($existing)->type ?? $appointment->service_type_id);
         $branchDefault = old('branch_id', optional($existing)->branch_id ?? $defaultBranch);
+        $eventDefault = old('events_id', optional($existing)->events_id ?? $appointment->events_id);
         $statusDefault = old('status', optional($existing)->status ?? ($defaultStatusId ?? 1));
         $channelDefault = old('channel_id', optional($existing)->channel_id);
         $reasonDefault = old('reason', optional($existing)->reason);
@@ -112,6 +113,20 @@
                             @endforeach
                         </select>
                         @error('branch_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="form-label" for="consultation-event">{{ __('consultation.location_event') }}</label>
+                        <select id="consultation-event" name="events_id" class="form-control">
+                            <option value="">-</option>
+                            @foreach($events as $event)
+                                <option value="{{ $event->id }}" data-branch="{{ $event->cabang_id }}"
+                                    @selected((string) $eventDefault === (string) $event->id)>
+                                    {{ $event->name }}{{ $event->location ? ' — ' . $event->location : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="text-slate-400 text-xs mt-1">{{ __('consultation.location_event_hint') }}</p>
+                        @error('events_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="form-label" for="consultation-staff">{{ __('consultation.staff_operator') }}</label>

@@ -353,7 +353,6 @@ class PelangganController extends BaseCrudController
             'canCreateConsultation' => $canMenu('consultations'),
             'canCreateLba' => $canMenu('lba_examinations'),
             'canCreateResep' => $canMenu('resep'),
-            'assessmentCreateUrl' => route('admin.assessments.create', ['patient_id' => $patient->id, '_redirect' => $dashboardUrl]),
             'sinaEmbedUrl' => config('lbacloud.sina.base_url', 'https://sina.lbacloud.com'),
             'sinaChatUrl' => route('admin.sina.chat', ['patient_id' => $patient->id]),
         ]);

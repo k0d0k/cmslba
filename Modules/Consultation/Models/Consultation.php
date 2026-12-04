@@ -20,7 +20,7 @@ class Consultation extends Model
     protected $table = 'consultations';
 
     protected $fillable = [
-        'patient_id', 'branch_id', 'staff_user_id', 'appointment_id', 'channel', 'channel_id', 'type',
+        'patient_id', 'branch_id', 'events_id', 'staff_user_id', 'appointment_id', 'channel', 'channel_id', 'type',
         'status', 'scheduled_at', 'started_at', 'ended_at', 'reason', 'summary', 'created_by',
     ];
 
@@ -47,6 +47,12 @@ class Consultation extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'branch_id');
+    }
+
+    /** Agenda/event terkait (tabel events pada database mitra). */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Events\Models\Event::class, 'events_id');
     }
 
     public function staffUser(): BelongsTo

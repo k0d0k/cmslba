@@ -12,6 +12,7 @@ use Modules\Consultation\Models\Consultation;
 use Modules\Consultation\Models\ConsultationChannel;
 use Modules\Consultation\Models\ConsultationStatus;
 use Modules\Consultation\Models\ConsultationStatusHistory;
+use Modules\Events\Models\Event;
 use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\User\Models\User;
@@ -219,6 +220,15 @@ class ConsultationController extends BaseCrudController
         // Waktu mulai: dari jadwal janji temu, dapat diubah pada form.
         $startedAt = $existing?->started_at ?: ($appointment->starts_at ?: now());
 
+        // Agenda/event untuk pemilih "Lokasi / Event": mengikuti mitra aktif
+        // (events.mitra_uuid) dan disaring per cabang pada form.
+        $eventMitraUuid = $appointment->mitra_uuid ?: $this->currentMitra()?->uuid;
+        $events = Event::query()
+            ->where('is_active', true)
+            ->when($eventMitraUuid, fn ($q) => $q->where('mitra_uuid', $eventMitraUuid))
+            ->orderBy('name')
+            ->get();
+
         return view($this->view . '.form', [
             'title'           => __('consultation.start_title'),
             'routeName'       => $this->routeName,
@@ -226,6 +236,7 @@ class ConsultationController extends BaseCrudController
             'patient'         => $appointment->patient,
             'existing'        => $existing,
             'cabangs'         => Cabang::orderBy('name')->get(),
+            'events'          => $events,
             'staffs'          => $this->operatorOptions(),
             'serviceTypes'    => AppointmentServiceType::orderBy('name')->get(),
             'channels'        => ConsultationChannel::orderBy('name')->get(),
@@ -335,6 +346,7 @@ class ConsultationController extends BaseCrudController
             [
                 'patient_id'    => $appointment->patient_id,
                 'branch_id'     => $appointment->branch_id,
+                'events_id'     => optional($existing)->events_id ?? $appointment->events_id,
                 'staff_user_id' => $appointment->staff_user_id,
                 'type'          => $appointment->service_type_id,
                 'channel_id'    => optional($existing)->channel_id,
@@ -378,6 +390,7 @@ class ConsultationController extends BaseCrudController
         $data = $request->validate([
             'appointment_id' => ['required', 'string'],
             'branch_id'      => ['required', 'string'],
+            'events_id'      => ['nullable', 'integer'],
             'staff_user_id'  => ['nullable', 'string'],
             'type'           => ['nullable'],
             'channel_id'     => ['required', 'integer'],
@@ -392,6 +405,14 @@ class ConsultationController extends BaseCrudController
             422,
             __('consultation.invalid_channel'),
         );
+
+        if (! empty($data['events_id'])) {
+            abort_unless(
+                Event::whereKey($data['events_id'])->exists(),
+                422,
+                __('consultation.invalid_event'),
+            );
+        }
 
         $appointment = Appointment::findOrFail($data['appointment_id']);
         $existing = Consultation::where('appointment_id', $appointment->id)->first();
@@ -408,6 +429,7 @@ class ConsultationController extends BaseCrudController
             [
                 'patient_id'    => $appointment->patient_id,
                 'branch_id'     => $data['branch_id'],
+                'events_id'     => $data['events_id'] ?? null,
                 'staff_user_id' => $data['staff_user_id'] ?: $appointment->staff_user_id,
                 'type'          => $data['type'] ?: $appointment->service_type_id,
                 'channel_id'    => $data['channel_id'],
