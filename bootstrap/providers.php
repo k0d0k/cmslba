@@ -35,4 +35,5 @@ return [
     Modules\Subscription\Providers\SubscriptionServiceProvider::class,
     Modules\User\Providers\UserServiceProvider::class,
     Modules\Website\Providers\WebsiteServiceProvider::class,
+    Modules\ItemPemeriksaan\Providers\ItemPemeriksaanServiceProvider::class,
 ];

@@ -16,6 +16,7 @@ use Modules\Setting\Database\Seeders\SkinSeeder;
 use Modules\Subscription\Database\Seeders\SubscriptionSeeder;
 use Modules\User\Database\Seeders\UserSeeder;
 use Modules\User\Models\User;
+use Modules\ItemPemeriksaan\Database\Seeders\ItemPemeriksaanSeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -90,6 +91,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             ModuleSeeder::class,
             SubscriptionSeeder::class,
+            ItemPemeriksaanSeeder::class,
         ]);
 
         $tenant = app(TenantService::class);
