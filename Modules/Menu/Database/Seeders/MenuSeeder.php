@@ -93,11 +93,7 @@ class MenuSeeder extends Seeder
                 'title' => ['id' => 'User', 'en' => 'Users', 'ms' => 'Pengguna'],
                 'route_name' => 'admin.users.index', 'resource' => 'User', 'is_crud' => true,
             ],
-            [
-                'key' => 'sina_ai', 'icon' => 'brain-circuit', 'sort' => 4, 'parent' => 'master',
-                'title' => ['id' => 'Integrasi SINA AI', 'en' => 'SINA AI Integration', 'ms' => 'Integrasi SINA AI'],
-                'route_name' => 'admin.sina.index',
-            ],
+           
             [
                 'key' => 'payment_providers', 'icon' => 'wallet', 'sort' => 5, 'parent' => 'master',
                 'title' => ['id' => 'Metode Pembayaran', 'en' => 'Payment Methods', 'ms' => 'Kaedah Pembayaran'],
