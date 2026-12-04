@@ -289,7 +289,57 @@
                     </dl>
                 </div>
 
-                {{-- ==================== Observasi Mikroskopis oleh Operator ==================== --}}
+                
+
+                <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_selected_annotation') }}</p>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-label">{{ __('lba.ws_label') }}</label>
+                        <input class="lba-ws__input" id="lba-ws-label" type="text" data-ws-label>
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-notes">{{ __('lba.ws_notes') }}</label>
+                        <textarea class="lba-ws__textarea" id="lba-ws-notes" data-ws-notes></textarea>
+                    </div>
+                    <div class="lba-ws__statusrow">
+                        <span class="lba-ws__hint" data-ws-selected-hint>{{ __('lba.ws_selected_none') }}</span>
+                        <button class="lba-ws__btn lba-ws__btn--danger hidden" type="button" data-ws-delete>
+                            <i data-lucide="trash-2"></i> {{ __('common.delete') }}
+                        </button>
+                    </div>
+                    <p class="lba-ws__hint">{{ __('lba.ws_annotation_hint') }}</p>
+                </div>
+
+                <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_annotations') }} (<span data-ws-annotations-count>0</span>)</p>
+                    <ul class="lba-ws__list" data-ws-annotations></ul>
+                </div>
+
+               
+            </aside>
+        </div>
+        <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">Fase Program</p>
+                    <form data-ws-observation-form>
+                        <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-area">Fase Program</label>
+                            <select>
+                                <option>==diambil dari table phase_programs==</option>
+                            </select>
+
+                        </div>
+                         <div class="lba-ws__field">
+                            <label class="lba-ws__label" for="lba-ws-obs-area">Brand</label>
+                            <select>
+                                <option>==default dari brand mitra table `mitra_brands ==</option>
+                            </select>
+
+                        </div>
+                </form>
+                    <p class="lba-ws__block-title">Fase program menjelaskan program terkait, bukan interpretasi medis. Fase ini dipisahkan dari indikator pengamatan, dan tidak ada produk atau terapi yang direkomendasikan berdasarkan warna.</p>
+
+                </div>
+         {{-- ==================== Observasi Mikroskopis oleh Operator ==================== --}}
                 <div class="lba-ws__block" data-ws-observation>
                     <p class="lba-ws__block-title">{{ __('lba.ws_observation_title') }}</p>
                     <p class="lba-ws__hint mb-3">{{ __('lba.ws_observation_hint') }}</p>
@@ -326,40 +376,6 @@
                         </div>
                     </form>
                 </div>
-
-                <div class="lba-ws__block">
-                    <p class="lba-ws__block-title">{{ __('lba.ws_selected_annotation') }}</p>
-                    <div class="lba-ws__field">
-                        <label class="lba-ws__label" for="lba-ws-label">{{ __('lba.ws_label') }}</label>
-                        <input class="lba-ws__input" id="lba-ws-label" type="text" data-ws-label>
-                    </div>
-                    <div class="lba-ws__field">
-                        <label class="lba-ws__label" for="lba-ws-notes">{{ __('lba.ws_notes') }}</label>
-                        <textarea class="lba-ws__textarea" id="lba-ws-notes" data-ws-notes></textarea>
-                    </div>
-                    <div class="lba-ws__statusrow">
-                        <span class="lba-ws__hint" data-ws-selected-hint>{{ __('lba.ws_selected_none') }}</span>
-                        <button class="lba-ws__btn lba-ws__btn--danger hidden" type="button" data-ws-delete>
-                            <i data-lucide="trash-2"></i> {{ __('common.delete') }}
-                        </button>
-                    </div>
-                    <p class="lba-ws__hint">{{ __('lba.ws_annotation_hint') }}</p>
-                </div>
-
-                <div class="lba-ws__block">
-                    <p class="lba-ws__block-title">{{ __('lba.ws_annotations') }} (<span data-ws-annotations-count>0</span>)</p>
-                    <ul class="lba-ws__list" data-ws-annotations></ul>
-                </div>
-
-                <div class="lba-ws__block">
-                    <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
-                    <ul class="lba-ws__list" data-ws-jobs></ul>
-                    <ul class="lba-ws__list" data-ws-detections></ul>
-                    <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
-                </div>
-            </aside>
-        </div>
-
         {{-- ==================== Kartu Hasil Asesmen Indikator ==================== --}}
         <div class="lba-ws__block lba-ws__results" data-ws-results>
             <p class="lba-ws__block-title">{{ __('lba.ws_results_title') }}</p>
@@ -451,7 +467,12 @@
                 </div>
             </div>
         </div>
-
+ <div class="lba-ws__block">
+                    <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
+                    <ul class="lba-ws__list" data-ws-jobs></ul>
+                    <ul class="lba-ws__list" data-ws-detections></ul>
+                    <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
+                </div>
         {{-- ==================== Modal unggah gambar ==================== --}}
         <div class="modal-overlay" id="lba-ws-upload-modal" data-modal data-ws-upload-modal>
             <div class="modal-box w-full max-w-lg">
