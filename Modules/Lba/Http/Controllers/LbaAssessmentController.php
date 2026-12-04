@@ -155,9 +155,14 @@ class LbaAssessmentController extends BaseCrudController
             ->get();
 
         // Hasil asesmen indikator (lba_assessments_results) untuk pemeriksaan ini.
+        // Filter by examinations_id, patient_id, appointment_id.
         $assessmentResults = LbaAssessmentResult::with(['assessment', 'itemPemeriksaan', 'staffUser'])
-            ->where('examinations_id', $examination->id)
-            ->orderByDesc('created_at')
+            ->join('lba_examinations', 'lba_assessments_results.examinations_id', '=', 'lba_examinations.id')
+            ->where('lba_assessments_results.examinations_id', $examination->id)
+            ->where('lba_examinations.patient_id', $examination->patient_id)
+            ->where('lba_examinations.appointment_id', $examination->appointment_id)
+            ->select('lba_assessments_results.*')
+            ->orderByDesc('lba_assessments_results.created_at')
             ->get();
 
         // Analisis AI: deteksi & pekerjaan analisis.
@@ -460,9 +465,16 @@ class LbaAssessmentController extends BaseCrudController
             ->get();
 
         // Hasil indikator yang sudah dicatat untuk pemeriksaan ini.
+        // Filtered by examinations_id, patient_id, and appointment_id (join to
+        // lba_examinations karena lba_assessments_results hanya menyimpan
+        // examinations_id).
         $results = LbaAssessmentResult::with(['assessment', 'itemPemeriksaan', 'staffUser'])
-            ->where('examinations_id', $examination->id)
-            ->orderByDesc('created_at')
+            ->join('lba_examinations', 'lba_assessments_results.examinations_id', '=', 'lba_examinations.id')
+            ->where('lba_assessments_results.examinations_id', $examination->id)
+            ->where('lba_examinations.patient_id', $examination->patient_id)
+            ->where('lba_examinations.appointment_id', $examination->appointment_id)
+            ->select('lba_assessments_results.*')
+            ->orderByDesc('lba_assessments_results.created_at')
             ->get();
 
         // Asesmen terbaru (untuk nilai Fase Program & Merek saat ini).
