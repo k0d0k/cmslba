@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('item_pemeriksaans', function (Blueprint $table) {
-            $table->string('short')->nullable()->after('name');
+            $table->integer('short')->nullable()->after('name');
         });
 
         // Isi sementara sesuai id agar kolom tidak kosong pada data yang sudah ada.
