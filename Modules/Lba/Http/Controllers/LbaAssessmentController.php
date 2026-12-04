@@ -143,13 +143,29 @@ class LbaAssessmentController extends BaseCrudController
         $this->authorizeAbility('view');
 
         $examination = LbaExamination::with([
-            'patient', 'branch', 'examinationStatus', 'operator', 'latestAssessment',
+            'patient', 'branch', 'examinationStatus', 'operator',
+            'latestAssessment.brand',
             'appointment.patient', 'appointment.branch', 'appointment.serviceType',
             'appointment.staffUser', 'appointment.status', 'appointment.event',
         ])->findOrFail($examination);
 
         $events = LbaExaminationEvent::where('examination_id', $examination->id)
             ->orderByDesc('occurred_at')
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Hasil asesmen indikator (lba_assessments_results) untuk pemeriksaan ini.
+        $assessmentResults = LbaAssessmentResult::with(['assessment', 'itemPemeriksaan', 'staffUser'])
+            ->where('examinations_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Analisis AI: deteksi & pekerjaan analisis.
+        $detections = LbaDetection::where('examination_id', $examination->id)
+            ->orderByDesc('confidence')
+            ->get();
+
+        $jobs = LbaAnalysisJob::where('examination_id', $examination->id)
             ->orderByDesc('created_at')
             ->get();
 
@@ -160,6 +176,9 @@ class LbaAssessmentController extends BaseCrudController
             'appointment'  => $examination->appointment,
             'patient'      => $examination->patient,
             'events'       => $events,
+            'assessmentResults' => $assessmentResults,
+            'detections'   => $detections,
+            'jobs'         => $jobs,
             'selectedMitra' => $this->currentMitra(),
             'canCreate'    => $this->can('create'),
             'canUpdate'    => $this->can('update'),

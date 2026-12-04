@@ -208,9 +208,9 @@
                     </div>
                 </div>
 
-                {{-- 5. Observasi Mikroskopis --}}
+                {{-- 5. Observasi Mikroskopis (dari workspace) --}}
                 <div class="card">
-                    <div class="card-header">5. Observasi Mikroskopis</div>
+                    <div class="card-header">5. {{ __('lba.ws_tab_observation') }}</div>
                     <div class="card-body grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             @if($imageUrl)
@@ -231,22 +231,114 @@
                         </div>
                         <div class="space-y-3">
                             <div>
-                                <label class="form-label text-xs">Area Pengamatan</label>
-                                <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $answerText('OBSERVATION_AREA') }}</div>
+                                <label class="form-label text-xs">{{ __('lba.ws_observation_area') }}</label>
+                                <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $examination->observation_area ?: '-' }}</div>
                             </div>
                             <div>
-                                <label class="form-label text-xs">Catatan Temuan</label>
-                                <div class="form-control bg-slate-50 text-slate-600 text-sm min-h-[5rem] whitespace-pre-line">{{ $answerText('OPERATOR_OBSERVATION') }}</div>
+                                <label class="form-label text-xs">{{ __('lba.ws_rbc_visual') }}</label>
+                                <div class="form-control bg-slate-50 text-slate-600 text-sm min-h-[5rem] whitespace-pre-line">{{ $examination->rbc_visual_description ?: '-' }}</div>
                             </div>
                             <div>
-                                <label class="form-label text-xs">Kualitas Gambar</label>
-                                <div class="flex items-center gap-1 text-amber-400">
-                                    @for($i = 1; $i <= 5; $i++)
-                                        <i data-lucide="star" class="w-4 h-4 {{ $i <= 4 ? 'fill-amber-400' : 'text-slate-200' }}"></i>
-                                    @endfor
-                                </div>
+                                <label class="form-label text-xs">{{ __('lba.ws_cell_distribution') }}</label>
+                                <div class="form-control bg-slate-50 text-slate-600 text-sm min-h-[5rem] whitespace-pre-line">{{ $examination->cell_distribution_description ?: '-' }}</div>
                             </div>
                         </div>
+                        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="form-label text-xs">{{ __('lba.ws_visible_structure') }}</label>
+                                <div class="form-control bg-slate-50 text-slate-600 text-sm min-h-[5rem] whitespace-pre-line">{{ $examination->visible_structure_description ?: '-' }}</div>
+                            </div>
+                            <div>
+                                <label class="form-label text-xs">{{ __('lba.ws_motion_observation') }}</label>
+                                <div class="form-control bg-slate-50 text-slate-600 text-sm min-h-[5rem] whitespace-pre-line">{{ $examination->motion_observation ?: '-' }}</div>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="form-label text-xs">{{ __('lba.ws_operator_observation') }}</label>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm min-h-[5rem] whitespace-pre-line">{{ $examination->operator_observation ?: '-' }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 6. Fase Program --}}
+                <div class="card">
+                    <div class="card-header">6. {{ __('lba.ws_tab_program') }}</div>
+                    <div class="card-body grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="form-label text-xs">{{ __('lba.program_phase') }}</label>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ optional($assessment)->program_phase ?: '-' }}</div>
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">{{ __('common.brand') }}</label>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ optional(optional($assessment)->brand)->name ?: '-' }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 7. Hasil Asesmen Indikator --}}
+                <div class="card">
+                    <div class="card-header">7. {{ __('lba.ws_tab_results') }}</div>
+                    <div class="card-body">
+                        @php
+                            $ratedItemIds = $assessmentResults->pluck('item_pemeriksaans_id')->filter()->unique();
+                            $countHijau = $assessmentResults->where('result', 'hijau')->count();
+                            $countKuning = $assessmentResults->where('result', 'kuning')->count();
+                            $countMerah = $assessmentResults->where('result', 'merah')->count();
+                        @endphp
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                            <div class="rounded-lg border border-slate-200 p-3">
+                                <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('lba.ws_results_summary_hijau') }}</p>
+                                <p class="text-2xl font-bold text-green-600">{{ $countHijau }}</p>
+                            </div>
+                            <div class="rounded-lg border border-slate-200 p-3">
+                                <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('lba.ws_results_summary_kuning') }}</p>
+                                <p class="text-2xl font-bold text-amber-500">{{ $countKuning }}</p>
+                            </div>
+                            <div class="rounded-lg border border-slate-200 p-3">
+                                <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('lba.ws_results_summary_merah') }}</p>
+                                <p class="text-2xl font-bold text-red-500">{{ $countMerah }}</p>
+                            </div>
+                            <div class="rounded-lg border border-slate-200 p-3">
+                                <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">{{ __('lba.ws_results_summary_unrated') }}</p>
+                                <p class="text-2xl font-bold text-cyan-500">{{ $assessmentResults->count() > 0 ? max(0, \Modules\ItemPemeriksaan\Models\ItemPemeriksaan::where('is_active', 1)->count() - $ratedItemIds->count()) : \Modules\ItemPemeriksaan\Models\ItemPemeriksaan::where('is_active', 1)->count() }}</p>
+                            </div>
+                        </div>
+                        @if($assessmentResults->isNotEmpty())
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm border border-slate-200 rounded">
+                                    <thead class="bg-slate-50 text-slate-500">
+                                        <tr>
+                                            <th class="px-3 py-2 text-left">{{ __('lba.ws_results_search_indicator') }}</th>
+                                            <th class="px-3 py-2 text-left">{{ __('lba.ws_results_result') }}</th>
+                                            <th class="px-3 py-2 text-left">{{ __('lba.ws_results_note') }}</th>
+                                            <th class="px-3 py-2 text-left">{{ __('common.staff') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($assessmentResults as $r)
+                                            <tr class="border-t border-slate-100 align-top">
+                                                <td class="px-3 py-2 font-medium text-slate-700">{{ optional($r->itemPemeriksaan)->name ?: '-' }}</td>
+                                                <td class="px-3 py-2">
+                                                    @if($r->result)
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase
+                                                            {{ $r->result === 'hijau' ? 'bg-green-100 text-green-700' : ($r->result === 'kuning' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700') }}">
+                                                            {{ $r->result }}
+                                                        </span>
+                                                    @else
+                                                        -
+                                                    @endif
+                                                </td>
+                                                <td class="px-3 py-2 text-slate-600 whitespace-pre-line">{{ $r->note ?: '-' }}</td>
+                                                <td class="px-3 py-2 text-slate-500 text-xs">{{ optional($r->staffUser)->name ?: '-' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <p class="text-slate-400 text-sm">{{ __('lba.ws_results_empty') }}</p>
+                        @endif
+                        <p class="text-xs text-slate-400 mt-3">{{ __('lba.ws_results_summary_hint') }}</p>
                     </div>
                 </div>
 
@@ -324,24 +416,41 @@
                                 </div>
                                 <div class="flex-1">
                                     <p class="font-semibold text-slate-800">{{ $aiVerdict }}</p>
-                                    <p class="text-xs text-slate-400">Tidak ditemukan indikasi abnormalitas signifikan</p>
+                                    <p class="text-xs text-slate-400">
+                                        @if($detections->isNotEmpty())
+                                            {{ $detections->count() }} {{ __('lba.ws_ai_analysis') }}
+                                        @else
+                                            Tidak ditemukan indikasi abnormalitas signifikan
+                                        @endif
+                                    </p>
                                 </div>
                             </div>
+                            @if($detections->isNotEmpty())
+                                <div class="mt-2 max-h-32 overflow-y-auto space-y-1">
+                                    @foreach($detections->take(8) as $det)
+                                        <div class="flex items-center justify-between text-xs px-2 py-1 bg-slate-50 rounded">
+                                            <span class="font-medium text-slate-700">{{ $det->label ?: '-' }}</span>
+                                            <span class="text-slate-500">{{ number_format(($det->confidence ?? 0) * 100, 1) }}%</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
                             <div class="mt-2 grid grid-cols-2 gap-1 text-xs text-slate-500">
                                 <span>Model: {{ $latestJob?->model_name ?: 'LBA-AI v1.0.0' }}</span>
                                 <span>Waktu: {{ $fmtDt($latestJob?->completed_at) }}</span>
                             </div>
+                            <p class="text-xs text-slate-400 mt-2">{{ __('lba.ws_ai_hint') }}</p>
                         </div>
 
                         {{-- Ringkasan & Interpretasi --}}
                         <div class="grid grid-cols-2 gap-3">
                             <div class="rounded-lg border border-slate-200 p-3">
                                 <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1"><i data-lucide="file-text" class="w-4 h-4 text-indigo-500"></i> {{ __('assessment.result_summary') }}</p>
-                                <p class="text-xs text-slate-600 whitespace-pre-line">{{ $answerText('RBC_VISUAL_DESCRIPTION') !== '-' ? $answerText('RBC_VISUAL_DESCRIPTION') : 'Struktur sel darah merah tampak normal dengan distribusi yang merata.' }}</p>
+                                <p class="text-xs text-slate-600 whitespace-pre-line">{{ $examination->rbc_visual_description ?: 'Struktur sel darah merah tampak normal dengan distribusi yang merata.' }}</p>
                             </div>
                             <div class="rounded-lg border border-slate-200 p-3">
                                 <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1"><i data-lucide="stethoscope" class="w-4 h-4 text-indigo-500"></i> {{ __('assessment.result_interpretation') }}</p>
-                                <p class="text-xs text-slate-600 whitespace-pre-line">{{ $answerText('CLINICAL_REVIEW_NOTES') !== '-' ? $answerText('CLINICAL_REVIEW_NOTES') : 'Hasil LBA dalam batas normal. Tetap lakukan evaluasi klinis secara menyeluruh.' }}</p>
+                                <p class="text-xs text-slate-600 whitespace-pre-line">{{ $examination->operator_observation ?: 'Hasil LBA dalam batas normal. Tetap lakukan evaluasi klinis secara menyeluruh.' }}</p>
                             </div>
                         </div>
 

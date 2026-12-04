@@ -10,6 +10,7 @@ use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Appointments\Models\AppointmentStatus;
 use Modules\Cabang\Models\Cabang;
 use Modules\Lba\Models\LbaAnalysisJob;
+use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
@@ -413,7 +414,7 @@ class LbaExaminationController extends BaseCrudController
             'patient', 'branch', 'examinationStatus', 'operator',
             'appointment.patient', 'appointment.branch', 'appointment.serviceType',
             'appointment.staffUser', 'appointment.status', 'appointment.event',
-            'latestAssessment',
+            'latestAssessment.brand',
         ])->findOrFail($examination);
 
         $images = LbaImage::where('examination_id', $examination->id)
@@ -425,6 +426,12 @@ class LbaExaminationController extends BaseCrudController
             ->get();
 
         $jobs = LbaAnalysisJob::where('examination_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Hasil asesmen indikator (lba_assessments_results) dari workspace.
+        $assessmentResults = LbaAssessmentResult::with(['assessment', 'itemPemeriksaan', 'staffUser'])
+            ->where('examinations_id', $examination->id)
             ->orderByDesc('created_at')
             ->get();
 
@@ -466,6 +473,7 @@ class LbaExaminationController extends BaseCrudController
             'images' => $images,
             'detections' => $detections,
             'jobs' => $jobs,
+            'assessmentResults' => $assessmentResults,
             'events' => $events,
             'sexLabels' => $sexLabels,
             'modeLabels' => $modeLabels,
