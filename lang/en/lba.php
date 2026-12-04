@@ -179,6 +179,7 @@ return [
     'ws_results_edit'               => 'Edit',
     'ws_results_update'             => 'Update Result',
     'ws_results_cancel'             => 'Cancel',
+    'ws_results_delete'             => 'Delete',
     'ws_results_updated'            => 'Indicator result updated.',
     'ws_results_deleted'            => 'Indicator result deleted.',
     'ws_results_delete_error'       => 'Failed to delete indicator result.',
@@ -188,6 +189,11 @@ return [
     'ws_results_delete_no'          => 'Cancel',
     'ws_results_color_required'     => 'Choose a result (green/yellow/red).',
     'ws_results_editing'            => 'Editing indicator result.',
+    'ws_results_summary_hijau'      => 'Green',
+    'ws_results_summary_kuning'     => 'Yellow',
+    'ws_results_summary_merah'      => 'Red',
+    'ws_results_summary_unrated'    => 'Unrated',
+    'ws_results_summary_hint'       => 'These numbers summarize internal review priority over labels that are reference-only and not yet validated. They are not disease risk probability, diagnostic classification, or patient results.',
 
     // Workspace Tabs
     'ws_tab_program'                => 'Program Phase',

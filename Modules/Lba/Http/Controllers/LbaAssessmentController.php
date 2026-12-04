@@ -463,9 +463,10 @@ class LbaAssessmentController extends BaseCrudController
 
         // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
         $config = [
-            'examinationId' => $examination->id,
-            'canAnnotate'   => $this->can('update'),
-            'csrf'          => csrf_token(),
+            'examinationId'   => $examination->id,
+            'canAnnotate'     => $this->can('update'),
+            'totalIndicators' => $itemPemeriksaans->count(),
+            'csrf'            => csrf_token(),
             'urls'          => [
                 'annotationStore'   => route($this->routeName . '.annotations.store', $examination->getRouteKey()),
                 'annotationUpdate'  => route($this->routeName . '.annotations.update', [$examination->getRouteKey(), '__ID__']),
@@ -537,6 +538,11 @@ class LbaAssessmentController extends BaseCrudController
                 'resultDeleteNo'          => __('lba.ws_results_delete_no'),
                 'resultEditing'           => __('lba.ws_results_editing'),
                 'resultEmpty'             => __('lba.ws_results_empty'),
+                'resultSummaryHijau'      => __('lba.ws_results_summary_hijau'),
+                'resultSummaryKuning'     => __('lba.ws_results_summary_kuning'),
+                'resultSummaryMerah'      => __('lba.ws_results_summary_merah'),
+                'resultSummaryUnrated'    => __('lba.ws_results_summary_unrated'),
+                'resultSummaryHint'       => __('lba.ws_results_summary_hint'),
                 'programSaved'            => __('lba.ws_program_saved'),
                 'programSaveError'        => __('lba.ws_program_save_error'),
             ],

@@ -124,6 +124,24 @@
         .lba-ws__color-btn[data-value="kuning"] .lba-ws__color-swatch { background: #facc15; }
         .lba-ws__color-btn[data-value="merah"] .lba-ws__color-swatch { background: #f87171; }
 
+        .lba-ws__summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+        @media (min-width: 720px) { .lba-ws__summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        .lba-ws__summary-card {
+            padding: 0.875rem 1rem; border: 1px solid var(--lba-ws-line);
+            border-radius: 0.75rem; background: rgba(255,255,255,0.03);
+            display: flex; flex-direction: column; gap: 0.25rem;
+        }
+        .lba-ws__summary-label {
+            font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em;
+            text-transform: uppercase; color: var(--lba-ws-muted);
+        }
+        .lba-ws__summary-value { font-size: 2rem; font-weight: 800; line-height: 1.1; color: #fff; }
+        .lba-ws__summary-card[data-color="hijau"] .lba-ws__summary-value { color: #4ade80; }
+        .lba-ws__summary-card[data-color="kuning"] .lba-ws__summary-value { color: #facc15; }
+        .lba-ws__summary-card[data-color="merah"] .lba-ws__summary-value { color: #f87171; }
+        .lba-ws__summary-card[data-color="unrated"] .lba-ws__summary-value { color: var(--lba-ws-bright); }
+        .lba-ws__summary-hint { font-size: 0.75rem; color: var(--lba-ws-muted); margin: 0 0 1rem; }
+
         .lba-ws__result-item {
             display: flex; flex-direction: column; gap: 0.5rem;
             padding: 0.75rem; border: 1px solid var(--lba-ws-line);
@@ -496,6 +514,34 @@
                     </button>
                 </div>
             </form>
+
+            {{-- Ringkasan jumlah hasil per warna --}}
+            @php
+                $ratedItemIds = $results->pluck('item_pemeriksaans_id')->filter()->unique();
+                $countHijau = $results->where('result', 'hijau')->count();
+                $countKuning = $results->where('result', 'kuning')->count();
+                $countMerah = $results->where('result', 'merah')->count();
+                $countUnrated = max(0, $itemPemeriksaans->count() - $ratedItemIds->count());
+            @endphp
+            <div class="lba-ws__summary" data-ws-results-summary>
+                <div class="lba-ws__summary-card" data-color="hijau">
+                    <span class="lba-ws__summary-label">{{ __('lba.ws_results_summary_hijau') }}</span>
+                    <span class="lba-ws__summary-value" data-ws-summary-count="hijau">{{ $countHijau }}</span>
+                </div>
+                <div class="lba-ws__summary-card" data-color="kuning">
+                    <span class="lba-ws__summary-label">{{ __('lba.ws_results_summary_kuning') }}</span>
+                    <span class="lba-ws__summary-value" data-ws-summary-count="kuning">{{ $countKuning }}</span>
+                </div>
+                <div class="lba-ws__summary-card" data-color="merah">
+                    <span class="lba-ws__summary-label">{{ __('lba.ws_results_summary_merah') }}</span>
+                    <span class="lba-ws__summary-value" data-ws-summary-count="merah">{{ $countMerah }}</span>
+                </div>
+                <div class="lba-ws__summary-card" data-color="unrated">
+                    <span class="lba-ws__summary-label">{{ __('lba.ws_results_summary_unrated') }}</span>
+                    <span class="lba-ws__summary-value" data-ws-summary-count="unrated">{{ $countUnrated }}</span>
+                </div>
+            </div>
+            <p class="lba-ws__summary-hint">{{ __('lba.ws_results_summary_hint') }}</p>
 
             {{-- Daftar hasil yang sudah dicatat --}}
             <div>
@@ -1539,6 +1585,12 @@
                 status: $('[data-ws-result-status]'),
                 list: $('[data-ws-results-list]'),
                 count: $('[data-ws-results-count]'),
+                summary: {
+                    hijau:   $('[data-ws-summary-count="hijau"]'),
+                    kuning:  $('[data-ws-summary-count="kuning"]'),
+                    merah:   $('[data-ws-summary-count="merah"]'),
+                    unrated: $('[data-ws-summary-count="unrated"]'),
+                },
             };
             const DEFAULT_RESULT_COLOR = 'hijau';
             let selectedResultColor = DEFAULT_RESULT_COLOR;
@@ -1658,6 +1710,26 @@
                 return p;
             }
 
+            // Hitung ulang ringkasan jumlah hasil (hijau/kuning/merah) dan indikator
+            // yang belum dinilai, berdasarkan item yang dirender di daftar hasil.
+            function updateResultCounts() {
+                const items = res.list ? res.list.querySelectorAll('[data-result-id]') : [];
+                const counts = { hijau: 0, kuning: 0, merah: 0 };
+                const seenItemIds = new Set();
+                items.forEach((item) => {
+                    const color = (item.dataset.result || '').toLowerCase();
+                    if (counts.hasOwnProperty(color)) counts[color]++;
+                    const itemId = item.dataset.itemId;
+                    if (itemId) seenItemIds.add(itemId);
+                });
+                const totalIndicators = parseInt(cfg.totalIndicators || '0', 10);
+                const unrated = Math.max(0, totalIndicators - seenItemIds.size);
+                if (res.summary.hijau)   res.summary.hijau.textContent   = String(counts.hijau);
+                if (res.summary.kuning)  res.summary.kuning.textContent  = String(counts.kuning);
+                if (res.summary.merah)   res.summary.merah.textContent   = String(counts.merah);
+                if (res.summary.unrated) res.summary.unrated.textContent = String(unrated);
+            }
+
             function upsertResultItem(data) {
                 if (!res.list) return;
                 const node = renderResultItem(data);
@@ -1673,6 +1745,7 @@
                     }
                 }
                 if (window.initIcons) window.initIcons(root);
+                updateResultCounts();
             }
 
             async function deleteResultItem(item) {
@@ -1708,6 +1781,7 @@
                     if (res.list && !res.list.querySelector('[data-result-id]')) {
                         res.list.appendChild(resultItemEmpty());
                     }
+                    updateResultCounts();
                     if (window.Swal) {
                         window.Swal.fire({
                             icon: 'success',
@@ -1803,6 +1877,9 @@
             if (res.indicator && window.initSelect2) {
                 window.initSelect2(root);
             }
+
+            // Pastikan ringkasan jumlah selaras dengan daftar yang dirender.
+            updateResultCounts();
 
             // ------------------------------------------------------------------
             // Tab navigasi (Fase Program / Observasi / Hasil / AI)

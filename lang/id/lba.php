@@ -179,6 +179,7 @@ return [
     'ws_results_edit'               => 'Edit',
     'ws_results_update'             => 'Perbarui Hasil',
     'ws_results_cancel'             => 'Batal',
+    'ws_results_delete'             => 'Hapus',
     'ws_results_updated'            => 'Hasil indikator diperbarui.',
     'ws_results_deleted'            => 'Hasil indikator dihapus.',
     'ws_results_delete_error'       => 'Gagal menghapus hasil indikator.',
@@ -188,6 +189,11 @@ return [
     'ws_results_delete_no'          => 'Batal',
     'ws_results_color_required'     => 'Pilih hasil (hijau/kuning/merah).',
     'ws_results_editing'            => 'Sedang mengedit hasil indikator.',
+    'ws_results_summary_hijau'      => 'Hijau',
+    'ws_results_summary_kuning'     => 'Kuning',
+    'ws_results_summary_merah'      => 'Merah',
+    'ws_results_summary_unrated'    => 'Belum Dinilai',
+    'ws_results_summary_hint'       => 'Angka ini merangkum prioritas tinjauan internal atas label yang hanya referensi dan belum tervalidasi. Ini bukan probabilitas risiko penyakit, klasifikasi diagnostik, atau hasil untuk pasien.',
 
     // Tab Workspace
     'ws_tab_program'                => 'Fase Program',
