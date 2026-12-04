@@ -36,4 +36,5 @@ return [
     Modules\User\Providers\UserServiceProvider::class,
     Modules\Website\Providers\WebsiteServiceProvider::class,
     Modules\ItemPemeriksaan\Providers\ItemPemeriksaanServiceProvider::class,
+    Modules\PhaseProgram\Providers\PhaseProgramServiceProvider::class,
 ];
