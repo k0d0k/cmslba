@@ -176,4 +176,18 @@ return [
     'ws_results_indicator_required' => 'Pilih indikator terlebih dahulu.',
     'ws_results_saved'              => 'Hasil indikator tersimpan.',
     'ws_results_save_error'         => 'Gagal menyimpan hasil indikator.',
+
+    // Tab Workspace
+    'ws_tab_program'                => 'Fase Program',
+    'ws_tab_observation'            => 'Observasi Mikroskopis oleh Operator',
+    'ws_tab_results'                => 'Hasil Asesmen Indikator',
+    'ws_tab_ai'                     => 'Analisis AI',
+
+    // Fase Program
+    'ws_program_phase'              => 'Fase Program',
+    'ws_program_phase_placeholder'  => 'Pilih fase program',
+    'ws_program_brand_placeholder'  => 'Pilih merek',
+    'ws_program_hint'               => 'Fase program diambil dari tabel phase_programs, merek dari relasi mitra_brands.',
+    'ws_program_saved'              => 'Fase program tersimpan.',
+    'ws_program_save_error'         => 'Gagal menyimpan fase program.',
 ];

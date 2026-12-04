@@ -17,6 +17,7 @@ use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
 use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
+use Modules\PhaseProgram\Models\PhaseProgram;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -319,6 +320,52 @@ class LbaAssessmentController extends BaseCrudController
     }
 
     /**
+     * Simpan Fase Program & Merek (brand) pada asesmen pemeriksaan.
+     *
+     * Fase program bersumber dari tabel `phase_programs`, sedangkan merek
+     * bersumber dari relasi mitra → `mitra_brands` (brands). Nilai disimpan ke
+     * asesmen terbaru (`lba_assessments.program_phase` & `brand_id`); bila belum
+     * ada asesmen, dibuatkan asesmen draf baru.
+     */
+    public function saveProgramPhase(Request $request, $examination)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'program_phase' => ['nullable', 'string', 'max:255'],
+            'brand_id'      => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $assessment = LbaAssessment::where('examination_id', $examination->id)
+            ->latest('created_at')
+            ->first();
+
+        if ($assessment) {
+            $assessment->fill([
+                'program_phase' => $data['program_phase'] ?: 'not_specified',
+                'brand_id'      => $data['brand_id'] ?: null,
+                'last_saved_at' => now(),
+            ])->save();
+        } else {
+            LbaAssessment::create([
+                'examination_id'  => $examination->id,
+                'catalog_version' => 'default',
+                'mode'            => $examination->mode ?: 'manual',
+                'status'          => 'draft',
+                'program_phase'   => $data['program_phase'] ?: 'not_specified',
+                'brand_id'        => $data['brand_id'] ?: null,
+                'assessed_by'     => auth()->id(),
+                'last_saved_at'   => now(),
+                'created_by'      => auth()->id(),
+            ]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
      * Ruang Kerja Mikroskop LBA (clone halaman "workspace") untuk satu pemeriksaan.
      *
      * Menampilkan citra mikroskop dengan penggeseran/zoom, alat anotasi
@@ -366,6 +413,26 @@ class LbaAssessmentController extends BaseCrudController
             ->orderByDesc('created_at')
             ->get();
 
+        // Asesmen terbaru (untuk nilai Fase Program & Merek saat ini).
+        $currentAssessment = $assessments->first();
+
+        // Daftar Fase Program (tabel phase_programs) untuk pilihan.
+        $phasePrograms = PhaseProgram::where('is_active', 1)
+            ->orderBy('name')
+            ->get();
+
+        // Merek milik mitra aktif (relasi mitra → mitra_brands → brands).
+        $mitra = $this->currentMitra();
+        $mitraBrands = $mitra
+            ? $mitra->brands()->orderBy('name')->get()
+            : collect();
+        // Bila mitra belum punya merek terdaftar, tampilkan seluruh merek aktif.
+        if ($mitraBrands->isEmpty()) {
+            $mitraBrands = \Modules\Brand\Models\Brand::where('is_active', 1)
+                ->orderBy('name')
+                ->get();
+        }
+
         // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
         $config = [
             'examinationId' => $examination->id,
@@ -378,6 +445,7 @@ class LbaAssessmentController extends BaseCrudController
                 'imageStore'        => route($this->routeName . '.images.store', $examination->getRouteKey()),
                 'observationStore'  => route($this->routeName . '.observation.save', $examination->getRouteKey()),
                 'resultStore'       => route($this->routeName . '.results.store', $examination->getRouteKey()),
+                'programStore'      => route($this->routeName . '.program.save', $examination->getRouteKey()),
             ],
             'observation' => [
                 'observation_area'              => $examination->observation_area,
@@ -427,6 +495,8 @@ class LbaAssessmentController extends BaseCrudController
                 'resultIndicatorRequired' => __('lba.ws_results_indicator_required'),
                 'resultSaved'             => __('lba.ws_results_saved'),
                 'resultSaveError'         => __('lba.ws_results_save_error'),
+                'programSaved'            => __('lba.ws_program_saved'),
+                'programSaveError'        => __('lba.ws_program_save_error'),
             ],
             'images' => $images->map(fn (LbaImage $image) => $this->imagePayload($image))->values(),
             'annotations' => $annotations->map(fn (LbaAnnotation $a) => $this->annotationPayload($a))->values(),
@@ -459,6 +529,9 @@ class LbaAssessmentController extends BaseCrudController
             'assessments'      => $assessments,
             'itemPemeriksaans' => $itemPemeriksaans,
             'results'          => $results,
+            'currentAssessment' => $currentAssessment,
+            'phasePrograms'    => $phasePrograms,
+            'mitraBrands'      => $mitraBrands,
         ]);
     }
 

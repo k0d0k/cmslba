@@ -176,4 +176,18 @@ return [
     'ws_results_indicator_required' => 'Please select an indicator first.',
     'ws_results_saved'              => 'Indicator result saved.',
     'ws_results_save_error'         => 'Failed to save indicator result.',
+
+    // Workspace Tabs
+    'ws_tab_program'                => 'Program Phase',
+    'ws_tab_observation'            => 'Microscopic Observation by Operator',
+    'ws_tab_results'                => 'Indicator Assessment Results',
+    'ws_tab_ai'                     => 'AI Analysis',
+
+    // Program Phase
+    'ws_program_phase'              => 'Program Phase',
+    'ws_program_phase_placeholder'  => 'Select program phase',
+    'ws_program_brand_placeholder'  => 'Select brand',
+    'ws_program_hint'               => 'Program phase comes from the phase_programs table, brand from the mitra_brands relation.',
+    'ws_program_saved'              => 'Program phase saved.',
+    'ws_program_save_error'         => 'Failed to save program phase.',
 ];

@@ -155,6 +155,20 @@
         .select2-container--default .select2-results__option { color: rgba(255,255,255,0.92); }
         .select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--lba-ws-teal); color: #fff; }
         .select2-container--default .select2-results__option[aria-selected="true"] { background: rgba(10,165,166,0.28); color: #fff; }
+
+        /* ==================== Tab (Fase Program / Observasi / Hasil / AI) ==================== */
+        .lba-ws__tabs { margin-top: 1rem; }
+        .lba-ws__tablist { display: flex; flex-wrap: wrap; gap: 0.375rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--lba-ws-line); margin-bottom: 0.875rem; }
+        .lba-ws__tab {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 0.875rem; border: 1px solid transparent; border-radius: 0.625rem;
+            background: transparent; color: var(--lba-ws-muted); font-size: 0.8125rem;
+            font-weight: 600; cursor: pointer;
+        }
+        .lba-ws__tab:hover { color: var(--lba-ws-fg); background: rgba(255,255,255,0.04); }
+        .lba-ws__tab.is-active { color: #fff; border-color: var(--lba-ws-bright); background: rgba(10,165,166,0.28); }
+        .lba-ws__tabpanel { display: none; flex-direction: column; gap: 0.75rem; }
+        .lba-ws__tabpanel.is-active { display: flex; }
     </style>
 
     <div class="lba-ws" id="lba-ws">
@@ -318,29 +332,56 @@
                
             </aside>
         </div>
-        <div class="lba-ws__block">
-                    <p class="lba-ws__block-title">Fase Program</p>
-                    <form data-ws-observation-form>
-                        <div class="lba-ws__field">
-                            <label class="lba-ws__label" for="lba-ws-obs-area">Fase Program</label>
-                            <select>
-                                <option>==diambil dari table phase_programs==</option>
-                            </select>
+        {{-- ==================== Tab: Fase Program / Observasi / Hasil / AI ==================== --}}
+        <div class="lba-ws__block lba-ws__tabs" data-ws-tabs>
+            <div class="lba-ws__tablist" role="tablist">
+                <button class="lba-ws__tab is-active" type="button" role="tab" data-ws-tab="program">
+                    <i data-lucide="git-branch"></i> {{ __('lba.ws_tab_program') }}
+                </button>
+                <button class="lba-ws__tab" type="button" role="tab" data-ws-tab="observation">
+                    <i data-lucide="microscope"></i> {{ __('lba.ws_tab_observation') }}
+                </button>
+                <button class="lba-ws__tab" type="button" role="tab" data-ws-tab="results">
+                    <i data-lucide="list-checks"></i> {{ __('lba.ws_tab_results') }}
+                </button>
+                <button class="lba-ws__tab" type="button" role="tab" data-ws-tab="ai">
+                    <i data-lucide="sparkles"></i> {{ __('lba.ws_tab_ai') }}
+                </button>
+            </div>
 
-                        </div>
-                         <div class="lba-ws__field">
-                            <label class="lba-ws__label" for="lba-ws-obs-area">Brand</label>
-                            <select>
-                                <option>==default dari brand mitra table `mitra_brands ==</option>
-                            </select>
-
-                        </div>
+            {{-- Panel: Fase Program (relasi phase_programs + mitra_brands) --}}
+            <div class="lba-ws__tabpanel is-active" data-ws-panel="program">
+                <form data-ws-program-form>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-program-phase">{{ __('lba.ws_program_phase') }}</label>
+                        <select class="lba-ws__input" id="lba-ws-program-phase" data-ws-program-phase>
+                            <option value="">{{ __('lba.ws_program_phase_placeholder') }}</option>
+                            @foreach($phasePrograms as $phase)
+                                <option value="{{ $phase->name }}" @selected(optional($currentAssessment)->program_phase === $phase->name)>{{ $phase->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-program-brand">{{ __('common.brand') }}</label>
+                        <select class="lba-ws__input" id="lba-ws-program-brand" data-ws-program-brand>
+                            <option value="">{{ __('lba.ws_program_brand_placeholder') }}</option>
+                            @foreach($mitraBrands as $brand)
+                                <option value="{{ $brand->id }}" @selected((string) optional($currentAssessment)->brand_id === (string) $brand->id)>{{ $brand->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="lba-ws__statusrow">
+                        <span class="lba-ws__hint" data-ws-program-status></span>
+                        <button class="lba-ws__btn lba-ws__btn--primary" type="submit">
+                            <i data-lucide="save"></i> {{ __('lba.save') }}
+                        </button>
+                    </div>
                 </form>
-                    <p class="lba-ws__block-title">Fase program menjelaskan program terkait, bukan interpretasi medis. Fase ini dipisahkan dari indikator pengamatan, dan tidak ada produk atau terapi yang direkomendasikan berdasarkan warna.</p>
+                <p class="lba-ws__hint">{{ __('lba.ws_program_hint') }}</p>
+            </div>
 
-                </div>
-         {{-- ==================== Observasi Mikroskopis oleh Operator ==================== --}}
-                <div class="lba-ws__block" data-ws-observation>
+            {{-- Panel: Observasi Mikroskopis oleh Operator --}}
+            <div class="lba-ws__tabpanel" data-ws-panel="observation" data-ws-observation>
                     <p class="lba-ws__block-title">{{ __('lba.ws_observation_title') }}</p>
                     <p class="lba-ws__hint mb-3">{{ __('lba.ws_observation_hint') }}</p>
                     <form data-ws-observation-form>
@@ -376,8 +417,9 @@
                         </div>
                     </form>
                 </div>
-        {{-- ==================== Kartu Hasil Asesmen Indikator ==================== --}}
-        <div class="lba-ws__block lba-ws__results" data-ws-results>
+
+            {{-- Panel: Hasil Asesmen Indikator --}}
+            <div class="lba-ws__tabpanel" data-ws-panel="results">
             <p class="lba-ws__block-title">{{ __('lba.ws_results_title') }}</p>
 
             {{-- Info asesmen (pemeriksaan + merek) --}}
@@ -466,13 +508,16 @@
                     @endforelse
                 </div>
             </div>
+            </div>
+
+            {{-- Panel: Analisis AI --}}
+            <div class="lba-ws__tabpanel" data-ws-panel="ai">
+                <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
+                <ul class="lba-ws__list" data-ws-jobs></ul>
+                <ul class="lba-ws__list" data-ws-detections></ul>
+                <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
+            </div>
         </div>
- <div class="lba-ws__block">
-                    <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
-                    <ul class="lba-ws__list" data-ws-jobs></ul>
-                    <ul class="lba-ws__list" data-ws-detections></ul>
-                    <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
-                </div>
         {{-- ==================== Modal unggah gambar ==================== --}}
         <div class="modal-overlay" id="lba-ws-upload-modal" data-modal data-ws-upload-modal>
             <div class="modal-box w-full max-w-lg">
@@ -1571,6 +1616,60 @@
             // Inisialisasi select2 untuk pencarian indikator (bila belum).
             if (res.indicator && window.initSelect2) {
                 window.initSelect2(root);
+            }
+
+            // ------------------------------------------------------------------
+            // Tab navigasi (Fase Program / Observasi / Hasil / AI)
+            // ------------------------------------------------------------------
+            const tabs = $$('[data-ws-tab]');
+            const panels = $$('[data-ws-panel]');
+            tabs.forEach((tab) => tab.addEventListener('click', () => {
+                const target = tab.dataset.wsTab;
+                tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+                panels.forEach((p) => p.classList.toggle('is-active', p.dataset.wsPanel === target));
+            }));
+
+            // ------------------------------------------------------------------
+            // Fase Program (phase_programs + mitra_brands)
+            // ------------------------------------------------------------------
+            const prog = {
+                form: $('[data-ws-program-form]'),
+                phase: $('[data-ws-program-phase]'),
+                brand: $('[data-ws-program-brand]'),
+                status: $('[data-ws-program-status]'),
+            };
+
+            function setProgramStatus(text, isError) {
+                if (prog.status) {
+                    prog.status.textContent = text || '';
+                    prog.status.style.color = isError ? '#ffb4c6' : '';
+                }
+            }
+
+            if (prog.form) {
+                prog.form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const payload = {
+                        program_phase: prog.phase ? prog.phase.value : null,
+                        brand_id: prog.brand ? prog.brand.value : null,
+                    };
+                    const submitBtn = prog.form.querySelector('button[type="submit"]');
+                    if (submitBtn) submitBtn.disabled = true;
+                    try {
+                        const resp = await fetch(cfg.urls.programStore, {
+                            method: 'POST',
+                            headers: headers(),
+                            body: JSON.stringify(payload),
+                        });
+                        if (!resp.ok) throw new Error('save');
+                        setProgramStatus(labels.programSaved || 'Fase program tersimpan.', false);
+                        setTimeout(() => setProgramStatus('', false), 2000);
+                    } catch (err) {
+                        setProgramStatus(labels.programSaveError || 'Gagal menyimpan fase program.', true);
+                    } finally {
+                        if (submitBtn) submitBtn.disabled = false;
+                    }
+                });
             }
 
             setTool('select');
