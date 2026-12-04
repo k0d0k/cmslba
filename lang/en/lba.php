@@ -183,6 +183,10 @@ return [
     'ws_results_deleted'            => 'Indicator result deleted.',
     'ws_results_delete_error'       => 'Failed to delete indicator result.',
     'ws_results_delete_confirm'     => 'Delete this indicator result?',
+    'ws_results_delete_confirm_text' => 'Deleted data cannot be recovered.',
+    'ws_results_delete_yes'         => 'Yes, Delete',
+    'ws_results_delete_no'          => 'Cancel',
+    'ws_results_color_required'     => 'Choose a result (green/yellow/red).',
     'ws_results_editing'            => 'Editing indicator result.',
 
     // Workspace Tabs

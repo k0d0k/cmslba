@@ -469,7 +469,7 @@
                 <div class="lba-ws__field">
                     <label class="lba-ws__label">{{ __('lba.ws_results_result') }}</label>
                     <div class="lba-ws__color-group" data-ws-result-colors>
-                        <button type="button" class="lba-ws__color-btn" data-value="hijau">
+                        <button type="button" class="lba-ws__color-btn is-active" data-value="hijau">
                             <span class="lba-ws__color-swatch"></span> {{ __('lba.ws_results_color_hijau') }}
                         </button>
                         <button type="button" class="lba-ws__color-btn" data-value="kuning">
@@ -505,6 +505,7 @@
                         <div class="lba-ws__result-item"
                              data-result-id="{{ $r->id }}"
                              data-item-id="{{ $r->item_pemeriksaans_id }}"
+                             data-assessments-id="{{ $r->assessments_id }}"
                              data-result="{{ $r->result }}"
                              data-note="{{ $r->note }}">
                             <div class="lba-ws__result-head">
@@ -1539,7 +1540,8 @@
                 list: $('[data-ws-results-list]'),
                 count: $('[data-ws-results-count]'),
             };
-            let selectedResultColor = null;
+            const DEFAULT_RESULT_COLOR = 'hijau';
+            let selectedResultColor = DEFAULT_RESULT_COLOR;
             let editingResultId = null;
             const defaultResultSaveLabel = res.saveLabel ? res.saveLabel.textContent : (labels.resultSave || 'Simpan Hasil');
 
@@ -1550,12 +1552,18 @@
                 }
             }
 
-            function setResultColor(value) {
-                selectedResultColor = (selectedResultColor === value) ? null : value;
+            function applyResultColorButtons() {
                 res.colors.forEach((b) => b.classList.toggle('is-active', b.dataset.value === selectedResultColor));
             }
 
+            // Warna hasil wajib dipilih; klik selalu menetapkan (tidak toggle-off).
+            function setResultColor(value) {
+                selectedResultColor = value;
+                applyResultColorButtons();
+            }
+
             res.colors.forEach((b) => b.addEventListener('click', () => setResultColor(b.dataset.value)));
+            applyResultColorButtons();
 
             function resetResultForm() {
                 editingResultId = null;
@@ -1564,8 +1572,8 @@
                 } else if (res.indicator) {
                     res.indicator.value = '';
                 }
-                selectedResultColor = null;
-                res.colors.forEach((b) => b.classList.remove('is-active'));
+                selectedResultColor = DEFAULT_RESULT_COLOR;
+                applyResultColorButtons();
                 if (res.note) res.note.value = '';
                 if (res.cancelBtn) res.cancelBtn.classList.add('hidden');
                 if (res.saveLabel) res.saveLabel.textContent = defaultResultSaveLabel;
@@ -1579,8 +1587,9 @@
                 } else if (res.indicator) {
                     res.indicator.value = itemId;
                 }
-                selectedResultColor = item.dataset.result || null;
-                res.colors.forEach((b) => b.classList.toggle('is-active', b.dataset.value === selectedResultColor));
+                selectedResultColor = item.dataset.result || DEFAULT_RESULT_COLOR;
+                applyResultColorButtons();
+                if (res.assessment) res.assessment.value = item.dataset.assessmentsId || '';
                 if (res.note) res.note.value = item.dataset.note || '';
                 if (res.cancelBtn) res.cancelBtn.classList.remove('hidden');
                 if (res.saveLabel) res.saveLabel.textContent = labels.resultUpdate || 'Perbarui Hasil';
@@ -1593,6 +1602,7 @@
                 el.className = 'lba-ws__result-item';
                 el.dataset.resultId = data.id;
                 el.dataset.itemId = data.item_pemeriksaans_id;
+                el.dataset.assessmentsId = data.assessments_id || '';
                 el.dataset.result = data.result || '';
                 el.dataset.note = data.note || '';
                 const head = document.createElement('div');
@@ -1668,7 +1678,24 @@
             async function deleteResultItem(item) {
                 const id = item.dataset.resultId;
                 if (!id) return;
-                if (!window.confirm(labels.resultDeleteConfirm || 'Hapus hasil indikator ini?')) return;
+
+                if (window.Swal) {
+                    const confirm = await window.Swal.fire({
+                        icon: 'warning',
+                        title: labels.resultDeleteConfirm || 'Hapus hasil indikator ini?',
+                        text: labels.resultDeleteConfirmText || 'Data yang dihapus tidak dapat dikembalikan.',
+                        showCancelButton: true,
+                        confirmButtonText: labels.resultDeleteYes || 'Ya, Hapus',
+                        cancelButtonText: labels.resultDeleteNo || 'Batal',
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        reverseButtons: true,
+                    });
+                    if (!confirm.isConfirmed) return;
+                } else if (!window.confirm(labels.resultDeleteConfirm || 'Hapus hasil indikator ini?')) {
+                    return;
+                }
+
                 const url = (cfg.urls.resultDestroy || '').replace('__ID__', id);
                 try {
                     const resp = await fetch(url, { method: 'DELETE', headers: headers() });
@@ -1681,10 +1708,23 @@
                     if (res.list && !res.list.querySelector('[data-result-id]')) {
                         res.list.appendChild(resultItemEmpty());
                     }
-                    setResultStatus(labels.resultDeleted || 'Hasil indikator dihapus.', false);
-                    setTimeout(() => setResultStatus('', false), 2000);
+                    if (window.Swal) {
+                        window.Swal.fire({
+                            icon: 'success',
+                            title: labels.resultDeleted || 'Hasil indikator dihapus.',
+                            timer: 1600,
+                            showConfirmButton: false,
+                        });
+                    } else {
+                        setResultStatus(labels.resultDeleted || 'Hasil indikator dihapus.', false);
+                        setTimeout(() => setResultStatus('', false), 2000);
+                    }
                 } catch (err) {
-                    setResultStatus(labels.resultDeleteError || 'Gagal menghapus hasil indikator.', true);
+                    if (window.Swal) {
+                        window.Swal.fire({ icon: 'error', title: 'Gagal', text: labels.resultDeleteError || 'Gagal menghapus hasil indikator.' });
+                    } else {
+                        setResultStatus(labels.resultDeleteError || 'Gagal menghapus hasil indikator.', true);
+                    }
                 }
             }
 
@@ -1717,6 +1757,10 @@
                     const itemId = res.indicator ? res.indicator.value : '';
                     if (!itemId) {
                         setResultStatus(labels.resultIndicatorRequired || 'Pilih indikator terlebih dahulu.', true);
+                        return;
+                    }
+                    if (!selectedResultColor) {
+                        setResultStatus(labels.resultColorRequired || 'Pilih hasil (hijau/kuning/merah).', true);
                         return;
                     }
                     const wasEditing = !!editingResultId;

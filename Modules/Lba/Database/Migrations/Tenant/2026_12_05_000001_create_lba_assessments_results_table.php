@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('lba_assessments_results', function (Blueprint $table) {
             $table->char('id', 26)->primary();
-            $table->char('assessments_id', 26)->index();
+            $table->char('assessments_id', 26)->nullable()->index();
             $table->char('examinations_id', 26)->index();
             // item_pemeriksaans berada di database pusat (central), sehingga FK
             // fisik tidak dapat dibuat; cukup indeks untuk pencarian.

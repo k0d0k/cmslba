@@ -183,6 +183,10 @@ return [
     'ws_results_deleted'            => 'Hasil indikator dihapus.',
     'ws_results_delete_error'       => 'Gagal menghapus hasil indikator.',
     'ws_results_delete_confirm'     => 'Hapus hasil indikator ini?',
+    'ws_results_delete_confirm_text' => 'Data yang dihapus tidak dapat dikembalikan.',
+    'ws_results_delete_yes'         => 'Ya, Hapus',
+    'ws_results_delete_no'          => 'Batal',
+    'ws_results_color_required'     => 'Pilih hasil (hijau/kuning/merah).',
     'ws_results_editing'            => 'Sedang mengedit hasil indikator.',
 
     // Tab Workspace

@@ -183,6 +183,10 @@ return [
     'ws_results_deleted'            => 'Keputusan indikator dipadamkan.',
     'ws_results_delete_error'       => 'Gagal memadamkan keputusan indikator.',
     'ws_results_delete_confirm'     => 'Padamkan keputusan indikator ini?',
+    'ws_results_delete_confirm_text' => 'Data yang dipadamkan tidak boleh dipulihkan.',
+    'ws_results_delete_yes'         => 'Ya, Padam',
+    'ws_results_delete_no'          => 'Batal',
+    'ws_results_color_required'     => 'Pilih keputusan (hijau/kuning/merah).',
     'ws_results_editing'            => 'Sedang menyunting keputusan indikator.',
 
     // Tab Workspace
