@@ -64,7 +64,7 @@ class ProductKowledgeController extends BaseCrudController
             ->orderBy('question')
             ->get();
 
-        return view('productkowledge::faq', [
+        return view('admin.product_knowledge.faq', [
             'title'     => $this->title(),
             'routeName' => $this->routeName,
             'records'   => $records,

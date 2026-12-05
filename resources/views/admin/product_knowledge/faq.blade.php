@@ -14,6 +14,8 @@
         .faq-answer p { margin: .35rem 0; }
         .faq-answer ul { list-style: disc; padding-left: 1.25rem; }
         .faq-answer ol { list-style: decimal; padding-left: 1.25rem; }
+        /* Sorotan hasil pencarian. */
+        .faq-hl { background: #fef08a; color: inherit; font-weight: 700; border-radius: .15rem; padding: 0 .1rem; }
     </style>
 
     <div class="card nw-full">
@@ -38,14 +40,13 @@
 
             <div id="faq-list" class="space-y-2">
                 @forelse($records as $item)
+                    @php($brandLabel = optional($item->brand)->name ?: 'Informasi Umum')
                     <details class="faq-item border border-slate-200 rounded-lg overflow-hidden"
-                             data-search="{{ \Illuminate\Support\Str::lower(strip_tags(($item->brand->name ?? '') . ' ' . $item->question . ' ' . $item->answer)) }}">
+                             data-search="{{ \Illuminate\Support\Str::lower(strip_tags($brandLabel . ' ' . $item->question . ' ' . $item->answer)) }}">
                         <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer bg-slate-50 hover:bg-slate-100">
                             <i data-lucide="chevron-right" class="faq-chevron w-4 h-4 text-slate-400 shrink-0"></i>
-                            <span class="font-medium text-slate-700">{{ $item->question ?: '-' }}</span>
-                            @if($item->brand)
-                                <span class="ml-auto badge badge-secondary shrink-0">{{ $item->brand->name }}</span>
-                            @endif
+                            <span class="faq-question font-medium text-slate-700">{{ $item->question ?: '-' }}</span>
+                            <span class="ml-auto badge badge-secondary shrink-0">{{ $brandLabel }}</span>
                         </summary>
                         <div class="px-4 py-3 border-t border-slate-100">
                             <div class="faq-answer text-sm text-slate-700">{!! $item->answer !!}</div>
@@ -83,20 +84,80 @@
 
             var items = Array.prototype.slice.call(list.querySelectorAll('.faq-item'));
 
+            // Simpan HTML asli tiap bagian agar dapat dipulihkan saat pencarian
+            // dibersihkan (sebelum/sesudah penyorotan).
+            items.forEach(function (el) {
+                el._qEl = el.querySelector('.faq-question');
+                el._aEl = el.querySelector('.faq-answer');
+                el._qHtml = el._qEl ? el._qEl.innerHTML : '';
+                el._aHtml = el._aEl ? el._aEl.innerHTML : '';
+            });
+
+            var escapeRegExp = function (s) {
+                return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            };
+
+            // Sorot seluruh kemunculan kata kunci di dalam teks (tanpa merusak
+            // markup HTML) dengan menelusuri text node dan membungkus kecocokan
+            // memakai <mark class="faq-hl">.
+            var highlight = function (root, html, query) {
+                if (!root) return;
+                root.innerHTML = html;
+                if (!query) return;
+
+                var re = new RegExp(escapeRegExp(query), 'gi');
+                var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+                var nodes = [];
+                var node;
+                while ((node = walker.nextNode())) {
+                    re.lastIndex = 0;
+                    if (re.test(node.nodeValue)) nodes.push(node);
+                }
+
+                nodes.forEach(function (textNode) {
+                    var text = textNode.nodeValue;
+                    var frag = document.createDocumentFragment();
+                    var last = 0;
+                    var m;
+                    re.lastIndex = 0;
+                    while ((m = re.exec(text)) !== null) {
+                        if (m.index > last) {
+                            frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+                        }
+                        var mark = document.createElement('mark');
+                        mark.className = 'faq-hl';
+                        mark.textContent = m[0];
+                        frag.appendChild(mark);
+                        last = m.index + m[0].length;
+                        if (m.index === re.lastIndex) re.lastIndex++;
+                    }
+                    if (last < text.length) {
+                        frag.appendChild(document.createTextNode(text.slice(last)));
+                    }
+                    textNode.parentNode.replaceChild(frag, textNode);
+                });
+            };
+
             input.addEventListener('input', function () {
-                var q = input.value.trim().toLowerCase();
+                var raw = input.value.trim();
+                var q = raw.toLowerCase();
                 var visible = 0;
 
                 items.forEach(function (el) {
                     var match = !q || (el.dataset.search || '').indexOf(q) !== -1;
+
                     el.classList.toggle('hidden', !match);
-                    if (match) {
-                        visible++;
-                        // Saat mencari, buka jawaban yang cocok agar langsung terlihat.
-                        if (q) el.setAttribute('open', 'open');
-                    } else if (!q) {
+                    highlight(el._qEl, el._qHtml, raw);
+                    highlight(el._aEl, el._aHtml, raw);
+
+                    if (!q) {
                         el.removeAttribute('open');
+                    } else if (match) {
+                        // Saat mencari, buka jawaban yang cocok agar langsung terlihat.
+                        el.setAttribute('open', 'open');
                     }
+
+                    if (match) visible++;
                 });
 
                 empty.classList.toggle('hidden', visible !== 0);
