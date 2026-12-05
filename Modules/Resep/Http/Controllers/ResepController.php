@@ -35,7 +35,7 @@ class ResepController extends BaseCrudController
      * baris kosong: waktu_minum/saat_minum/satuan selalu punya nilai default dari
      * select sehingga tidak dihitung sebagai penanda "terisi".
      */
-    private const DETAIL_CONTENT_FIELDS = ['brand_id', 'dosis', 'note'];
+    private const DETAIL_CONTENT_FIELDS = ['brand_id', 'note'];
 
     protected function title(): string
     {
@@ -79,7 +79,7 @@ class ResepController extends BaseCrudController
             'details.*.brand_id'    => ['nullable', 'integer'],
             'details.*.waktu_minum' => ['nullable', 'string', Rule::in(array_keys((array) __('resep.waktu_minum_options')))],
             'details.*.saat_minum'  => ['nullable', 'string', Rule::in(array_keys((array) __('resep.saat_minum_options')))],
-            'details.*.dosis'       => ['nullable', 'string', 'max:255'],
+            'details.*.dosis'       => ['nullable', 'integer', 'min:1'],
             'details.*.satuan'      => ['nullable', 'string', Rule::in(array_keys((array) __('resep.satuan_options')))],
             'details.*.note'        => ['nullable', 'string', 'max:5000'],
         ];
@@ -201,8 +201,8 @@ class ResepController extends BaseCrudController
     /**
      * Simpan ulang seluruh rincian obat milik sebuah resep.
      *
-     * Baris tanpa data (brand/dosis/catatan kosong) diabaikan sehingga
-     * menambah/menghapus obat pada form tidak menyisakan data kosong.
+     * Baris tanpa brand dan catatan diabaikan. Dosis tidak dijadikan penanda
+     * karena setiap baris baru otomatis memiliki dosis default 1.
      */
     protected function syncDetails($resep, array $rows): void
     {

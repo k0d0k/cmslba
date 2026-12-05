@@ -483,7 +483,7 @@
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.dosis') }}</label>'
-                    + '<input type="text" name="' + name + '[dosis]" class="form-control">'
+                    + '<input type="number" min="1" step="1" name="' + name + '[dosis]" value="1" class="form-control">'
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.satuan') }}</label>'
