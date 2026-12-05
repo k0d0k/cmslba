@@ -221,20 +221,33 @@
                     <h2 class="mb-3 font-semibold">{{ __('assessment.resep_tab') }}</h2>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
-                            <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('common.brand') }}</th><th class="p-2">{{ __('appointments.no_urut') }}</th><th class="p-2">{{ __('resep.diagnosis') }}</th><th class="p-2">{{ __('resep.waktu_minum') }}</th><th class="p-2">{{ __('resep.dosis') }}</th><th class="p-2">{{ __('common.status') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
+                            <thead><tr class="border-b text-left text-slate-500"><th class="p-2">{{ __('resep.obat') }}</th><th class="p-2">{{ __('appointments.no_urut') }}</th><th class="p-2">{{ __('resep.diagnosis') }}</th><th class="p-2">{{ __('common.status') }}</th><th class="p-2">{{ __('common.actions') }}</th></tr></thead>
                             <tbody>
                                 @forelse($reseps as $resep)
-                                    <tr class="border-b">
-                                        <td class="p-2">{{ optional($resep->brand)->name ?: '-' }}</td>
+                                    <tr class="border-b align-top">
+                                        <td class="p-2">
+                                            @forelse($resep->details as $detail)
+                                                @php $bagian = array_filter([$detail->waktu_minum, $detail->saat_minum, $detail->dosis]); @endphp
+                                                <div>
+                                                    <span class="font-medium">{{ optional($detail->brand)->name ?: '-' }}</span>
+                                                    @if($bagian)
+                                                        <span class="text-xs text-slate-500">· {{ implode(' · ', $bagian) }}</span>
+                                                    @endif
+                                                    @if($detail->note)
+                                                        <div class="text-xs text-slate-400">{{ $detail->note }}</div>
+                                                    @endif
+                                                </div>
+                                            @empty
+                                                <span class="text-slate-400">-</span>
+                                            @endforelse
+                                        </td>
                                         <td class="p-2">{{ optional($resep->appointment)->no_urut ?: '-' }}</td>
                                         <td class="p-2">{{ \Illuminate\Support\Str::limit($resep->diagnosis, 50) ?: '-' }}</td>
-                                        <td class="p-2">{{ $resep->waktu_minum ?: '-' }}</td>
-                                        <td class="p-2">{{ $resep->dosis ?: '-' }}</td>
                                         <td class="p-2">{{ __('resep.status_' . $resep->status) }}</td>
                                         <td class="p-2"><a class="btn btn-secondary btn-sm" href="{{ route('admin.resep.edit', $resep->getRouteKey()) }}">{{ __('common.edit') }}</a></td>
                                     </tr>
                                 @empty
-                                    <tr><td class="p-4 text-center text-slate-400" colspan="7">{{ __('assessment.empty_resep') }}</td></tr>
+                                    <tr><td class="p-4 text-center text-slate-400" colspan="5">{{ __('assessment.empty_resep') }}</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -319,14 +332,12 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
-                            <label class="form-label">{{ __('common.brand') }}</label>
-                            <select name="brand_id" class="form-control">
-                                <option value="">-</option>
-                                @foreach($brands as $brand)
-                                    <option value="{{ $brand->id }}">{{ $brand->name }}</option>
-                                @endforeach
-                            </select>
+                        <div class="sm:col-span-2">
+                            <div class="mb-1 flex items-center justify-between gap-2">
+                                <label class="form-label mb-0">{{ __('resep.obat') }}</label>
+                                <button type="button" class="text-xs text-indigo-600 hover:text-indigo-700" data-add-resep-obat>+ {{ __('resep.add_obat') }}</button>
+                            </div>
+                            <div id="resep-obat-rows" class="space-y-2"></div>
                         </div>
                         <div>
                             <label class="form-label">{{ __('common.status') }}</label>
@@ -339,14 +350,6 @@
                         <div class="sm:col-span-2">
                             <label class="form-label">{{ __('resep.diagnosis') }}</label>
                             <textarea name="diagnosis" rows="2" class="form-control"></textarea>
-                        </div>
-                        <div>
-                            <label class="form-label">{{ __('resep.waktu_minum') }}</label>
-                            <input type="text" name="waktu_minum" class="form-control">
-                        </div>
-                        <div>
-                            <label class="form-label">{{ __('resep.dosis') }}</label>
-                            <input type="text" name="dosis" class="form-control">
                         </div>
                         <div class="sm:col-span-2">
                             <label class="form-label">{{ __('common.note') }}</label>
@@ -422,6 +425,82 @@
             @if($errors->any())
                 open();
             @endif
+        })();
+
+        (function () {
+            var container = document.getElementById('resep-obat-rows');
+            var addBtn = document.querySelector('[data-add-resep-obat]');
+            if (!container || !addBtn) return;
+
+            var brands = @json($brands->map(fn ($brand) => ['id' => $brand->id, 'name' => $brand->name])->values());
+
+            // Penomoran monotonik agar name (details[idx][...]) tidak bertabrakan
+            // ketika baris di tengah dihapus.
+            var seq = 0;
+
+            function esc(value) {
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+            }
+
+            function brandSelect(selected) {
+                var html = '<option value="">-</option>';
+                brands.forEach(function (brand) {
+                    var sel = String(selected == null ? '' : selected) === String(brand.id) ? ' selected' : '';
+                    html += '<option value="' + esc(brand.id) + '"' + sel + '>' + esc(brand.name) + '</option>';
+                });
+                return html;
+            }
+
+            function addRow() {
+                var name = 'details[' + (seq++) + ']';
+                var row = document.createElement('div');
+                row.className = 'rounded-lg border border-slate-200 p-3';
+                row.setAttribute('data-resep-obat-row', '');
+                row.innerHTML =
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'
+                    + '<div>'
+                    + '<label class="form-label">{{ __('common.brand') }}</label>'
+                    + '<select name="' + name + '[brand_id]" class="form-control">' + brandSelect(null) + '</select>'
+                    + '</div>'
+                    + '<div>'
+                    + '<label class="form-label">{{ __('resep.waktu_minum') }}</label>'
+                    + '<input type="text" name="' + name + '[waktu_minum]" class="form-control">'
+                    + '</div>'
+                    + '<div>'
+                    + '<label class="form-label">{{ __('resep.saat_minum') }}</label>'
+                    + '<input type="text" name="' + name + '[saat_minum]" class="form-control">'
+                    + '</div>'
+                    + '<div>'
+                    + '<label class="form-label">{{ __('resep.dosis') }}</label>'
+                    + '<input type="text" name="' + name + '[dosis]" class="form-control">'
+                    + '</div>'
+                    + '<div class="sm:col-span-2">'
+                    + '<label class="form-label">{{ __('common.note') }}</label>'
+                    + '<input type="text" name="' + name + '[note]" class="form-control">'
+                    + '</div>'
+                    + '</div>'
+                    + '<div class="mt-2 text-right">'
+                    + '<button type="button" class="btn btn-sm btn-danger" data-remove-resep-obat>'
+                    + '<i data-lucide="trash-2"></i> {{ __('common.delete') }}</button>'
+                    + '</div>';
+                container.appendChild(row);
+            }
+
+            addBtn.addEventListener('click', function () { addRow(); });
+
+            container.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-remove-resep-obat]');
+                if (!btn) return;
+                var row = btn.closest('[data-resep-obat-row]');
+                if (row) row.remove();
+            });
+
+            // Satu baris kosong agar pengguna langsung dapat mengisi obat.
+            addRow();
         })();
     </script>
 @endsection

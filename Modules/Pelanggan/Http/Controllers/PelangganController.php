@@ -284,7 +284,7 @@ class PelangganController extends BaseCrudController
             ->orderByDesc('created_at')
             ->get();
 
-        $reseps = PatientResep::with(['brand', 'appointment'])
+        $reseps = PatientResep::with(['details.brand', 'appointment'])
             ->where('pelanggan_id', $patient->id)
             ->orderByDesc('created_at')
             ->get();
@@ -322,8 +322,8 @@ class PelangganController extends BaseCrudController
             ->concat($reseps->map(fn ($row) => [
                 'date'  => $row->created_at,
                 'type'  => __('assessment.resep_tab'),
-                'title' => optional($row->brand)->name ?: '-',
-                'detail' => $row->dosis,
+                'title' => $row->details->map(fn ($detail) => optional($detail->brand)->name)->filter()->unique()->implode(', ') ?: '-',
+                'detail' => $row->diagnosis,
                 'url'   => route('admin.resep.index'),
             ]))
             ->sortByDesc(fn ($row) => optional($row['date'])->timestamp ?? 0)

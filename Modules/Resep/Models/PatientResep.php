@@ -4,12 +4,14 @@ namespace Modules\Resep\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Resep pasien pada database mitra (tenant).
  *
- * Menyimpan relasi alur kerja: pelanggan_id (pelanggans.id),
- * appointment_id (appointments.id), brand_id (brands.id pada database pusat).
+ * Menyimpan relasi alur kerja: pelanggan_id (pelanggans.id) dan
+ * appointment_id (appointments.id). Rincian obat (brand, waktu minum, saat
+ * minum, dosis, catatan) disimpan pada relasi details().
  */
 class PatientResep extends Model
 {
@@ -18,8 +20,7 @@ class PatientResep extends Model
     protected $table = 'patient_resep';
 
     protected $fillable = [
-        'pelanggan_id', 'appointment_id', 'brand_id', 'diagnosis',
-        'waktu_minum', 'dosis', 'notes',
+        'pelanggan_id', 'appointment_id', 'diagnosis', 'notes',
         'signed_by', 'signed_date', 'dispensing_by', 'dispensing_date', 'status',
     ];
 
@@ -38,8 +39,9 @@ class PatientResep extends Model
         return $this->belongsTo(\Modules\Appointments\Models\Appointment::class, 'appointment_id');
     }
 
-    public function brand(): BelongsTo
+    /** Rincian obat pada resep ini (satu resep dapat memuat banyak obat). */
+    public function details(): HasMany
     {
-        return $this->belongsTo(\Modules\Brand\Models\Brand::class, 'brand_id');
+        return $this->hasMany(PatientResepDetail::class, 'resep_id');
     }
 }
