@@ -30,6 +30,9 @@ class PelangganController extends BaseCrudController
     protected string $menuKey = 'pelanggan';
     protected bool $hasCabang = true;
 
+    /** Role bawaan akun user pelanggan pada form create (5 = User Mitra). */
+    protected const DEFAULT_ROLE_ID = 5;
+
     protected function title(): string
     {
         return __('common.customer');
@@ -115,6 +118,14 @@ class PelangganController extends BaseCrudController
         $roleId = $data['role'] ?? null;
         unset($data['role'], $data['user_id']);
 
+        // No. Pasien digenerate otomatis (input pada form create dinonaktifkan).
+        $data['patient_number'] = $this->generatePatientNumber();
+
+        // Akun user disembunyikan pada form create; default ke role User Mitra.
+        if ($roleId === null || $roleId === '') {
+            $roleId = self::DEFAULT_ROLE_ID;
+        }
+
         if ($this->hasCabang && empty($data['cabang_id'])) {
             $data['cabang_id'] = session('active_cabang_id') ?: $this->user()?->cabang_id;
         }
@@ -126,8 +137,31 @@ class PelangganController extends BaseCrudController
             $pelanggan->save();
         }
 
+        // Tombol "Simpan & Buat Lainnya": kembali ke halaman create.
+        if ($request->boolean('_create_other')) {
+            return redirect()->route($this->routeName . '.create')
+                ->with('success', __('messages.created'));
+        }
+
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.created'));
+    }
+
+    /**
+     * Nomor pasien otomatis dengan format `PAS-{yymmdd}-{no_urut}`
+     * (contoh: PAS-261130-001). Nomor urut dihitung per tanggal.
+     */
+    protected function generatePatientNumber(): string
+    {
+        $prefix = 'PAS-' . now()->format('ymd') . '-';
+
+        $max = Pelanggan::query()
+            ->where('patient_number', 'like', $prefix . '%')
+            ->pluck('patient_number')
+            ->map(fn ($number) => (int) substr((string) $number, strlen($prefix)))
+            ->max();
+
+        return $prefix . str_pad((string) (((int) $max) + 1), 3, '0', STR_PAD_LEFT);
     }
 
     public function update(Request $request, $slug)

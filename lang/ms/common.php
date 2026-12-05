@@ -117,6 +117,7 @@ return [
     'identitas_title'           => 'Primary Identity',
     'date_register'           => 'Reistration Date',
     'patient_number'           => 'Patient Number',
+    'patient_number_auto'      => 'Dijana secara automatik semasa menyimpan.',
     'sex'           => 'Sex',
     'birthday'           => 'Birthday',
     'address'           => 'Addres',

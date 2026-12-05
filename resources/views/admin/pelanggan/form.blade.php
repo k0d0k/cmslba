@@ -70,7 +70,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="form-label">{{ __('common.patient_number') }}</label>
-                            <input type="text" name="patient_number" value="{{ $val('patient_number') }}" class="form-control">
+                            {{-- No. Pasien digenerate otomatis saat simpan, jadi dinonaktifkan pada create. --}}
+                            <input type="text" name="patient_number" value="{{ $val('patient_number') }}" class="form-control" @unless($record) disabled @endunless>
+                            @unless($record)
+                                <p class="text-slate-400 text-xs mt-1">{{ __('common.patient_number_auto') }}</p>
+                            @endunless
                             @error('patient_number') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div>
@@ -172,18 +176,24 @@
             {{-- ==================== Akun & Akses ==================== --}}
             <section class="space-y-4">
                 <h3 class="text-sm font-semibold text-slate-700 border-b border-slate-100 pb-2">{{ __('common.account') }}</h3>
+                @unless($record)
+                    {{-- Akun user disembunyikan pada form create; default role 5 = User Mitra. --}}
+                    <input type="hidden" name="role" value="5">
+                @endunless
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="form-label">{{ __('common.user_account') }}</label>
-                        <select name="role" class="form-control">
-                            <option value="">-</option>
-                            @foreach($roleOptions as $optKey => $optLabel)
-                                <option value="{{ $optKey }}" @selected((string) $val('role') === (string) $optKey)>{{ $optLabel }}</option>
-                            @endforeach
-                        </select>
-                        <p class="text-slate-400 text-xs mt-1">{{ __('common.credential_hint') }}</p>
-                        @error('role') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
+                    @if($record)
+                        <div>
+                            <label class="form-label">{{ __('common.user_account') }}</label>
+                            <select name="role" class="form-control">
+                                <option value="">-</option>
+                                @foreach($roleOptions as $optKey => $optLabel)
+                                    <option value="{{ $optKey }}" @selected((string) $val('role') === (string) $optKey)>{{ $optLabel }}</option>
+                                @endforeach
+                            </select>
+                            <p class="text-slate-400 text-xs mt-1">{{ __('common.credential_hint') }}</p>
+                            @error('role') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
                     <div>
                         <label class="form-label">{{ __('common.branch') }}</label>
                         <select name="cabang_id" class="form-control">
@@ -203,6 +213,11 @@
                 <button type="submit" class="btn btn-primary">
                     <i data-lucide="save"></i> {{ __('common.save') }}
                 </button>
+                @unless($record)
+                    <button type="submit" name="_create_other" value="1" class="btn btn-secondary">
+                        <i data-lucide="plus"></i> {{ __('common.save_create_other') }}
+                    </button>
+                @endunless
                 @if($record)
                     <button type="submit" form="pelanggan-archive-form" class="btn btn-secondary">
                         <i data-lucide="archive"></i> Arsipkan

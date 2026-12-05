@@ -117,6 +117,7 @@ return [
     'identitas_title'           => 'Identitas Utama',
     'date_register'           => 'Tanggal Registrasi',
     'patient_number'           => 'No. Pasien',
+    'patient_number_auto'      => 'Digenerate otomatis saat disimpan.',
     'sex'           => 'Jenis Kelamin',
     'birthday'           => 'Tanggal Lahir',
     'address'           => 'Alamat',
