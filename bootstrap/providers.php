@@ -37,4 +37,5 @@ return [
     Modules\Website\Providers\WebsiteServiceProvider::class,
     Modules\ItemPemeriksaan\Providers\ItemPemeriksaanServiceProvider::class,
     Modules\PhaseProgram\Providers\PhaseProgramServiceProvider::class,
+    Modules\ProductKowledge\Providers\ProductKowledgeServiceProvider::class,
 ];
