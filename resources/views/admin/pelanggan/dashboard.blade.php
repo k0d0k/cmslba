@@ -107,33 +107,74 @@
                                         <td class="p-2">{{ optional($appointment->status)->name ?: '-' }}</td>
                                         <td class="p-2">{{ $appointment->no_urut ?: '-' }}</td>
                                         <td class="p-2">
+                                            @php
+                                                $svcName = \Illuminate\Support\Str::lower(optional($appointment->serviceType)->name ?? '');
+                                                $isKonsultasi = str_contains($svcName, 'konsultasi');
+                                                $isLba = str_contains($svcName, 'lba');
+                                                $isActive = in_array((int) $appointment->status_id, [1, 2, 3], true);
+
+                                                $apptConsultation = $appointment->consultation;
+                                                $apptExamination = $appointment->examination;
+
+                                                // Resep Baru muncul hanya bila konsultasi atau pemeriksaan LBA
+                                                // pada janji temu ini sudah "Selesai" (status = 3).
+                                                $doneForResep = (int) ($apptConsultation->status ?? 0) === 3
+                                                    || (int) ($apptExamination->status ?? 0) === 3;
+
+                                                $latestResep = $reseps->firstWhere('appointment_id', $appointment->id);
+                                                $hasFinalResep = $latestResep && $latestResep->status && $latestResep->status !== 'draft';
+                                            @endphp
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <a class="btn btn-secondary btn-sm" href="{{ route('admin.appointments.show', $appointment->getRouteKey()) }}">{{ __('common.view') }}</a>
+
+                                                {{-- Assessment: per pasien. Belum ada → "Buat Assessment"; sudah ada → "Lihat Assessment". --}}
                                                 @if($canCreateAssessment)
-                                                    <a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.create', ['patient_id' => $patient->id, 'appointment_id' => $appointment->id, '_redirect' => $dashboardUrl]) }}">{{ __('assessment.new_assessment') }}</a>
+                                                    @if($hasAssessment && $latestAssessment)
+                                                        <a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.show', $latestAssessment->getRouteKey()) }}">{{ __('assessment.view_assessment') }}</a>
+                                                    @elseif(! $hasAssessment)
+                                                        <a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.create', ['patient_id' => $patient->id, 'appointment_id' => $appointment->id, '_redirect' => $dashboardUrl]) }}">{{ __('assessment.new_assessment') }}</a>
+                                                    @endif
                                                 @endif
-                                                @if($canCreateConsultation)
-                                                    <form method="POST" action="{{ route('admin.consultations.begin', $appointment->getRouteKey()) }}" class="js-confirm inline"
-                                                          data-title="{{ __('consultation.confirm_start_title') }}"
-                                                          data-confirm="{{ __('consultation.confirm_start') }}"
-                                                          data-confirm-text="{{ __('consultation.confirm_start_yes') }}">
-                                                        @csrf
-                                                        <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
-                                                        <button type="submit" class="btn btn-secondary btn-sm">{{ __('assessment.new_consultation') }}</button>
-                                                    </form>
+
+                                                {{-- Konsultasi: disembunyikan untuk jenis layanan Pemeriksaan LBA (status 1/2/3). --}}
+                                                @if($canCreateConsultation && ! ($isLba && $isActive))
+                                                    @if($apptConsultation)
+                                                        <a class="btn btn-secondary btn-sm" href="{{ route('admin.consultations.review', $apptConsultation->getRouteKey()) }}">{{ __('assessment.view_consultation') }}</a>
+                                                    @else
+                                                        <form method="POST" action="{{ route('admin.consultations.begin', $appointment->getRouteKey()) }}" class="js-confirm inline"
+                                                              data-title="{{ __('consultation.confirm_start_title') }}"
+                                                              data-confirm="{{ __('consultation.confirm_start') }}"
+                                                              data-confirm-text="{{ __('consultation.confirm_start_yes') }}">
+                                                            @csrf
+                                                            <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
+                                                            <button type="submit" class="btn btn-secondary btn-sm">{{ __('assessment.new_consultation') }}</button>
+                                                        </form>
+                                                    @endif
                                                 @endif
-                                                @if($canCreateLba)
-                                                    <form method="POST" action="{{ route('admin.lba_examinations.begin', $appointment->getRouteKey()) }}" class="js-confirm inline"
-                                                          data-title="{{ __('lba.confirm_start_title') }}"
-                                                          data-confirm="{{ __('lba.confirm_start') }}"
-                                                          data-confirm-text="{{ __('lba.confirm_start_yes') }}">
-                                                        @csrf
-                                                        <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
-                                                        <button type="submit" class="btn btn-secondary btn-sm">{{ __('assessment.new_lba') }}</button>
-                                                    </form>
+
+                                                {{-- Pemeriksaan LBA: disembunyikan untuk jenis layanan Konsultasi (status 1/2/3). --}}
+                                                @if($canCreateLba && ! ($isKonsultasi && $isActive))
+                                                    @if($apptExamination)
+                                                        <a class="btn btn-secondary btn-sm" href="{{ route('admin.lba_assessments.review', $apptExamination->getRouteKey()) }}">{{ __('assessment.view_lba') }}</a>
+                                                    @else
+                                                        <form method="POST" action="{{ route('admin.lba_examinations.begin', $appointment->getRouteKey()) }}" class="js-confirm inline"
+                                                              data-title="{{ __('lba.confirm_start_title') }}"
+                                                              data-confirm="{{ __('lba.confirm_start') }}"
+                                                              data-confirm-text="{{ __('lba.confirm_start_yes') }}">
+                                                            @csrf
+                                                            <input type="hidden" name="_redirect" value="{{ $dashboardUrl }}">
+                                                            <button type="submit" class="btn btn-secondary btn-sm">{{ __('assessment.new_lba') }}</button>
+                                                        </form>
+                                                    @endif
                                                 @endif
-                                                @if($canCreateResep)
-                                                    <button type="button" class="btn btn-secondary btn-sm" data-open-resep-modal data-appointment-id="{{ $appointment->id }}">{{ __('assessment.new_resep') }}</button>
+
+                                                {{-- Resep: hanya bila konsultasi/LBA selesai; non-draft → "Lihat Resep". --}}
+                                                @if($canCreateResep && $doneForResep)
+                                                    @if($hasFinalResep)
+                                                        <a class="btn btn-secondary btn-sm" href="{{ route('admin.resep.edit', $latestResep->getRouteKey()) }}">{{ __('assessment.view_resep') }}</a>
+                                                    @else
+                                                        <button type="button" class="btn btn-secondary btn-sm" data-open-resep-modal data-appointment-id="{{ $appointment->id }}">{{ __('assessment.new_resep') }}</button>
+                                                    @endif
                                                 @endif
                                             </div>
                                         </td>

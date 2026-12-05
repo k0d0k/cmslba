@@ -292,7 +292,7 @@ class PelangganController extends BaseCrudController
         }
         $patient = $patientQuery->firstOrFail();
 
-        $appointments = Appointment::with(['branch', 'serviceType', 'status', 'staffUser'])
+        $appointments = Appointment::with(['branch', 'serviceType', 'status', 'staffUser', 'consultation', 'examination'])
             ->where(fn ($query) => $query
                 ->where('pelanggan_id', $patient->id)
                 ->orWhere('patient_id', (string) $patient->id))
@@ -381,6 +381,10 @@ class PelangganController extends BaseCrudController
             'reseps' => $reseps,
             'brands' => $this->brandOptions(),
             'defaultBrandId' => $this->defaultBrandId(),
+            // Tombol Assessment bersifat per pasien: bila sudah ada assessment,
+            // tampilkan tombol "Lihat Assessment" ke assessment terbaru.
+            'hasAssessment' => $assessments->isNotEmpty(),
+            'latestAssessment' => $assessments->first(),
             'medicalRecords' => $medicalRecords,
             'dashboardUrl' => $dashboardUrl,
             'canCreateAssessment' => $canMenu('assessment'),
