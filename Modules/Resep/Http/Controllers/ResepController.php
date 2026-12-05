@@ -43,10 +43,11 @@ class ResepController extends BaseCrudController
                 'relation' => ['model' => Appointment::class, 'label' => 'no_urut']],
             ['name' => 'diagnosis', 'type' => 'text', 'label' => __('resep.diagnosis'), 'nullable' => true],
             ['name' => 'notes', 'type' => 'text', 'label' => __('common.note'), 'nullable' => true, 'hide_in_table' => true],
-            ['name' => 'signed_by', 'type' => 'string', 'label' => __('resep.signed_by'), 'nullable' => true, 'hide_in_table' => true],
-            ['name' => 'signed_date', 'type' => 'datetime', 'label' => __('resep.signed_date'), 'nullable' => true, 'hide_in_table' => true],
-            ['name' => 'dispensing_by', 'type' => 'string', 'label' => __('resep.dispensing_by'), 'nullable' => true, 'hide_in_table' => true],
-            ['name' => 'dispensing_date', 'type' => 'datetime', 'label' => __('resep.dispensing_date'), 'nullable' => true, 'hide_in_table' => true],
+            // Field tanda tangan & penyiapan disembunyikan; diisi otomatis dari user yang login (lihat signatureData()).
+            ['name' => 'signed_by', 'type' => 'string', 'label' => __('resep.signed_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
+            ['name' => 'signed_date', 'type' => 'datetime', 'label' => __('resep.signed_date'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
+            ['name' => 'dispensing_by', 'type' => 'string', 'label' => __('resep.dispensing_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
+            ['name' => 'dispensing_date', 'type' => 'datetime', 'label' => __('resep.dispensing_date'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
             ['name' => 'status', 'type' => 'select', 'label' => __('common.status'), 'nullable' => false, 'default' => 'draft',
                 'options' => [
                     'draft'     => __('resep.status_draft'),
@@ -113,7 +114,7 @@ class ResepController extends BaseCrudController
         $request->validate($this->rules() + $this->detailRules());
 
         DB::connection('tenant')->transaction(function () use ($request) {
-            $resep = ($this->model)::create($this->values($request));
+            $resep = ($this->model)::create($this->saveAttributes($request));
             $this->syncDetails($resep, (array) $request->input('details', []));
         });
 
@@ -139,12 +140,53 @@ class ResepController extends BaseCrudController
         $request->validate($this->rules($record->id) + $this->detailRules());
 
         DB::connection('tenant')->transaction(function () use ($record, $request) {
-            $record->update($this->values($request));
+            $record->update($this->saveAttributes($request));
             $this->syncDetails($record, (array) $request->input('details', []));
         });
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.updated'));
+    }
+
+    /**
+     * Atribut resep yang disimpan: dari form + tanda tangan/penyiapan otomatis.
+     */
+    protected function saveAttributes(Request $request): array
+    {
+        $data = $this->values($request);
+
+        // Field tanda tangan & penyiapan tidak dikirim form (hidden); nilainya
+        // ditentukan otomatis agar tidak menimpa data yang sudah ada dengan null.
+        unset($data['signed_by'], $data['signed_date'], $data['dispensing_by'], $data['dispensing_date']);
+
+        return array_merge($data, $this->signatureData());
+    }
+
+    /**
+     * Tanda tangan & penyiapan diisi mengikuti user yang login:
+     *  - role 7 (operator/dokter): signed_by + signed_date.
+     *  - role 6 & 8 (staff admin, keuangan & penjualan): dispensing_by + dispensing_date.
+     */
+    protected function signatureData(): array
+    {
+        $user = $this->user();
+        if (! $user) {
+            return [];
+        }
+
+        $data = [];
+
+        if ($user->hasRole('operator')) {
+            $data['signed_by'] = $user->name;
+            $data['signed_date'] = now();
+        }
+
+        if ($user->hasAnyRole(['staff_admin', 'keuangan_penjualan'])) {
+            $data['dispensing_by'] = $user->name;
+            $data['dispensing_date'] = now();
+        }
+
+        return $data;
     }
 
     /**

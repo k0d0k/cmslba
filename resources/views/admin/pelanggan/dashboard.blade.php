@@ -355,22 +355,6 @@
                             <label class="form-label">{{ __('common.note') }}</label>
                             <textarea name="notes" rows="2" class="form-control"></textarea>
                         </div>
-                        <div>
-                            <label class="form-label">{{ __('resep.signed_by') }}</label>
-                            <input type="text" name="signed_by" class="form-control">
-                        </div>
-                        <div>
-                            <label class="form-label">{{ __('resep.signed_date') }}</label>
-                            <input type="datetime-local" name="signed_date" class="form-control">
-                        </div>
-                        <div>
-                            <label class="form-label">{{ __('resep.dispensing_by') }}</label>
-                            <input type="text" name="dispensing_by" class="form-control">
-                        </div>
-                        <div>
-                            <label class="form-label">{{ __('resep.dispensing_date') }}</label>
-                            <input type="datetime-local" name="dispensing_date" class="form-control">
-                        </div>
                     </div>
 
                     <div class="flex items-center justify-end gap-2 pt-2">

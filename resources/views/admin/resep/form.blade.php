@@ -121,27 +121,29 @@
                         <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                     @enderror
                 </div>
-            @endforeach
 
-            {{-- ==================== Rincian Obat ==================== --}}
-            <div class="pt-3 border-t border-slate-100">
-                <div class="mb-2 flex items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-700">{{ __('resep.obat') }}</h3>
-                        <p class="text-xs text-slate-400">{{ __('resep.obat_hint') }}</p>
+                {{-- Rincian Obat ditempatkan tepat setelah Diagnosis (sebelum Catatan). --}}
+                @if(($f['name'] ?? null) === 'diagnosis')
+                    <div class="rounded-lg border border-slate-200 p-3">
+                        <div class="mb-2 flex items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-semibold text-slate-700">{{ __('resep.obat') }}</h3>
+                                <p class="text-xs text-slate-400">{{ __('resep.obat_hint') }}</p>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm" data-add-detail>
+                                <i data-lucide="plus"></i> {{ __('resep.add_obat') }}
+                            </button>
+                        </div>
+
+                        <div id="detail-rows" class="space-y-3"></div>
+                        <p id="detail-empty" class="text-xs text-slate-400">{{ __('resep.no_obat') }}</p>
+
+                        @error('details')
+                            <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
-                    <button type="button" class="btn btn-secondary btn-sm" data-add-detail>
-                        <i data-lucide="plus"></i> {{ __('resep.add_obat') }}
-                    </button>
-                </div>
-
-                <div id="detail-rows" class="space-y-3"></div>
-                <p id="detail-empty" class="text-xs text-slate-400">{{ __('resep.no_obat') }}</p>
-
-                @error('details')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
-            </div>
+                @endif
+            @endforeach
 
             <div class="flex items-center gap-2 pt-2">
                 <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {{ __('common.save') }}</button>
