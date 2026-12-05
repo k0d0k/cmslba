@@ -9,6 +9,7 @@ use Illuminate\Validation\Rule;
 use Modules\Appointments\Models\Appointment;
 use Modules\Brand\Models\Brand;
 use Modules\Pelanggan\Models\Pelanggan;
+use Modules\Resep\Models\PatientResepDetail;
 
 /**
  * Menu Resep (grup Data Mitra).
@@ -201,11 +202,15 @@ class ResepController extends BaseCrudController
     /**
      * Simpan ulang seluruh rincian obat milik sebuah resep.
      *
-     * Baris tanpa brand dan catatan diabaikan. Dosis tidak dijadikan penanda
-     * karena setiap baris baru otomatis memiliki dosis default 1.
+     * Alur: resep dibuat lebih dulu sehingga punya primary key, lalu nilai
+     * resep_id tersebut diisi eksplisit ke setiap baris patient_resep_detail.
+     * Baris tanpa brand dan catatan diabaikan (dosis tidak dijadikan penanda
+     * karena setiap baris baru otomatis memiliki dosis default 1).
      */
     protected function syncDetails($resep, array $rows): void
     {
+        $resepId = $resep->getKey();
+
         $rows = array_values(array_filter(array_map(function ($row) {
             if (! is_array($row)) {
                 return null;
@@ -226,9 +231,17 @@ class ResepController extends BaseCrudController
             return $hasContent ? $clean : null;
         }, $rows)));
 
+        // Hapus rincian lama (mode update) sebelum menulis ulang.
         $resep->details()->delete();
+
+        if (! $resepId) {
+            return;
+        }
+
         foreach ($rows as $row) {
-            $resep->details()->create($row);
+            // Set resep_id dari primary key resep yang baru dibuat.
+            $row['resep_id'] = $resepId;
+            PatientResepDetail::create($row);
         }
     }
 }
