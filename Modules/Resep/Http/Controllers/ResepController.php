@@ -103,9 +103,16 @@ class ResepController extends BaseCrudController
     /** Aturan validasi baris rincian obat (repeater `details`). */
     protected function detailRules(): array
     {
+        // brand_id wajib diisi dan harus berasal dari mitra aktif:
+        // mitra_brands.brand_id (is_primary = 1) → brands.id.
+        $allowedBrandIds = $this->brandOptions()
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
         return [
             'details'               => ['nullable', 'array'],
-            'details.*.brand_id'    => ['nullable', 'integer'],
+            'details.*.brand_id'    => ['required', 'integer', Rule::in($allowedBrandIds)],
             'details.*.waktu_minum' => ['nullable', 'string', Rule::in(array_keys((array) __('resep.waktu_minum_options')))],
             'details.*.saat_minum'  => ['nullable', 'string', Rule::in(array_keys((array) __('resep.saat_minum_options')))],
             'details.*.dosis'       => ['nullable', 'integer', 'min:1'],
@@ -114,17 +121,29 @@ class ResepController extends BaseCrudController
         ];
     }
 
+    /**
+     * Brand utama mitra aktif (mitra_brands.brand_id dengan is_primary = 1).
+     * Dipakai sebagai nilai awal baris obat agar brand_id tidak pernah kosong.
+     */
+    protected function defaultBrandId(): ?int
+    {
+        $brand = $this->brandOptions()->first();
+
+        return $brand ? (int) $brand->id : null;
+    }
+
     public function create()
     {
         $this->authorizeAbility('create');
 
         return view($this->formView, [
-            'fields'    => $this->fields(),
-            'routeName' => $this->routeName,
-            'title'     => $this->title(),
-            'record'    => null,
-            'details'   => old('details', []),
-            'brands'    => $this->brandOptions(),
+            'fields'         => $this->fields(),
+            'routeName'      => $this->routeName,
+            'title'          => $this->title(),
+            'record'         => null,
+            'details'        => old('details', []),
+            'brands'         => $this->brandOptions(),
+            'defaultBrandId' => $this->defaultBrandId(),
         ]);
     }
 
@@ -135,14 +154,15 @@ class ResepController extends BaseCrudController
         $record->load('details');
 
         return view($this->formView, [
-            'fields'    => $this->fields(),
-            'routeName' => $this->routeName,
-            'title'     => $this->title(),
-            'record'    => $record,
-            'details'   => old('details', $record->details
+            'fields'         => $this->fields(),
+            'routeName'      => $this->routeName,
+            'title'          => $this->title(),
+            'record'         => $record,
+            'details'        => old('details', $record->details
                 ->map(fn ($detail) => $detail->only(self::DETAIL_FIELDS))
                 ->all()),
-            'brands'    => $this->brandOptions(),
+            'brands'         => $this->brandOptions(),
+            'defaultBrandId' => $this->defaultBrandId(),
         ]);
     }
 

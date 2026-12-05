@@ -346,6 +346,7 @@ class PelangganController extends BaseCrudController
             'consultations' => $consultations,
             'reseps' => $reseps,
             'brands' => $this->brandOptions(),
+            'defaultBrandId' => $this->defaultBrandId(),
             'medicalRecords' => $medicalRecords,
             'dashboardUrl' => $dashboardUrl,
             'canCreateAssessment' => $canMenu('assessment'),
@@ -389,6 +390,17 @@ class PelangganController extends BaseCrudController
         $user = $this->user();
 
         return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
+    }
+
+    /**
+     * Brand utama mitra aktif (mitra_brands.brand_id dengan is_primary = 1).
+     * Dipakai sebagai nilai awal baris obat agar brand_id tidak pernah kosong.
+     */
+    protected function defaultBrandId(): ?int
+    {
+        $brand = $this->brandOptions()->first();
+
+        return $brand ? (int) $brand->id : null;
     }
 
     protected function rowActionsBeforeUpdate($row): string

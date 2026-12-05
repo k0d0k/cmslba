@@ -173,6 +173,7 @@
 
     <script>
         window.__RESEP_BRANDS__ = @json($brands->map(fn ($brand) => ['id' => $brand->id, 'name' => $brand->name])->values());
+        window.__RESEP_DEFAULT_BRAND__ = @json($defaultBrandId ?? null);
         window.__RESEP_DETAILS__ = @json(array_values($details));
         window.__RESEP_WAKTU_MINUM__ = @json(__('resep.waktu_minum_options'));
         window.__RESEP_SAAT_MINUM__ = @json(__('resep.saat_minum_options'));
@@ -181,6 +182,7 @@
 
         (function () {
             var brands = Array.isArray(window.__RESEP_BRANDS__) ? window.__RESEP_BRANDS__ : [];
+            var defaultBrand = (window.__RESEP_DEFAULT_BRAND__ == null) ? '' : window.__RESEP_DEFAULT_BRAND__;
             var waktuOptions = window.__RESEP_WAKTU_MINUM__ || {};
             var saatOptions = window.__RESEP_SAAT_MINUM__ || {};
             var satuanOptions = window.__RESEP_SATUAN__ || {};
@@ -265,6 +267,7 @@
             function addRow(data) {
                 data = data || {};
                 var name = 'details[' + (seq++) + ']';
+                var brand = (data.brand_id == null || data.brand_id === '') ? defaultBrand : data.brand_id;
                 var waktu = data.waktu_minum || 'pagi';
                 var saat = data.saat_minum || 'sebelum_makan';
                 var dosis = data.dosis == null || data.dosis === '' ? 1 : data.dosis;
@@ -275,8 +278,8 @@
                 row.innerHTML =
                     '<td class="p-2 text-right" data-row-number></td>'
                     + '<td class="p-2">'
-                    + '<span class="detail-display" data-display-brand>' + esc(brandLabel(data.brand_id)) + '</span>'
-                    + '<select name="' + name + '[brand_id]" class="detail-editor form-control hidden">' + brandSelect(name, data.brand_id) + '</select>'
+                    + '<span class="detail-display" data-display-brand>' + esc(brandLabel(brand)) + '</span>'
+                    + '<select name="' + name + '[brand_id]" class="detail-editor form-control hidden">' + brandSelect(name, brand) + '</select>'
                     + '</td>'
                     + '<td class="whitespace-nowrap p-2">'
                     + '<span class="detail-display" data-display-waktu>' + esc(optionLabel(waktuOptions, waktu)) + '</span>'
