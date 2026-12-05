@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('product_kowledges', function (Blueprint $table) {
             $table->id();
             $table->integer('brand_id')->nullable();
-            $table->string('question')->nullable();
+            $table->string('question');
             $table->text('answer');
-            $table->string('attachment');
+            $table->string('attachment')->nullable();
             $table->integer('is_active');
             $table->string('slug')->unique();
             $table->timestamps();

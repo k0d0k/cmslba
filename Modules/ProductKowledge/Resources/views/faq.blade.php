@@ -16,7 +16,7 @@
         .faq-answer ol { list-style: decimal; padding-left: 1.25rem; }
     </style>
 
-    <div class="card max-w-4xl mx-auto">
+    <div class="card nw-full">
         <div class="card-header flex items-center justify-between gap-3">
             <span>{{ $title }} &middot; Q&amp;A</span>
             <div class="flex items-center gap-2">
