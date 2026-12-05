@@ -7,14 +7,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\File;
 use RuntimeException;
+use Throwable;
 
-/**
- * Menangani database terpisah untuk setiap mitra (multi-tenant).
- *
- * Produksi (MySQL) : membuat database lbacloud_mitra_<uuid> (mendukung cPanel UAPI & SQL standar).
- * Sandbox (SQLite) : membuat file database/tenants/lbacloud_mitra_<uuid>.sqlite.
- */
 class TenantService
 {
     public function path(): string
@@ -23,27 +19,29 @@ class TenantService
     }
 
     /**
-     * Semua path migrasi untuk database mitra: folder inti (database/migrations/tenant)
-     * digabung dengan subfolder `Tenant` milik setiap modul di Modules/.
-     *
-     * Konvensi Modular Native:
-     *   Modules/<Nama>/Database/Migrations/*.php         -> migrasi pusat (central)
-     *   Modules/<Nama>/Database/Migrations/Tenant/*.php  -> migrasi database mitra (tenant)
+     * Mengambil seluruh folder migrasi tenant.
      */
     public function migrationPaths(): array
     {
         $paths = [];
 
-        // Folder migrasi tenant inti (bila ada).
         $base = (string) $this->path();
-        if (is_dir($base)) {
+
+        if ($base !== '' && is_dir($base)) {
             $paths[] = $base;
         }
 
-        // Migrasi tenant milik setiap modul.
-        $moduleMigrations = glob(config('lbacloud.modules_path') . '/*/Database/Migrations/Tenant', GLOB_ONLYDIR) ?: [];
-        foreach ($moduleMigrations as $dir) {
-            $paths[] = $dir;
+        $modulesPath = config('lbacloud.modules_path');
+
+        if ($modulesPath && is_dir($modulesPath)) {
+            $moduleMigrations = glob(
+                rtrim($modulesPath, '/') . '/*/Database/Migrations/Tenant',
+                GLOB_ONLYDIR
+            ) ?: [];
+
+            foreach ($moduleMigrations as $dir) {
+                $paths[] = $dir;
+            }
         }
 
         return array_values(array_unique($paths));
@@ -54,7 +52,9 @@ class TenantService
         return database_path('tenants/' . $mitra->db_name . '.sqlite');
     }
 
-    /** Aktifkan koneksi `tenant` ke database milik mitra tertentu. */
+    /**
+     * Mengaktifkan koneksi tenant.
+     */
     public function connect(Mitra $mitra): void
     {
         $driver = config('database.connections.tenant.driver');
@@ -64,95 +64,143 @@ class TenantService
             : $mitra->db_name;
 
         Config::set('database.connections.tenant.database', $database);
+
         DB::purge('tenant');
+        DB::reconnect('tenant');
     }
 
+    /**
+     * Memutus koneksi tenant.
+     */
     public function disconnect(): void
     {
-        Config::set('database.connections.tenant.database', null);
         DB::purge('tenant');
+
+        Config::set('database.connections.tenant.database', null);
     }
 
+    /**
+     * Membuat file database SQLite jika belum tersedia.
+     */
     protected function ensureSqlite(Mitra $mitra): string
     {
         $dir = database_path('tenants');
+
         if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
+            File::makeDirectory($dir, 0775, true);
         }
 
         $path = $this->sqlitePath($mitra);
-        if (! file_exists($path)) {
-            touch($path);
+
+        if (! File::exists($path)) {
+            File::put($path, '');
         }
 
         return $path;
     }
 
     /**
-     * Provisioning mitra baru: buat database + jalankan migrasi khusus mitra.
+     * Provisioning database tenant.
+     *
+     * Aman dijalankan berulang kali (idempotent).
      */
     public function provision(Mitra $mitra): void
     {
+        $databaseName = (string) $mitra->db_name;
+
+        $this->validateDatabaseName($databaseName);
+
         $driver = config('database.connections.tenant.driver');
 
-        if ($driver !== 'sqlite') {
-            if ($this->useCpanelApi()) {
-                $this->createDatabaseViaCpanel($mitra->db_name);
-            } else {
-                DB::connection('central')->statement(
-                    "CREATE DATABASE IF NOT EXISTS `{$mitra->db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-                );
+        try {
+            // 1. Membuat database jika belum tersedia.
+            if ($driver !== 'sqlite') {
+                if ($this->useCpanelApi()) {
+                    $this->createDatabaseViaCpanel($databaseName);
+                } else {
+                    DB::connection('central')->statement(
+                        "CREATE DATABASE IF NOT EXISTS `{$databaseName}`
+                         CHARACTER SET utf8mb4
+                         COLLATE utf8mb4_unicode_ci"
+                    );
+                }
             }
-        }
 
-        $this->connect($mitra);
+            // 2. Mengaktifkan koneksi tenant.
+            $this->connect($mitra);
 
-        Artisan::call('migrate', [
-            '--path'     => $this->migrationPaths(),
-            '--realpath' => true,
-            '--database' => 'tenant',
-            '--force'    => true,
-        ]);
+            // 3. Menjalankan seluruh migrasi tenant.
+            $migrationPaths = $this->migrationPaths();
 
-        // Assessment menyediakan kategori dan satu template umum untuk tenant baru.
-        Artisan::call('db:seed', [
-            '--class' => \Modules\Assessment\Database\Seeders\AssessmentCategorySeeder::class,
-            '--database' => 'tenant',
-            '--force' => true,
-        ]);
-        Artisan::call('db:seed', [
-            '--class' => \Modules\Assessment\Database\Seeders\GeneralAssessmentSeeder::class,
-            '--database' => 'tenant',
-            '--force' => true,
-        ]);
-        Artisan::call('db:seed', [
-            '--class' => \Modules\Assessment\Database\Seeders\LbaClinicalAssessmentSeeder::class,
-            '--database' => 'tenant',
-            '--force' => true,
-        ]);
-    }
-
-    /** Hapus database mitra (dipakai saat mitra dihapus). */
-    public function drop(Mitra $mitra): void
-    {
-        $driver = config('database.connections.tenant.driver');
-
-        if ($driver === 'sqlite') {
-            $path = $this->sqlitePath($mitra);
-            if (file_exists($path)) {
-                @unlink($path);
+            if (! empty($migrationPaths)) {
+                $this->runArtisanOrFail('migrate', [
+                    '--path'     => $migrationPaths,
+                    '--realpath' => true,
+                    '--database' => 'tenant',
+                    '--force'    => true,
+                ]);
             }
-        } else {
-            if ($this->useCpanelApi()) {
-                $this->dropDatabaseViaCpanel($mitra->db_name);
-            } else {
-                DB::connection('central')->statement("DROP DATABASE IF EXISTS `{$mitra->db_name}`");
+
+            // 4. Seeder master assessment.
+            $seeders = [
+                \Modules\Assessment\Database\Seeders\AssessmentCategorySeeder::class,
+                \Modules\Assessment\Database\Seeders\GeneralAssessmentSeeder::class,
+                \Modules\Assessment\Database\Seeders\LbaClinicalAssessmentSeeder::class,
+            ];
+
+            foreach ($seeders as $seeder) {
+                if (! class_exists($seeder)) {
+                    throw new RuntimeException(
+                        "Seeder tenant tidak ditemukan: {$seeder}"
+                    );
+                }
+
+                $this->runArtisanOrFail('db:seed', [
+                    '--class'    => $seeder,
+                    '--database' => 'tenant',
+                    '--force'    => true,
+                ]);
             }
+
+        } catch (Throwable $e) {
+            // Bersihkan koneksi jika provisioning gagal.
+            $this->disconnect();
+
+            throw $e;
         }
     }
 
     /**
-     * Cek apakah konfigurasi cPanel UAPI aktif di .env.
+     * Menjalankan perintah Artisan dan memeriksa hasilnya.
+     */
+    protected function runArtisanOrFail(string $command, array $arguments): void
+    {
+        $exitCode = Artisan::call($command, $arguments);
+
+        if ($exitCode !== 0) {
+            $output = trim(Artisan::output());
+
+            throw new RuntimeException(
+                "Gagal menjalankan Artisan {$command}: " .
+                ($output ?: 'Terjadi kesalahan tanpa output.')
+            );
+        }
+    }
+
+    /**
+     * Validasi nama database untuk keamanan SQL.
+     */
+    protected function validateDatabaseName(string $databaseName): void
+    {
+        if (! preg_match('/^[a-zA-Z0-9_]+$/', $databaseName)) {
+            throw new RuntimeException(
+                "Nama database tenant tidak valid: {$databaseName}"
+            );
+        }
+    }
+
+    /**
+     * Memeriksa apakah integrasi cPanel aktif.
      */
     protected function useCpanelApi(): bool
     {
@@ -162,71 +210,195 @@ class TenantService
     }
 
     /**
-     * Buat database dan berikan hak akses user MySQL melalui cPanel UAPI.
+     * Membuat database jika belum ada dan memastikan privilege user.
      */
     protected function createDatabaseViaCpanel(string $databaseName): void
     {
-        $host       = env('CPANEL_HOST');
-        $port       = env('CPANEL_PORT', 2083);
+        $this->validateDatabaseName($databaseName);
+
+        $host = trim((string) env('CPANEL_HOST'));
+        $host = preg_replace('#^https?://#i', '', $host);
+        $host = rtrim($host, '/');
+
+        $port = (int) env('CPANEL_PORT', 2083);
+
         $cpanelUser = env('CPANEL_USERNAME');
-        $apiToken   = env('CPANEL_API_TOKEN');
-        $dbUser     = config('database.connections.tenant.username', env('TENANT_DB_USERNAME'));
+        $apiToken = env('CPANEL_API_TOKEN');
+
+        $dbUser = config(
+            'database.connections.tenant.username',
+            env('TENANT_DB_USERNAME')
+        );
+
+        if (empty($dbUser)) {
+            throw new RuntimeException(
+                'TENANT_DB_USERNAME belum dikonfigurasi.'
+            );
+        }
 
         $baseUrl = "https://{$host}:{$port}/execute/Mysql";
+
         $headers = [
             'Authorization' => "cpanel {$cpanelUser}:{$apiToken}",
         ];
 
-        // 1. Buat database baru
-        $createResponse = Http::withoutVerifying()
-            ->withHeaders($headers)
-            ->get("{$baseUrl}/create_database", [
-                'name' => $databaseName,
-            ]);
+        $http = Http::withHeaders($headers)
+            ->acceptJson()
+            ->timeout(30)
+            ->connectTimeout(10);
 
-        if (! $createResponse->successful() || $createResponse->json('status') !== 1) {
-            $errors = implode(', ', $createResponse->json('errors') ?? ['Gagal membuat database di cPanel']);
-            throw new RuntimeException("cPanel UAPI create_database error ({$databaseName}): {$errors}");
+        // 1. Periksa database yang sudah ada.
+        $listResponse = $http->get(
+            "{$baseUrl}/list_databases"
+        );
+
+        $this->checkCpanelResponse(
+            $listResponse,
+            'list_databases',
+            $databaseName
+        );
+
+        $databaseList = $listResponse->json('data') ?? [];
+
+        $exists = collect($databaseList)->contains(
+            function ($item) use ($databaseName) {
+                if (is_string($item)) {
+                    return $item === $databaseName;
+                }
+
+                if (is_array($item)) {
+                    return ($item['database'] ?? null) === $databaseName;
+                }
+
+                return false;
+            }
+        );
+
+        // 2. Buat database hanya jika belum ada.
+        if (! $exists) {
+            $createResponse = $http->get(
+                "{$baseUrl}/create_database",
+                [
+                    'name' => $databaseName,
+                ]
+            );
+
+            $this->checkCpanelResponse(
+                $createResponse,
+                'create_database',
+                $databaseName
+            );
         }
 
-        // 2. Berikan hak akses penuh (ALL PRIVILEGES) ke user MySQL tenant
-        $privResponse = Http::withoutVerifying()
-            ->withHeaders($headers)
-            ->get("{$baseUrl}/set_privileges_on_database", [
+        // 3. Pastikan user tenant memiliki ALL PRIVILEGES.
+        // Tetap dijalankan meskipun database sudah ada.
+        $privResponse = $http->get(
+            "{$baseUrl}/set_privileges_on_database",
+            [
                 'user'       => $dbUser,
                 'database'   => $databaseName,
                 'privileges' => 'ALL PRIVILEGES',
-            ]);
+            ]
+        );
 
-        if (! $privResponse->successful() || $privResponse->json('status') !== 1) {
-            $errors = implode(', ', $privResponse->json('errors') ?? ['Gagal mengatur hak akses database']);
-            throw new RuntimeException("cPanel UAPI set_privileges error ({$databaseName}): {$errors}");
+        $this->checkCpanelResponse(
+            $privResponse,
+            'set_privileges_on_database',
+            $databaseName
+        );
+    }
+
+    /**
+     * Validasi response cPanel UAPI.
+     */
+    protected function checkCpanelResponse(
+        $response,
+        string $action,
+        string $databaseName
+    ): void {
+        if (! $response->successful()) {
+            throw new RuntimeException(
+                "cPanel UAPI {$action} HTTP error ({$databaseName}): " .
+                $response->status() . ' ' . $response->body()
+            );
+        }
+
+        if ((int) $response->json('status') !== 1) {
+            $errors = $response->json('errors') ?? [];
+
+            if (is_array($errors)) {
+                $errors = implode(', ', $errors);
+            }
+
+            throw new RuntimeException(
+                "cPanel UAPI {$action} error ({$databaseName}): " .
+                ($errors ?: 'Operasi gagal.')
+            );
         }
     }
 
     /**
-     * Hapus database melalui cPanel UAPI.
+     * Menghapus database tenant.
+     */
+    public function drop(Mitra $mitra): void
+    {
+        $databaseName = (string) $mitra->db_name;
+
+        $this->validateDatabaseName($databaseName);
+
+        $driver = config('database.connections.tenant.driver');
+
+        if ($driver === 'sqlite') {
+            $path = $this->sqlitePath($mitra);
+
+            if (File::exists($path)) {
+                File::delete($path);
+            }
+
+            return;
+        }
+
+        if ($this->useCpanelApi()) {
+            $this->dropDatabaseViaCpanel($databaseName);
+        } else {
+            DB::connection('central')->statement(
+                "DROP DATABASE IF EXISTS `{$databaseName}`"
+            );
+        }
+    }
+
+    /**
+     * Menghapus database melalui cPanel UAPI.
      */
     protected function dropDatabaseViaCpanel(string $databaseName): void
     {
-        $host       = env('CPANEL_HOST');
-        $port       = env('CPANEL_PORT', 2083);
+        $this->validateDatabaseName($databaseName);
+
+        $host = trim((string) env('CPANEL_HOST'));
+        $host = preg_replace('#^https?://#i', '', $host);
+        $host = rtrim($host, '/');
+
+        $port = (int) env('CPANEL_PORT', 2083);
+
         $cpanelUser = env('CPANEL_USERNAME');
-        $apiToken   = env('CPANEL_API_TOKEN');
+        $apiToken = env('CPANEL_API_TOKEN');
 
         $url = "https://{$host}:{$port}/execute/Mysql/delete_database";
 
-        $response = Http::withoutVerifying()
-            ->withHeaders([
-                'Authorization' => "cpanel {$cpanelUser}:{$apiToken}",
-            ])
+        $response = Http::withHeaders([
+            'Authorization' => "cpanel {$cpanelUser}:{$apiToken}",
+        ])
+            ->acceptJson()
+            ->timeout(30)
+            ->connectTimeout(10)
             ->get($url, [
                 'name' => $databaseName,
             ]);
 
-        if (! $response->successful() || $response->json('status') !== 1) {
-            $errors = implode(', ', $response->json('errors') ?? ['Gagal menghapus database di cPanel']);
-            throw new RuntimeException("cPanel UAPI delete_database error ({$databaseName}): {$errors}");
-        }
+        $this->checkCpanelResponse(
+            $response,
+            'delete_database',
+            $databaseName
+        );
     }
 }
