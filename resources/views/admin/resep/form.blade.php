@@ -20,6 +20,11 @@
                 @method('PUT')
             @endif
 
+            {{-- Saat form dibuka dari dashboard pasien: setelah simpan kembali ke sana. --}}
+            @if(!empty($redirectTo ?? null))
+                <input type="hidden" name="_redirect" value="{{ $redirectTo }}">
+            @endif
+
             @foreach($fields as $f)
                 @php
                     $type = $f['type'] ?? 'string';

@@ -138,6 +138,7 @@ return [
     'view_lba' => 'Lihat Pemeriksaan LBA',
     'view_assessment' => 'Lihat Assessment',
     'view_resep' => 'Lihat Resep',
+    'edit_resep' => 'Edit Resep',
     'empty_consultations' => 'Belum ada konsultasi untuk pasien ini.',
     'empty_resep' => 'Belum ada resep untuk pasien ini.',
     'empty_medical_record' => 'Belum ada rekam medis untuk pasien ini.',

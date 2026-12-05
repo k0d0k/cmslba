@@ -163,6 +163,9 @@ class ResepController extends BaseCrudController
                 ->all()),
             'brands'         => $this->brandOptions(),
             'defaultBrandId' => $this->defaultBrandId(),
+            // Dipakai saat form dibuka dari dashboard pasien: setelah simpan
+            // (update) pengguna dikembalikan ke halaman asal.
+            'redirectTo'     => $this->safeRedirectTarget(request()),
         ]);
     }
 
@@ -201,6 +204,11 @@ class ResepController extends BaseCrudController
             $record->update($this->saveAttributes($request));
             $this->syncDetails($record, (array) $request->input('details', []));
         });
+
+        // Form yang menyertakan `_redirect` (mis. dashboard pasien) kembali ke asal.
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', __('messages.updated'));
+        }
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.updated'));

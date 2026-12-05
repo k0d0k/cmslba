@@ -137,6 +137,7 @@ return [
     'view_lba' => 'View LBA Examination',
     'view_assessment' => 'View Assessment',
     'view_resep' => 'View Prescription',
+    'edit_resep' => 'Edit Prescription',
     'empty_consultations' => 'No consultations for this patient yet.',
     'empty_resep' => 'No prescriptions for this patient yet.',
     'empty_medical_record' => 'No medical records for this patient yet.',

@@ -42,7 +42,7 @@
                 <div class="flex flex-wrap gap-2" role="tablist" aria-label="{{ __('assessment.patient_dashboard') }}">
                     <button type="button" class="btn btn-primary btn-sm" data-patient-tab="patient"><i data-lucide="user-round"></i> {{ __('assessment.patient_tab') }}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="appointments"><i data-lucide="calendar-clock"></i> {{ __('assessment.appointments_tab') }}</button>
-                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="assessments"><i data-lucide="clipboard-heart"></i> {{ __('assessment.assessments_tab') }}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="assessments"><i data-lucide="clipboard-list"></i> {{ __('assessment.assessments_tab') }}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="consultations"><i data-lucide="message-square"></i> {{ __('assessment.consultations_tab') }}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="lba"><i data-lucide="microscope"></i> {{ __('assessment.lba_tab') }}</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-patient-tab="resep"><i data-lucide="pill"></i> {{ __('assessment.resep_tab') }}</button>
@@ -121,8 +121,9 @@
                                                 $doneForResep = (int) ($apptConsultation->status ?? 0) === 3
                                                     || (int) ($apptExamination->status ?? 0) === 3;
 
+                                                // Resep untuk janji temu ini (bila ada): draft → tombol
+                                                // "Edit Resep"; status lain → tombol "Lihat Resep".
                                                 $latestResep = $reseps->firstWhere('appointment_id', $appointment->id);
-                                                $hasFinalResep = $latestResep && $latestResep->status && $latestResep->status !== 'draft';
                                             @endphp
                                             <div class="flex flex-wrap items-center gap-1">
                                                 <a class="btn btn-secondary btn-sm" href="{{ route('admin.appointments.show', $appointment->getRouteKey()) }}">{{ __('common.view') }}</a>
@@ -168,11 +169,16 @@
                                                     @endif
                                                 @endif
 
-                                                {{-- Resep: hanya bila konsultasi/LBA selesai; non-draft → "Lihat Resep". --}}
-                                                @if($canCreateResep && $doneForResep)
-                                                    @if($hasFinalResep)
-                                                        <a class="btn btn-secondary btn-sm" href="{{ route('admin.resep.edit', $latestResep->getRouteKey()) }}">{{ __('assessment.view_resep') }}</a>
-                                                    @else
+                                                {{-- Resep: sudah ada & draft → "Edit Resep"; sudah ada & non-draft → "Lihat Resep";
+                                                     belum ada & konsultasi/LBA selesai (status = 3) → "Resep Baru". --}}
+                                                @if($canCreateResep)
+                                                    @if($latestResep)
+                                                        @if($latestResep->status === 'draft')
+                                                            <a class="btn btn-secondary btn-sm" href="{{ route('admin.resep.edit', [$latestResep->getRouteKey(), '_redirect' => $dashboardUrl]) }}">{{ __('assessment.edit_resep') }}</a>
+                                                        @else
+                                                            <a class="btn btn-secondary btn-sm" href="{{ route('admin.resep.edit', $latestResep->getRouteKey()) }}">{{ __('assessment.view_resep') }}</a>
+                                                        @endif
+                                                    @elseif($doneForResep)
                                                         <button type="button" class="btn btn-secondary btn-sm" data-open-resep-modal data-appointment-id="{{ $appointment->id }}">{{ __('assessment.new_resep') }}</button>
                                                     @endif
                                                 @endif

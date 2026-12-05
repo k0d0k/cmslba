@@ -137,6 +137,7 @@ return [
     'view_lba' => 'Lihat Pemeriksaan LBA',
     'view_assessment' => 'Lihat Assessment',
     'view_resep' => 'Lihat Preskripsi',
+    'edit_resep' => 'Edit Preskripsi',
     'empty_consultations' => 'Belum ada konsultasi untuk pesakit ini.',
     'empty_resep' => 'Belum ada preskripsi untuk pesakit ini.',
     'empty_medical_record' => 'Belum ada rekod perubatan untuk pesakit ini.',
