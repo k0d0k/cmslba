@@ -191,7 +191,7 @@
             function brandSelect(name, selected) {
                 var html = '<option value="">-</option>';
                 brands.forEach(function (brand) {
-                    var sel = String(selected == null ? '' : selected) === String(brand.id) ? ' selected' : '';
+                    var sel = String(selected == null ? String(brand.id) : selected) === String(brand.id) ? ' selected' : '';
                     html += '<option value="' + esc(brand.id) + '"' + sel + '>' + esc(brand.name) + '</option>';
                 });
                 return html;
@@ -215,7 +215,7 @@
                 row.className = 'detail-row rounded-lg border border-slate-200 p-3';
                 row.setAttribute('data-detail-row', '');
                 row.innerHTML =
-                    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">'
+                    '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">'
                     + '<div>'
                     + '<label class="form-label">{{ __('common.brand') }}</label>'
                     + '<select name="' + name + '[brand_id]" class="form-control">' + brandSelect(name, data.brand_id) + '</select>'
@@ -230,13 +230,13 @@
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.dosis') }}</label>'
-                    + '<input type="text" name="' + name + '[dosis]" value="' + esc(data.dosis) + '" class="form-control">'
+                    + '<input type="number" name="' + name + '[dosis]" value="' + esc(data.dosis) + '" class="form-control">'
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.satuan') }}</label>'
                     + '<select name="' + name + '[satuan]" class="form-control">' + optionSelect(satuanOptions, data.satuan || 'sachet') + '</select>'
                     + '</div>'
-                    + '<div class="sm:col-span-2">'
+                    + '<div class="sm:col-span-3">'
                     + '<label class="form-label">{{ __('common.note') }}</label>'
                     + '<input type="text" name="' + name + '[note]" value="' + esc(data.note) + '" class="form-control">'
                     + '</div>'
