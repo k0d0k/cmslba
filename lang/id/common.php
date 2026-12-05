@@ -36,6 +36,7 @@ return [
     'reset'        => 'Reset',
     'filter'       => 'Filter',
     'export'       => 'Ekspor',
+    'download'     => 'Unduh',
     'view'         => 'Lihat',
     'create'       => 'Tambah',
     'update'       => 'Ubah',

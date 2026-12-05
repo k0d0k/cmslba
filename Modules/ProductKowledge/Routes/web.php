@@ -19,6 +19,7 @@ Route::middleware(['web', 'auth', 'tenant'])
 
         Route::get('product_kowledges', [$controller, 'index'])->name('product_kowledges.index');
         Route::get('product_kowledges/data', [$controller, 'data'])->name('product_kowledges.data');
+        Route::get('product_kowledges/faq', [$controller, 'faq'])->name('product_kowledges.faq');
         Route::get('product_kowledges/create', [$controller, 'create'])->name('product_kowledges.create');
         Route::post('product_kowledges', [$controller, 'store'])->name('product_kowledges.store');
         Route::get('product_kowledges/{slug}/edit', [$controller, 'edit'])->name('product_kowledges.edit');

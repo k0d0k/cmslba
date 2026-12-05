@@ -16,11 +16,14 @@
     @endphp
 
     <div class="card">
-        <div class="card-header flex items-center justify-between">
+        <div class="card-header flex items-center justify-between gap-3">
             <span>{{ $title }}</span>
-            @if($canCreate)
-                <a href="{{ route($routeName . '.create') }}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> {{ __('common.add') }}</a>
-            @endif
+            <div class="flex items-center gap-2">
+                {!! $indexActions ?? '' !!}
+                @if($canCreate)
+                    <a href="{{ route($routeName . '.create') }}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> {{ __('common.add') }}</a>
+                @endif
+            </div>
         </div>
 
         <div class="card-body !p-0">

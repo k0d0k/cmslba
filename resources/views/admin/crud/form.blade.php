@@ -88,6 +88,20 @@
                             @endforeach
                         </select>
 
+                    @elseif($type === 'richtext')
+                        <textarea name="{{ $name }}" rows="10" class="form-control js-richtext">{{ $value }}</textarea>
+
+                    @elseif($type === 'file')
+                        @if($value)
+                            <div class="mb-2 text-sm">
+                                <a href="{{ \Illuminate\Support\Facades\Storage::url($value) }}" target="_blank"
+                                   class="inline-flex items-center gap-1 text-teal-600 hover:underline">
+                                    <i data-lucide="paperclip"></i> {{ __('common.download') }}
+                                </a>
+                            </div>
+                        @endif
+                        <input type="file" name="{{ $name }}" class="form-control">
+
                     @elseif($type === 'image')
                         @if($value)
                             <div class="mb-2">

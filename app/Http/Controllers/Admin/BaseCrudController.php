@@ -158,6 +158,8 @@ abstract class BaseCrudController extends Controller
                 'datetime' => 'date',
                 'email'    => 'email',
                 'image'    => 'image|max:2048',
+                'file'     => 'file|max:10240',
+                'richtext' => 'string',
                 'select'   => 'in:' . implode(',', array_keys($f['options'] ?? [])),
                 'text'     => 'string',
                 default    => 'string|max:255',
@@ -195,6 +197,11 @@ abstract class BaseCrudController extends Controller
                 if ($request->hasFile($name)) {
                     $data[$name] = $request->file($name)->store('uploads/' . ($this->menuKey ?: 'files'), 'public');
                 }
+            } elseif ($type === 'file') {
+                // Hanya ubah bila ada berkas baru diunggah (agar edit lain tidak menghapus lampiran lama).
+                if ($request->hasFile($name)) {
+                    $data[$name] = $request->file($name)->store('uploads/' . ($this->menuKey ?: 'files'), 'public');
+                }
             } else {
                 $data[$name] = $request->input($name);
             }
@@ -215,6 +222,7 @@ abstract class BaseCrudController extends Controller
             'canUpdate' => $this->can('update'),
             'canDelete' => $this->can('delete'),
             'canViewActions' => $this->rowActionsVisibleToView(),
+            'indexActions' => $this->indexActions(),
         ]);
     }
 
@@ -260,6 +268,16 @@ abstract class BaseCrudController extends Controller
                     return '<button type="button" class="js-image-preview inline-block align-middle" data-full-src="' . $url . '">'
                         . '<img src="' . $url . '" alt="" class="w-10 h-10 rounded object-cover border border-slate-200 cursor-pointer hover:opacity-80">'
                         . '</button>';
+                });
+            } elseif ($type === 'file') {
+                $dt->editColumn($name, function ($row) use ($name) {
+                    if (! $row->{$name}) {
+                        return '<span class="text-slate-400">-</span>';
+                    }
+                    $url = e(\Illuminate\Support\Facades\Storage::url($row->{$name}));
+
+                    return '<a href="' . $url . '" target="_blank" class="inline-flex items-center gap-1 text-teal-600 hover:underline">'
+                        . '<i data-lucide="paperclip"></i> ' . e(__('common.download')) . '</a>';
                 });
             } elseif (in_array($type, ['date', 'datetime'], true)) {
                 // Format tampilan dapat disesuaikan per-field (mis. d/m/Y H:i).
@@ -359,7 +377,7 @@ abstract class BaseCrudController extends Controller
 
         $raw = ['actions'];
         foreach ($this->fields() as $f) {
-            if (in_array($f['type'] ?? '', ['boolean', 'image'], true)) {
+            if (in_array($f['type'] ?? '', ['boolean', 'image', 'file'], true)) {
                 $raw[] = $f['name'];
             }
         }
@@ -384,6 +402,12 @@ abstract class BaseCrudController extends Controller
     protected function rowActionsVisibleToView(): bool
     {
         return false;
+    }
+
+    /** Aksi tambahan pada header halaman index (dapat dioverride subclass). */
+    protected function indexActions(): string
+    {
+        return '';
     }
 
     /** Apakah tombol Edit ditampilkan pada baris ini (dapat dioverride). */

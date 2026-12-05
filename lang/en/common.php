@@ -36,6 +36,7 @@ return [
     'reset'        => 'Reset',
     'filter'       => 'Filter',
     'export'       => 'Export',
+    'download'     => 'Download',
     'view'         => 'View',
     'create'       => 'Create',
     'update'       => 'Update',

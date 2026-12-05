@@ -709,6 +709,52 @@ function initIconPickers(root = document) {
 window.initIconPickers = initIconPickers;
 
 /**
+ * Editor teks kaya (TinyMCE) untuk textarea bertanda `.js-richtext`
+ * (mis. field "Jawaban" pada Product Knowledge). Skrip TinyMCE dimuat dari
+ * CDN secara lazy — hanya saat halaman memang memiliki editor — agar tidak
+ * membebani halaman lain. Sebelum form dikirim, isi editor disinkronkan
+ * kembali ke textarea sehingga nilainya ikut ter-submit.
+ */
+function initRichText() {
+    const textareas = document.querySelectorAll('textarea.js-richtext');
+    if (!textareas.length || window.__richTextBooted) return;
+    window.__richTextBooted = true;
+
+    const initEditors = () => {
+        if (!window.tinymce) return;
+        window.tinymce.init({
+            selector: 'textarea.js-richtext',
+            height: 420,
+            menubar: 'edit insert format table view',
+            plugins: 'lists link image media table code fullscreen preview wordcount',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | '
+                + 'alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | '
+                + 'link image media table | code fullscreen preview',
+            branding: false,
+            promotion: false,
+            convert_urls: false,
+            content_style: 'body { font-family: inherit; font-size: 14px; }',
+            setup: (editor) => {
+                editor.on('change keyup', () => editor.save());
+            },
+        });
+    };
+
+    if (window.tinymce) {
+        initEditors();
+        return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js';
+    script.referrerPolicy = 'origin';
+    script.onload = initEditors;
+    document.head.appendChild(script);
+}
+
+window.initRichText = initRichText;
+
+/**
  * Editor website/frontpage: tab bahasa + baris berulang (layanan/fitur/FAQ/media).
  * Baris baru dikloning dari <template data-row-template> dengan placeholder
  * `__INDEX__` diganti nilai unik.
@@ -813,6 +859,7 @@ function boot() {
     initModal();
     initPasswordToggles();
     initIconPickers();
+    initRichText();
     initAppointmentDatePickers();
     initWebsiteBuilder();
 }

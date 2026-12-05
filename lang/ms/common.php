@@ -36,6 +36,7 @@ return [
     'reset'        => 'Set semula',
     'filter'       => 'Tapis',
     'export'       => 'Eksport',
+    'download'     => 'Muat turun',
     'view'         => 'Lihat',
     'create'       => 'Tambah',
     'update'       => 'Ubah',
