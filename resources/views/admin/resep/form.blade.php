@@ -158,9 +158,15 @@
     <script>
         window.__RESEP_BRANDS__ = @json($brands->map(fn ($brand) => ['id' => $brand->id, 'name' => $brand->name])->values());
         window.__RESEP_DETAILS__ = @json(array_values($details));
+        window.__RESEP_WAKTU_MINUM__ = @json(__('resep.waktu_minum_options'));
+        window.__RESEP_SAAT_MINUM__ = @json(__('resep.saat_minum_options'));
+        window.__RESEP_SATUAN__ = @json(__('resep.satuan_options'));
 
         (function () {
             var brands = Array.isArray(window.__RESEP_BRANDS__) ? window.__RESEP_BRANDS__ : [];
+            var waktuOptions = window.__RESEP_WAKTU_MINUM__ || {};
+            var saatOptions = window.__RESEP_SAAT_MINUM__ || {};
+            var satuanOptions = window.__RESEP_SATUAN__ || {};
             var initial = Array.isArray(window.__RESEP_DETAILS__)
                 ? window.__RESEP_DETAILS__
                 : Object.values(window.__RESEP_DETAILS__ || {});
@@ -191,6 +197,16 @@
                 return html;
             }
 
+            // Bangun <option> dari object {value: label} dengan pilihan terpilih.
+            function optionSelect(options, selected) {
+                var html = '';
+                Object.keys(options || {}).forEach(function (key) {
+                    var sel = String(selected == null ? '' : selected) === String(key) ? ' selected' : '';
+                    html += '<option value="' + esc(key) + '"' + sel + '>' + esc(options[key]) + '</option>';
+                });
+                return html;
+            }
+
             function addRow(data) {
                 data = data || {};
                 var name = 'details[' + (seq++) + ']';
@@ -206,15 +222,19 @@
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.waktu_minum') }}</label>'
-                    + '<input type="text" name="' + name + '[waktu_minum]" value="' + esc(data.waktu_minum) + '" class="form-control">'
+                    + '<select name="' + name + '[waktu_minum]" class="form-control">' + optionSelect(waktuOptions, data.waktu_minum || 'pagi') + '</select>'
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.saat_minum') }}</label>'
-                    + '<input type="text" name="' + name + '[saat_minum]" value="' + esc(data.saat_minum) + '" class="form-control">'
+                    + '<select name="' + name + '[saat_minum]" class="form-control">' + optionSelect(saatOptions, data.saat_minum || 'sebelum_makan') + '</select>'
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.dosis') }}</label>'
                     + '<input type="text" name="' + name + '[dosis]" value="' + esc(data.dosis) + '" class="form-control">'
+                    + '</div>'
+                    + '<div>'
+                    + '<label class="form-label">{{ __('resep.satuan') }}</label>'
+                    + '<select name="' + name + '[satuan]" class="form-control">' + optionSelect(satuanOptions, data.satuan || 'sachet') + '</select>'
                     + '</div>'
                     + '<div class="sm:col-span-2">'
                     + '<label class="form-label">{{ __('common.note') }}</label>'

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * Satu resep (PatientResep) dapat memuat banyak baris rincian obat. Setiap
  * baris menyimpan brand (brands.id database pusat), waktu minum, saat minum,
- * dosis, dan catatan.
+ * dosis, satuan, dan catatan.
  */
 class PatientResepDetail extends Model
 {
@@ -19,7 +19,7 @@ class PatientResepDetail extends Model
     protected $table = 'patient_resep_detail';
 
     protected $fillable = [
-        'resep_id', 'brand_id', 'waktu_minum', 'saat_minum', 'dosis', 'note',
+        'resep_id', 'brand_id', 'waktu_minum', 'saat_minum', 'dosis', 'satuan', 'note',
     ];
 
     public function resep(): BelongsTo

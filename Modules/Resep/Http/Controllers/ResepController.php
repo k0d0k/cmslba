@@ -5,6 +5,7 @@ namespace Modules\Resep\Http\Controllers;
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Modules\Appointments\Models\Appointment;
 use Modules\Brand\Models\Brand;
 use Modules\Pelanggan\Models\Pelanggan;
@@ -14,8 +15,8 @@ use Modules\Pelanggan\Models\Pelanggan;
  *
  * CRUD resep pasien: relasi ke Pasien (pelanggans.id) dan Janji Temu
  * (appointments.id). Rincian obat disimpan pada patient_resep_detail sehingga
- * satu resep dapat memuat banyak brand, waktu minum, saat minum, dosis, dan
- * catatan. Form memakai view khusus `admin.resep.form`.
+ * satu resep dapat memuat banyak brand, waktu minum, saat minum, dosis, satuan,
+ * dan catatan. Form memakai view khusus `admin.resep.form`.
  */
 class ResepController extends BaseCrudController
 {
@@ -27,7 +28,14 @@ class ResepController extends BaseCrudController
     protected bool $hasCabang = false;
 
     /** Kolom rincian obat yang disimpan pada patient_resep_detail. */
-    public const DETAIL_FIELDS = ['brand_id', 'waktu_minum', 'saat_minum', 'dosis', 'note'];
+    public const DETAIL_FIELDS = ['brand_id', 'waktu_minum', 'saat_minum', 'dosis', 'satuan', 'note'];
+
+    /**
+     * Kolom yang menandakan sebuah baris obat berisi data. Dipakai untuk membuang
+     * baris kosong: waktu_minum/saat_minum/satuan selalu punya nilai default dari
+     * select sehingga tidak dihitung sebagai penanda "terisi".
+     */
+    private const DETAIL_CONTENT_FIELDS = ['brand_id', 'dosis', 'note'];
 
     protected function title(): string
     {
@@ -69,9 +77,10 @@ class ResepController extends BaseCrudController
         return [
             'details'               => ['nullable', 'array'],
             'details.*.brand_id'    => ['nullable', 'integer'],
-            'details.*.waktu_minum' => ['nullable', 'string', 'max:255'],
-            'details.*.saat_minum'  => ['nullable', 'string', 'max:255'],
+            'details.*.waktu_minum' => ['nullable', 'string', Rule::in(array_keys((array) __('resep.waktu_minum_options')))],
+            'details.*.saat_minum'  => ['nullable', 'string', Rule::in(array_keys((array) __('resep.saat_minum_options')))],
             'details.*.dosis'       => ['nullable', 'string', 'max:255'],
+            'details.*.satuan'      => ['nullable', 'string', Rule::in(array_keys((array) __('resep.satuan_options')))],
             'details.*.note'        => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -192,8 +201,8 @@ class ResepController extends BaseCrudController
     /**
      * Simpan ulang seluruh rincian obat milik sebuah resep.
      *
-     * Baris yang seluruh kolomnya kosong diabaikan sehingga menambah/menghapus
-     * obat pada form tidak menyisakan data kosong.
+     * Baris tanpa data (brand/dosis/catatan kosong) diabaikan sehingga
+     * menambah/menghapus obat pada form tidak menyisakan data kosong.
      */
     protected function syncDetails($resep, array $rows): void
     {
@@ -211,7 +220,10 @@ class ResepController extends BaseCrudController
                 $clean[$field] = ($value === '') ? null : $value;
             }
 
-            return collect($clean)->filter(fn ($value) => $value !== null)->isEmpty() ? null : $clean;
+            $hasContent = collect(self::DETAIL_CONTENT_FIELDS)
+                ->contains(fn ($field) => ($clean[$field] ?? null) !== null);
+
+            return $hasContent ? $clean : null;
         }, $rows)));
 
         $resep->details()->delete();

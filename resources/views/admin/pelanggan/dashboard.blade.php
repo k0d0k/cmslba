@@ -227,7 +227,17 @@
                                     <tr class="border-b align-top">
                                         <td class="p-2">
                                             @forelse($resep->details as $detail)
-                                                @php $bagian = array_filter([$detail->waktu_minum, $detail->saat_minum, $detail->dosis]); @endphp
+                                                @php
+                                                    $waktuOptions = __('resep.waktu_minum_options');
+                                                    $saatOptions = __('resep.saat_minum_options');
+                                                    $satuanOptions = __('resep.satuan_options');
+                                                    $bagian = array_filter([
+                                                        $detail->waktu_minum ? ($waktuOptions[$detail->waktu_minum] ?? $detail->waktu_minum) : null,
+                                                        $detail->saat_minum ? ($saatOptions[$detail->saat_minum] ?? $detail->saat_minum) : null,
+                                                        $detail->dosis,
+                                                        $detail->satuan ? ($satuanOptions[$detail->satuan] ?? $detail->satuan) : null,
+                                                    ]);
+                                                @endphp
                                                 <div>
                                                     <span class="font-medium">{{ optional($detail->brand)->name ?: '-' }}</span>
                                                     @if($bagian)
@@ -417,6 +427,9 @@
             if (!container || !addBtn) return;
 
             var brands = @json($brands->map(fn ($brand) => ['id' => $brand->id, 'name' => $brand->name])->values());
+            var waktuOptions = @json(__('resep.waktu_minum_options'));
+            var saatOptions = @json(__('resep.saat_minum_options'));
+            var satuanOptions = @json(__('resep.satuan_options'));
 
             // Penomoran monotonik agar name (details[idx][...]) tidak bertabrakan
             // ketika baris di tengah dihapus.
@@ -439,6 +452,16 @@
                 return html;
             }
 
+            // Bangun <option> dari object {value: label} dengan pilihan terpilih.
+            function optionSelect(options, selected) {
+                var html = '';
+                Object.keys(options || {}).forEach(function (key) {
+                    var sel = String(selected == null ? '' : selected) === String(key) ? ' selected' : '';
+                    html += '<option value="' + esc(key) + '"' + sel + '>' + esc(options[key]) + '</option>';
+                });
+                return html;
+            }
+
             function addRow() {
                 var name = 'details[' + (seq++) + ']';
                 var row = document.createElement('div');
@@ -452,15 +475,19 @@
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.waktu_minum') }}</label>'
-                    + '<input type="text" name="' + name + '[waktu_minum]" class="form-control">'
+                    + '<select name="' + name + '[waktu_minum]" class="form-control">' + optionSelect(waktuOptions, 'pagi') + '</select>'
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.saat_minum') }}</label>'
-                    + '<input type="text" name="' + name + '[saat_minum]" class="form-control">'
+                    + '<select name="' + name + '[saat_minum]" class="form-control">' + optionSelect(saatOptions, 'sebelum_makan') + '</select>'
                     + '</div>'
                     + '<div>'
                     + '<label class="form-label">{{ __('resep.dosis') }}</label>'
                     + '<input type="text" name="' + name + '[dosis]" class="form-control">'
+                    + '</div>'
+                    + '<div>'
+                    + '<label class="form-label">{{ __('resep.satuan') }}</label>'
+                    + '<select name="' + name + '[satuan]" class="form-control">' + optionSelect(satuanOptions, 'sachet') + '</select>'
                     + '</div>'
                     + '<div class="sm:col-span-2">'
                     + '<label class="form-label">{{ __('common.note') }}</label>'
