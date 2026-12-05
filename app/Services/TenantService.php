@@ -6,11 +6,13 @@ use Modules\Mitra\Models\Mitra;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 /**
  * Menangani database terpisah untuk setiap mitra (multi-tenant).
  *
- * Produksi (MySQL) : membuat database lbacloud_mitra_<uuid>.
+ * Produksi (MySQL) : membuat database lbacloud_mitra_<uuid> (mendukung cPanel UAPI & SQL standar).
  * Sandbox (SQLite) : membuat file database/tenants/lbacloud_mitra_<uuid>.sqlite.
  */
 class TenantService
@@ -94,9 +96,13 @@ class TenantService
         $driver = config('database.connections.tenant.driver');
 
         if ($driver !== 'sqlite') {
-            DB::connection('central')->statement(
-                "CREATE DATABASE IF NOT EXISTS `{$mitra->db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-            );
+            if ($this->useCpanelApi()) {
+                $this->createDatabaseViaCpanel($mitra->db_name);
+            } else {
+                DB::connection('central')->statement(
+                    "CREATE DATABASE IF NOT EXISTS `{$mitra->db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+                );
+            }
         }
 
         $this->connect($mitra);
@@ -137,7 +143,90 @@ class TenantService
                 @unlink($path);
             }
         } else {
-            DB::connection('central')->statement("DROP DATABASE IF EXISTS `{$mitra->db_name}`");
+            if ($this->useCpanelApi()) {
+                $this->dropDatabaseViaCpanel($mitra->db_name);
+            } else {
+                DB::connection('central')->statement("DROP DATABASE IF EXISTS `{$mitra->db_name}`");
+            }
+        }
+    }
+
+    /**
+     * Cek apakah konfigurasi cPanel UAPI aktif di .env.
+     */
+    protected function useCpanelApi(): bool
+    {
+        return ! empty(env('CPANEL_HOST'))
+            && ! empty(env('CPANEL_USERNAME'))
+            && ! empty(env('CPANEL_API_TOKEN'));
+    }
+
+    /**
+     * Buat database dan berikan hak akses user MySQL melalui cPanel UAPI.
+     */
+    protected function createDatabaseViaCpanel(string $databaseName): void
+    {
+        $host       = env('CPANEL_HOST');
+        $port       = env('CPANEL_PORT', 2083);
+        $cpanelUser = env('CPANEL_USERNAME');
+        $apiToken   = env('CPANEL_API_TOKEN');
+        $dbUser     = config('database.connections.tenant.username', env('TENANT_DB_USERNAME'));
+
+        $baseUrl = "https://{$host}:{$port}/execute/Mysql";
+        $headers = [
+            'Authorization' => "cpanel {$cpanelUser}:{$apiToken}",
+        ];
+
+        // 1. Buat database baru
+        $createResponse = Http::withoutVerifying()
+            ->withHeaders($headers)
+            ->get("{$baseUrl}/create_database", [
+                'name' => $databaseName,
+            ]);
+
+        if (! $createResponse->successful() || $createResponse->json('status') !== 1) {
+            $errors = implode(', ', $createResponse->json('errors') ?? ['Gagal membuat database di cPanel']);
+            throw new RuntimeException("cPanel UAPI create_database error ({$databaseName}): {$errors}");
+        }
+
+        // 2. Berikan hak akses penuh (ALL PRIVILEGES) ke user MySQL tenant
+        $privResponse = Http::withoutVerifying()
+            ->withHeaders($headers)
+            ->get("{$baseUrl}/set_privileges_on_database", [
+                'user'       => $dbUser,
+                'database'   => $databaseName,
+                'privileges' => 'ALL PRIVILEGES',
+            ]);
+
+        if (! $privResponse->successful() || $privResponse->json('status') !== 1) {
+            $errors = implode(', ', $privResponse->json('errors') ?? ['Gagal mengatur hak akses database']);
+            throw new RuntimeException("cPanel UAPI set_privileges error ({$databaseName}): {$errors}");
+        }
+    }
+
+    /**
+     * Hapus database melalui cPanel UAPI.
+     */
+    protected function dropDatabaseViaCpanel(string $databaseName): void
+    {
+        $host       = env('CPANEL_HOST');
+        $port       = env('CPANEL_PORT', 2083);
+        $cpanelUser = env('CPANEL_USERNAME');
+        $apiToken   = env('CPANEL_API_TOKEN');
+
+        $url = "https://{$host}:{$port}/execute/Mysql/delete_database";
+
+        $response = Http::withoutVerifying()
+            ->withHeaders([
+                'Authorization' => "cpanel {$cpanelUser}:{$apiToken}",
+            ])
+            ->get($url, [
+                'name' => $databaseName,
+            ]);
+
+        if (! $response->successful() || $response->json('status') !== 1) {
+            $errors = implode(', ', $response->json('errors') ?? ['Gagal menghapus database di cPanel']);
+            throw new RuntimeException("cPanel UAPI delete_database error ({$databaseName}): {$errors}");
         }
     }
 }
