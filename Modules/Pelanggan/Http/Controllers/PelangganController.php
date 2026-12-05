@@ -345,7 +345,7 @@ class PelangganController extends BaseCrudController
             'examinations' => $examinations,
             'consultations' => $consultations,
             'reseps' => $reseps,
-            'brands' => Brand::orderBy('name')->get(),
+            'brands' => $this->brandOptions(),
             'medicalRecords' => $medicalRecords,
             'dashboardUrl' => $dashboardUrl,
             'canCreateAssessment' => $canMenu('assessment'),
@@ -356,6 +356,39 @@ class PelangganController extends BaseCrudController
             'sinaEmbedUrl' => config('lbacloud.sina.base_url', 'https://sina.lbacloud.com'),
             'sinaChatUrl' => route('admin.sina.chat', ['patient_id' => $patient->id]),
         ]);
+    }
+
+    /**
+     * Daftar brand untuk pilihan obat pada dashboard pasien.
+     *
+     * Diambil dari relasi mitra_brands pada mitra aktif, hanya brand dengan
+     * is_primary = 1. Bila tidak ada mitra aktif (mis. admin pusat), seluruh
+     * brand pada database pusat ditampilkan.
+     */
+    protected function brandOptions()
+    {
+        $mitra = $this->currentMitra();
+
+        if (! $mitra) {
+            return Brand::orderBy('name')->get();
+        }
+
+        return $mitra->brands()
+            ->wherePivot('is_primary', true)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */
+    protected function currentMitra(): ?Mitra
+    {
+        if (app()->bound('active_mitra')) {
+            return app('active_mitra');
+        }
+
+        $user = $this->user();
+
+        return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
     }
 
     protected function rowActionsBeforeUpdate($row): string

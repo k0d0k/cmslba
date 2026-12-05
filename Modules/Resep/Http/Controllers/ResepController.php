@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Appointments\Models\Appointment;
 use Modules\Brand\Models\Brand;
+use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Resep\Models\PatientResepDetail;
 
@@ -66,10 +67,37 @@ class ResepController extends BaseCrudController
         ];
     }
 
-    /** Daftar brand (database pusat) untuk pilihan obat. */
+    /**
+     * Daftar brand untuk pilihan obat.
+     *
+     * Diambil dari relasi mitra_brands pada mitra aktif, hanya brand dengan
+     * is_primary = 1. Bila tidak ada mitra aktif (mis. admin pusat), seluruh
+     * brand pada database pusat ditampilkan.
+     */
     protected function brandOptions()
     {
-        return Brand::orderBy('name')->get();
+        $mitra = $this->currentMitra();
+
+        if (! $mitra) {
+            return Brand::orderBy('name')->get();
+        }
+
+        return $mitra->brands()
+            ->wherePivot('is_primary', true)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */
+    protected function currentMitra(): ?Mitra
+    {
+        if (app()->bound('active_mitra')) {
+            return app('active_mitra');
+        }
+
+        $user = $this->user();
+
+        return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
     }
 
     /** Aturan validasi baris rincian obat (repeater `details`). */
