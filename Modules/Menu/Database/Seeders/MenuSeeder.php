@@ -997,6 +997,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-09 00:00:00',
     'updated_at' => '2026-12-09 00:00:00',
   ),
+  48 => 
+  array (
+    'id' => 49,
+    'parent_id' => 25,
+    'key' => 'receipt_template',
+    'title' => '{"en": "Transaction Receipt Template", "id": "Template Bukti Transaksi", "ms": "Templat Bukti Transaksi"}',
+    'icon' => 'receipt-text',
+    'type' => 'link',
+    'route_name' => 'admin.receipt_template.index',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 7,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-10 00:00:00',
+    'updated_at' => '2026-12-10 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

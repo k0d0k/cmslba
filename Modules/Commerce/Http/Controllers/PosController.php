@@ -10,6 +10,7 @@ use Modules\Commerce\Models\Product;
 use Modules\Commerce\Models\Selling;
 use Modules\Commerce\Models\SellingHeader;
 use Modules\Commerce\Services\InventoryService;
+use Modules\Commerce\Services\ReceiptService;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Modules\Pelanggan\Models\Pelanggan;
@@ -152,9 +153,25 @@ class PosController extends Controller
 
         return response()->json([
             'ok'             => true,
+            'header_id'      => $header->id,
             'invoice_number' => $header->invoice_number,
             'grand_total'    => (float) $header->grand_total,
         ]);
+    }
+
+    /**
+     * Render bukti transaksi (struk) untuk modal kasir setelah pembayaran.
+     * HTML dirender dengan template bukti transaksi (ReceiptService).
+     */
+    public function receipt(SellingHeader $header)
+    {
+        $this->authorizeAbility('view');
+
+        $header->loadMissing(['sellings.product', 'customer']);
+
+        $html = view('commerce::partials.thermal_receipt', ReceiptService::viewData($header))->render();
+
+        return response($html, 200)->header('Content-Type', 'text/html');
     }
 
     /** Nomor invoice berurutan harian, mis. INV-20261209-0001. */

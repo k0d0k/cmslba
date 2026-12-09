@@ -20,6 +20,12 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('pos', [$controller, 'index'])->name('pos.index');
         Route::get('pos/products', [$controller, 'products'])->name('pos.products');
         Route::post('pos/checkout', [$controller, 'checkout'])->name('pos.checkout');
+        Route::get('pos/receipt/{header}', [$controller, 'receipt'])->name('pos.receipt');
+
+        // Template bukti transaksi (struk printer termal).
+        $controller = \Modules\Commerce\Http\Controllers\ReceiptTemplateController::class;
+        Route::get('receipt_template', [$controller, 'edit'])->name('receipt_template.index');
+        Route::put('receipt_template', [$controller, 'update'])->name('receipt_template.update');
 
         // Produk.
         $controller = \Modules\Commerce\Http\Controllers\ProductController::class;

@@ -3,6 +3,16 @@
 @section('title', 'Kasir')
 
 @section('content')
+    <style>
+        @media print {
+            body * { visibility: hidden !important; }
+            #rc-print-area, #rc-print-area * { visibility: visible !important; }
+            #rc-print-area { position: absolute; left: 0; top: 0; margin: 0 !important; padding: 0 !important; }
+            .no-print { display: none !important; }
+        }
+    </style>
+    <style id="rc-page-style"></style>
+
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4">
 
         {{-- ==================== Katalog Produk ==================== --}}
@@ -98,11 +108,43 @@
         </div>
     </div>
 
+    {{-- ==================== Modal Bukti Transaksi ==================== --}}
+    <div id="rc-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/60 p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[92vh]">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 no-print">
+                <span class="font-semibold flex items-center gap-2"><i data-lucide="receipt-text"></i> Bukti Transaksi</span>
+                <button type="button" data-rc-close class="btn btn-sm btn-secondary"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="px-4 py-3 border-b border-slate-100 no-print">
+                <div class="text-xs text-slate-500">No. Inventaris</div>
+                <div id="rc-invoice" class="font-bold text-lg text-teal-600">-</div>
+            </div>
+
+            <div class="flex-1 overflow-auto bg-slate-100 p-3">
+                <div id="rc-print-area"></div>
+            </div>
+
+            <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap gap-2 justify-end no-print">
+                <button type="button" id="rc-print" class="btn btn-primary btn-sm">
+                    <i data-lucide="printer"></i> Cetak ke Printer Termal
+                </button>
+                <button type="button" id="rc-pdf" class="btn btn-secondary btn-sm">
+                    <i data-lucide="file-down"></i> Simpan PDF
+                </button>
+                <button type="button" data-rc-close class="btn btn-secondary btn-sm">
+                    <i data-lucide="x"></i> Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             const CONFIG = {
                 productsUrl: @json(route('admin.pos.products')),
                 checkoutUrl: @json(route('admin.pos.checkout')),
+                receiptUrl: @json(route('admin.pos.receipt', ['header' => '__ID__'])),
                 csrf: document.querySelector('meta[name=csrf-token]')?.content,
                 canCheckout: @json((bool) $canCheckout),
             };
@@ -130,7 +172,16 @@
                 clear: $('pos-clear'),
                 toast: $('pos-toast'),
                 toastText: $('pos-toast-text'),
+                rcModal: $('rc-modal'),
+                rcInvoice: $('rc-invoice'),
+                rcPrintArea: $('rc-print-area'),
+                rcPrint: $('rc-print'),
+                rcPdf: $('rc-pdf'),
+                rcPageStyle: $('rc-page-style'),
             };
+
+            let currentInvoice = '';
+            let rcWidth = 58;
 
             function toast(message) {
                 els.toastText.textContent = message;
@@ -296,13 +347,6 @@
                     }
 
                     const data = await res.json();
-                    await window.Swal?.fire({
-                        icon: 'success',
-                        title: 'Pembayaran berhasil',
-                        html: 'Invoice <b>' + escapeHtml(data.invoice_number) + '</b><br>Total ' + rupiah(data.grand_total),
-                        timer: 2000,
-                        showConfirmButton: false,
-                    });
 
                     cart = [];
                     if (window.$ && window.$(els.customer).data('select2')) {
@@ -315,10 +359,103 @@
                     els.paid.value = 0;
                     renderCart();
                     loadProducts(els.search.value.trim());
+
+                    // Tampilkan modal bukti transaksi (no inventaris + cetak termal + PDF).
+                    openReceipt(data.header_id, data.invoice_number);
                 } catch (e) {
                     window.Swal?.fire({ icon: 'error', title: 'Gagal', text: e.message });
                 } finally {
                     els.checkout.disabled = false;
+                }
+            }
+
+            // ----- Bukti transaksi (modal) -----
+            function openReceipt(id, invoice) {
+                if (!els.rcModal || !id) return;
+                currentInvoice = invoice || '';
+
+                els.rcInvoice.textContent = invoice || '-';
+                els.rcPrintArea.innerHTML = '<p class="text-center text-slate-400 py-6 text-sm">Memuat bukti transaksi...</p>';
+                els.rcModal.classList.remove('hidden');
+                els.rcModal.classList.add('flex');
+                if (window.initIcons) window.initIcons(els.rcModal);
+
+                fetch(CONFIG.receiptUrl.replace('__ID__', id), { headers: { 'Accept': 'text/html' } })
+                    .then((r) => r.text())
+                    .then((html) => {
+                        els.rcPrintArea.innerHTML = html;
+                        const receipt = els.rcPrintArea.querySelector('.thermal-receipt');
+                        if (receipt) {
+                            const w = parseFloat(getComputedStyle(receipt).getPropertyValue('--rc-width'));
+                            if (w) rcWidth = w;
+                        }
+                        updatePageStyle();
+                    })
+                    .catch(() => {
+                        els.rcPrintArea.innerHTML = '<p class="text-center text-red-500 py-6 text-sm">Gagal memuat bukti transaksi.</p>';
+                    });
+            }
+
+            function closeReceipt() {
+                if (!els.rcModal) return;
+                els.rcModal.classList.add('hidden');
+                els.rcModal.classList.remove('flex');
+            }
+
+            function updatePageStyle() {
+                if (!els.rcPageStyle) return;
+                const height = Math.max(150, Math.round(rcWidth * 4));
+                els.rcPageStyle.textContent =
+                    '@media print { @page { size: ' + rcWidth + 'mm ' + height + 'mm; margin: 0; } }';
+            }
+
+            function printReceipt() {
+                if (!els.rcPrintArea.innerHTML.trim()) {
+                    window.Swal?.fire({ icon: 'warning', title: 'Bukti transaksi belum siap' });
+                    return;
+                }
+                updatePageStyle();
+                window.print();
+            }
+
+            function loadHtml2Pdf() {
+                if (window.html2pdf) return Promise.resolve(window.html2pdf);
+                return new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
+                    script.onload = () => resolve(window.html2pdf);
+                    script.onerror = reject;
+                    document.head.appendChild(script);
+                });
+            }
+
+            async function saveReceiptPdf() {
+                const el = els.rcPrintArea.querySelector('.thermal-receipt') || els.rcPrintArea;
+                if (!el || !el.innerHTML.trim()) {
+                    window.Swal?.fire({ icon: 'warning', title: 'Bukti transaksi belum siap' });
+                    return;
+                }
+
+                const pxToMm = (px) => px * 0.264583;
+                const height = Math.max(120, Math.ceil(pxToMm(el.getBoundingClientRect().height)) + 10);
+                const filename = 'Bukti-Transaksi-' + (currentInvoice || 'transaksi') + '.pdf';
+
+                els.rcPdf.disabled = true;
+                try {
+                    const html2pdf = await loadHtml2Pdf();
+                    await html2pdf().set({
+                        margin: 0,
+                        filename: filename,
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 3, backgroundColor: '#ffffff', useCORS: true },
+                        jsPDF: { unit: 'mm', format: [rcWidth, height], orientation: 'portrait' },
+                    }).from(el).save();
+                } catch (e) {
+                    // Fallback: dialog cetak (pilih "Save as PDF").
+                    updatePageStyle();
+                    window.print();
+                } finally {
+                    els.rcPdf.disabled = false;
                 }
             }
 
@@ -343,6 +480,17 @@
             els.paid.addEventListener('input', computeTotals);
             els.clear.addEventListener('click', () => { cart = []; renderCart(); });
             els.checkout.addEventListener('click', checkout);
+
+            // Bukti transaksi: cetak termal / simpan PDF / tutup modal.
+            if (els.rcPrint) els.rcPrint.addEventListener('click', printReceipt);
+            if (els.rcPdf) els.rcPdf.addEventListener('click', saveReceiptPdf);
+            if (els.rcModal) {
+                els.rcModal.querySelectorAll('[data-rc-close]').forEach((btn) => btn.addEventListener('click', closeReceipt));
+                els.rcModal.addEventListener('click', (e) => { if (e.target === els.rcModal) closeReceipt(); });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && els.rcModal && !els.rcModal.classList.contains('hidden')) closeReceipt();
+            });
 
             // Muat produk pertama kali.
             loadProducts();

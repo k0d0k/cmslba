@@ -1,0 +1,168 @@
+@extends('layouts.admin')
+
+@section('title', 'Template Bukti Transaksi')
+
+@section('content')
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4">
+
+        {{-- ==================== Form Pengaturan ==================== --}}
+        <form id="rt-form" method="POST" action="{{ route('admin.receipt_template.update') }}" class="card">
+            @csrf
+            @method('PUT')
+
+            <div class="card-header flex items-center gap-2">
+                <i data-lucide="receipt-text"></i>
+                <span>Template Bukti Transaksi</span>
+            </div>
+
+            <div class="card-body space-y-5">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="form-label">Judul Struk</label>
+                        <input type="text" id="rt-title" name="header_title" class="form-control"
+                               value="{{ old('header_title', $config['header_title']) }}" maxlength="60" required>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Ukuran Kertas (Printer Termal)</label>
+                        <select id="rt-paper-preset" name="paper_preset" class="form-control">
+                            @foreach($presets as $value => $label)
+                                <option value="{{ $value }}" @selected(old('paper_preset', $paperPreset) === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div id="rt-paper-custom-wrap" class="{{ old('paper_preset', $paperPreset) === 'custom' ? '' : 'hidden' }}">
+                        <label class="form-label">Lebar Custom (mm)</label>
+                        <input type="number" id="rt-paper-width" name="paper_width_custom" class="form-control"
+                               value="{{ old('paper_width_custom', $config['paper_width']) }}" min="30" max="120" step="1">
+                    </div>
+
+                    <div>
+                        <label class="form-label">Ukuran Huruf (pt)</label>
+                        <input type="number" id="rt-font-size" name="font_size" class="form-control"
+                               value="{{ old('font_size', $config['font_size']) }}" min="6" max="16" step="0.5" required>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {{-- Header --}}
+                    <div class="border border-slate-200 rounded-lg p-3">
+                        <div class="font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                            <i data-lucide="panel-top"></i> Header
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            @foreach([
+                                'show_logo'         => 'Logo',
+                                'show_mitra'        => 'Nama Mitra',
+                                'show_cabang'       => 'Cabang',
+                                'show_cabang_phone' => 'No. Telpon Cabang',
+                                'show_date'         => 'Tanggal Transaksi',
+                                'show_invoice'      => 'No. Invoice',
+                                'show_customer'     => 'Nama Pelanggan',
+                            ] as $key => $label)
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" class="form-check" data-section="{{ $key }}"
+                                           name="{{ $key }}" value="1" @checked($config[$key])>
+                                    <span>{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Footer --}}
+                    <div class="border border-slate-200 rounded-lg p-3">
+                        <div class="font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                            <i data-lucide="panel-bottom"></i> Footer
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            @foreach([
+                                'show_subtotal'    => 'Sub Total',
+                                'show_discount'    => 'Diskon',
+                                'show_tax'         => 'PPN',
+                                'show_shipping'    => 'Biaya Kirim',
+                                'show_grand_total' => 'Grand Total',
+                                'show_paid'        => 'Dibayar & Kembali',
+                            ] as $key => $label)
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" class="form-check" data-section="{{ $key }}"
+                                           name="{{ $key }}" value="1" @checked($config[$key])>
+                                    <span>{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label">Catatan Kaki</label>
+                    <input type="text" id="rt-footer-note" name="footer_note" class="form-control"
+                           value="{{ old('footer_note', $config['footer_note']) }}" maxlength="200"
+                           placeholder="mis. Terima kasih atas kunjungan Anda">
+                </div>
+            </div>
+
+            <div class="border-t border-slate-200 p-4 flex justify-end gap-2">
+                <button type="submit" class="btn btn-primary" @disabled(!$canUpdate)>
+                    <i data-lucide="save"></i> Simpan
+                </button>
+            </div>
+        </form>
+
+        {{-- ==================== Pratinjau ==================== --}}
+        <div class="card">
+            <div class="card-header flex items-center gap-2">
+                <i data-lucide="eye"></i>
+                <span>Pratinjau</span>
+            </div>
+            <div class="card-body bg-slate-100 flex justify-center overflow-auto">
+                <div id="rt-preview" class="py-3">
+                    @include('commerce::partials.thermal_receipt', $receiptData)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('rt-form');
+            const preview = document.getElementById('rt-preview');
+            if (!form || !preview) return;
+
+            const receipt = preview.querySelector('.thermal-receipt');
+            const preset = document.getElementById('rt-paper-preset');
+            const customWrap = document.getElementById('rt-paper-custom-wrap');
+            const customWidth = document.getElementById('rt-paper-width');
+            const fontSize = document.getElementById('rt-font-size');
+            const title = document.getElementById('rt-title');
+            const footerNote = document.getElementById('rt-footer-note');
+
+            function apply() {
+                if (!receipt) return;
+
+                const isCustom = preset.value === 'custom';
+                customWrap.classList.toggle('hidden', !isCustom);
+
+                const width = isCustom ? (parseInt(customWidth.value, 10) || 58) : parseInt(preset.value, 10);
+                receipt.style.setProperty('--rc-width', width + 'mm');
+                receipt.style.setProperty('--rc-font', (parseFloat(fontSize.value) || 9) + 'pt');
+
+                const titleEl = receipt.querySelector('.rc-title');
+                if (titleEl) titleEl.textContent = title.value;
+
+                const noteEl = receipt.querySelector('.rc-note');
+                if (noteEl) noteEl.textContent = footerNote.value;
+
+                form.querySelectorAll('[data-section]').forEach((cb) => {
+                    const section = receipt.querySelector('[data-rc-section="' + cb.dataset.section + '"]');
+                    if (section) section.classList.toggle('rc-off', !cb.checked);
+                });
+            }
+
+            form.addEventListener('input', apply);
+            form.addEventListener('change', apply);
+            apply();
+        })();
+    </script>
+@endsection
