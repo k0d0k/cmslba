@@ -30,6 +30,18 @@
             <div id="pos-cart" class="card-body flex-1 overflow-auto space-y-2"></div>
 
             <div class="border-t border-slate-200 p-4 space-y-3">
+                <div>
+                    <label class="form-label">Pelanggan</label>
+                    <select id="pos-customer" class="form-control">
+                        <option value="0">Umum</option>
+                        @foreach($customers as $customer)
+                            <option value="{{ $customer->id }}">
+                                {{ $customer->name }}@if($customer->phone) — {{ $customer->phone }}@endif
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div class="flex items-center justify-between text-sm">
                     <span class="text-slate-500">Subtotal</span>
                     <span id="pos-subtotal" class="font-semibold">Rp 0</span>
@@ -106,6 +118,7 @@
                 empty: $('pos-products-empty'),
                 search: $('pos-search'),
                 cart: $('pos-cart'),
+                customer: $('pos-customer'),
                 subtotal: $('pos-subtotal'),
                 discount: $('pos-discount'),
                 tax: $('pos-tax'),
@@ -135,7 +148,11 @@
                     const card = document.createElement('button');
                     card.type = 'button';
                     card.className = 'text-left border border-slate-200 rounded-lg p-3 hover:border-teal-500 hover:shadow transition bg-white';
+                    const thumb = p.image_url
+                        ? '<img src="' + escapeHtml(p.image_url) + '" alt="" class="w-full h-24 object-cover rounded-md mb-2 border border-slate-100">'
+                        : '<div class="w-full h-24 rounded-md mb-2 bg-slate-100 flex items-center justify-center text-slate-300"><i data-lucide="image"></i></div>';
                     card.innerHTML =
+                        thumb +
                         '<div class="font-semibold text-sm text-slate-700 line-clamp-2 min-h-[2.5rem]">' + escapeHtml(p.name) + '</div>' +
                         '<div class="text-xs text-slate-400 mt-1">' + escapeHtml(p.sku || '') + '</div>' +
                         '<div class="flex items-center justify-between mt-2">' +
@@ -145,6 +162,8 @@
                     card.addEventListener('click', () => addToCart(p));
                     els.products.appendChild(card);
                 });
+
+                if (window.initIcons) window.initIcons(els.products);
             }
 
             function escapeHtml(value) {
@@ -252,6 +271,7 @@
 
                 const payload = {
                     items: cart.map((c) => ({ product_id: c.id, qty: c.qty, price: c.price })),
+                    customer_id: Number(els.customer.value) || 0,
                     discount: Number(els.discount.value) || 0,
                     tax: Number(els.tax.value) || 0,
                     paid_amount: Number(els.paid.value) || 0,
@@ -285,6 +305,7 @@
                     });
 
                     cart = [];
+                    els.customer.value = '0';
                     els.discount.value = 0;
                     els.tax.value = 0;
                     els.paid.value = 0;

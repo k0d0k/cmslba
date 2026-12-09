@@ -3,6 +3,7 @@
 namespace Modules\Commerce\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -39,5 +40,11 @@ class SellingHeader extends Model
     public function sellings(): HasMany
     {
         return $this->hasMany(Selling::class, 'selling_header_id');
+    }
+
+    /** Pelanggan pembeli (pelanggans). Null = customer umum. */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'customer_id');
     }
 }

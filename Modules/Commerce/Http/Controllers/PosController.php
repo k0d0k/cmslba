@@ -5,12 +5,14 @@ namespace Modules\Commerce\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\Commerce\Models\Product;
 use Modules\Commerce\Models\Selling;
 use Modules\Commerce\Models\SellingHeader;
 use Modules\Commerce\Services\InventoryService;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
+use Modules\Pelanggan\Models\Pelanggan;
 
 /**
  * Kasir / POS (Point of Sale).
@@ -50,6 +52,7 @@ class PosController extends Controller
 
         return view('commerce::pos', [
             'canCheckout' => $this->can('create'),
+            'customers'   => Pelanggan::query()->orderBy('name')->get(['id', 'name', 'phone']),
         ]);
     }
 
@@ -70,7 +73,12 @@ class PosController extends Controller
         }
 
         $rows = $query->orderBy('name')->limit(60)
-            ->get(['id', 'name', 'sku', 'barcode', 'selling_price', 'stock']);
+            ->get(['id', 'name', 'sku', 'barcode', 'selling_price', 'stock', 'image'])
+            ->map(function (Product $p) {
+                $p->image_url = $p->image ? Storage::url($p->image) : null;
+
+                return $p;
+            });
 
         return response()->json($rows);
     }
@@ -106,7 +114,7 @@ class PosController extends Controller
 
             $header = SellingHeader::create([
                 'invoice_number'   => $this->nextInvoiceNumber(),
-                'customer_id'      => $data['customer_id'] ?? null,
+                'customer_id'      => ($data['customer_id'] ?? null) ?: null,
                 'transaction_date' => now()->toDateString(),
                 'subtotal'         => $subtotal,
                 'discount'         => $discount,
