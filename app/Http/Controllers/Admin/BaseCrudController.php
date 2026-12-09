@@ -166,8 +166,13 @@ abstract class BaseCrudController extends Controller
             };
 
             if (! empty($f['unique'])) {
-                $table = (new ($this->model))->getTable();
-                $rule = 'unique:' . $table . ',' . $name;
+                $model = new ($this->model);
+                $table = $model->getTable();
+                // Sertakan nama koneksi model bila bukan koneksi default, agar
+                // validasi unik dijalankan pada database yang benar (mis. tenant).
+                $connection = $model->getConnectionName();
+                $prefix = ($connection && $connection !== config('database.default')) ? $connection . '.' : '';
+                $rule = 'unique:' . $prefix . $table . ',' . $name;
                 if ($ignoreId) {
                     $rule .= ',' . $ignoreId;
                 }
