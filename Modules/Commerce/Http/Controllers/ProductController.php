@@ -31,6 +31,7 @@ class ProductController extends BaseCrudController
             ['name' => 'name', 'type' => 'string', 'label' => 'Nama', 'nullable' => false],
             ['name' => 'slug', 'type' => 'string', 'label' => 'Slug', 'nullable' => true, 'unique' => true],
             ['name' => 'description', 'type' => 'text', 'label' => 'Deskripsi', 'nullable' => true],
+            ['name' => 'image', 'type' => 'image', 'label' => 'Gambar', 'nullable' => true],
             ['name' => 'purchase_price', 'type' => 'decimal', 'label' => 'Harga Beli', 'nullable' => false, 'default' => 0],
             ['name' => 'selling_price', 'type' => 'decimal', 'label' => 'Harga Jual', 'nullable' => false, 'default' => 0],
             ['name' => 'weight', 'type' => 'decimal', 'label' => 'Berat', 'nullable' => true, 'default' => 0],

@@ -42,10 +42,10 @@
                 <div>
                     <label class="form-label">Supplier</label>
                     <div class="flex gap-2">
-                        <select name="supplier_name" id="supplier-select" class="form-control">
+                        <select name="supplier_id" id="supplier-select" class="form-control">
                             <option value="">-</option>
-                            @foreach($suppliers as $supplier)
-                                <option value="{{ $supplier }}" @selected((string) $val('supplier_name') === (string) $supplier)>{{ $supplier }}</option>
+                            @foreach($suppliers as $supplierId => $supplierName)
+                                <option value="{{ $supplierId }}" @selected((string) $val('supplier_id') === (string) $supplierId)>{{ $supplierName }}</option>
                             @endforeach
                         </select>
                         <button type="button" id="add-supplier" class="btn btn-success" title="Tambah Supplier">
@@ -81,12 +81,18 @@
 
                 <div>
                     <label class="form-label">File</label>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <label class="btn btn-dark cursor-pointer">
                             <i data-lucide="upload"></i> Tambah File
                             <input type="file" name="file" id="file-input" class="hidden">
                         </label>
-                        <span id="file-name" class="text-xs text-slate-500">{{ optional($record)->file }}</span>
+                        @if(optional($record)->file)
+                            <a href="{{ \Illuminate\Support\Facades\Storage::url($record->file) }}" target="_blank" rel="noopener"
+                               class="inline-flex items-center gap-1 text-xs text-teal-600 hover:underline">
+                                <i data-lucide="external-link"></i> {{ basename($record->file) }}
+                            </a>
+                        @endif
+                        <span id="file-name" class="text-xs text-slate-500"></span>
                     </div>
                     @error('file')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
@@ -240,6 +246,14 @@
             function rp(value) {
                 return (Math.round(num(value) * 100) / 100).toLocaleString('id-ID');
             }
+            // Baca angka berformat (id-ID: titik ribuan, koma desimal).
+            function parseMoney(value) {
+                var s = String(value == null ? '' : value).trim();
+                if (!s) return 0;
+                s = s.replace(/[^0-9,.\-]/g, '').replace(/\./g, '').replace(',', '.');
+                var n = parseFloat(s);
+                return isNaN(n) ? 0 : n;
+            }
             function normalizeDate(value) {
                 if (!value) return '';
                 value = String(value);
@@ -282,7 +296,10 @@
                     + '<td class="p-2"><select name="' + name + '[product_id]" class="item-product form-control">' + productSelectHtml(pid) + '</select></td>'
                     + '<td class="p-2"><input type="text" name="' + name + '[notes]" value="' + esc(notes) + '" class="form-control"></td>'
                     + '<td class="p-2"><input type="date" name="' + name + '[expired_date]" value="' + esc(expired) + '" class="form-control"></td>'
-                    + '<td class="p-2"><input type="number" step="0.01" min="0" name="' + name + '[price]" value="' + esc(price) + '" class="item-price form-control w-28"></td>'
+                    + '<td class="p-2">'
+                        + '<input type="text" inputmode="decimal" value="' + ((price === '' || price == null) ? '' : esc(rp(price))) + '" class="item-price-text form-control w-28 text-right">'
+                        + '<input type="hidden" name="' + name + '[price]" value="' + esc(price) + '" class="item-price">'
+                    + '</td>'
                     + '<td class="p-2"><div class="flex gap-1">'
                         + '<select name="' + name + '[satuan]" class="item-satuan form-control w-32">' + satuanSelectHtml(satuan) + '</select>'
                         + '<input type="number" step="0.01" min="0" name="' + name + '[qty]" value="' + esc(qty) + '" class="item-qty form-control w-20">'
@@ -313,7 +330,12 @@
             function recalc() {
                 var subtotal = 0;
                 tbody.querySelectorAll('[data-item-row]').forEach(function (row) {
-                    var gross = num(row.querySelector('.item-price').value) * num(row.querySelector('.item-qty').value);
+                    var priceText = row.querySelector('.item-price-text');
+                    var priceHidden = row.querySelector('.item-price');
+                    if (priceText && priceHidden) {
+                        priceHidden.value = parseMoney(priceText.value);
+                    }
+                    var gross = num(priceHidden ? priceHidden.value : 0) * num(row.querySelector('.item-qty').value);
                     var dtype = row.querySelector('.item-discount-type').value;
                     var dval = num(row.querySelector('.item-discount-value').value);
                     var disc = dtype === 'percent' ? gross * dval / 100 : dval;
@@ -380,11 +402,22 @@
                     var product = PRODUCTS.find(function (p) { return String(p.id) === String(e.target.value); });
                     if (product) {
                         var priceEl = row.querySelector('.item-price');
-                        if (!num(priceEl.value)) priceEl.value = product.price;
+                        var priceText = row.querySelector('.item-price-text');
+                        if (priceEl && !num(priceEl.value)) {
+                            priceEl.value = product.price;
+                            if (priceText) priceText.value = rp(product.price);
+                        }
                     }
                 }
                 recalc();
             });
+            // Rapikan format angka Harga Satuan saat kehilangan fokus.
+            tbody.addEventListener('blur', function (e) {
+                if (e.target.classList && e.target.classList.contains('item-price-text')) {
+                    e.target.value = rp(parseMoney(e.target.value));
+                    recalc();
+                }
+            }, true);
             tbody.addEventListener('input', recalc);
             tbody.addEventListener('click', function (e) {
                 if (e.target.closest('[data-remove-item]')) {
@@ -406,19 +439,34 @@
 
             // File.
             document.getElementById('file-input').addEventListener('change', function () {
-                document.getElementById('file-name').textContent = this.files.length ? this.files[0].name : '';
+                var fn = document.getElementById('file-name');
+                if (fn) fn.textContent = this.files.length ? this.files[0].name : '';
             });
 
-            // Supplier baru.
+            // Supplier baru: simpan ke tabel ecommerce_supplier lalu tambahkan ke pilihan.
             document.getElementById('add-supplier').addEventListener('click', function () {
                 var name = prompt('Nama supplier baru:');
                 if (!name) return;
-                var select = document.getElementById('supplier-select');
-                var option = document.createElement('option');
-                option.value = name;
-                option.textContent = name;
-                option.selected = true;
-                select.appendChild(option);
+                fetch('{{ route($routeName . ".supplier") }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name: name })
+                }).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+                  .then(function (data) {
+                      var select = document.getElementById('supplier-select');
+                      var option = document.createElement('option');
+                      option.value = data.id;
+                      option.textContent = data.name;
+                      option.selected = true;
+                      select.appendChild(option);
+                  })
+                  .catch(function () {
+                      if (window.Swal) { window.Swal.fire({ icon: 'error', text: 'Gagal menambah supplier' }); }
+                  });
             });
 
             // Inisialisasi baris.

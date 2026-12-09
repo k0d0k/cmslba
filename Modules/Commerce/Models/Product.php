@@ -25,7 +25,7 @@ class Product extends Model
     protected $table = 'ecommerce_products';
 
     protected $fillable = [
-        'sku', 'barcode', 'name', 'slug', 'description',
+        'sku', 'barcode', 'name', 'slug', 'description', 'image',
         'purchase_price', 'selling_price', 'weight', 'stock', 'min_stock',
         'is_active',
     ];
@@ -40,11 +40,6 @@ class Product extends Model
     ];
 
     public $slug_source = 'name';
-
-    public function images(): HasMany
-    {
-        return $this->hasMany(ProductImage::class, 'product_id');
-    }
 
     /** Produk memiliki banyak batch stok (has). */
     public function stockBatches(): HasMany

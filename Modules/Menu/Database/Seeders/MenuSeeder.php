@@ -577,27 +577,6 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  27 => 
-  array (
-    'id' => 28,
-    'parent_id' => 25,
-    'key' => 'product_images',
-    'title' => '{"en": "Product Images", "id": "Gambar Produk", "ms": "Imej Produk"}',
-    'icon' => 'image',
-    'type' => 'link',
-    'route_name' => 'admin.product_images.index',
-    'url' => NULL,
-    'permission_name' => NULL,
-    'target' => '_self',
-    'sort' => 2,
-    'is_active' => 1,
-    'is_visible' => 1,
-    'is_crud' => 1,
-    'resource' => 'ProductImage',
-    'module_key' => 'commerce',
-    'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
-  ),
   28 => 
   array (
     'id' => 29,
@@ -1006,6 +985,9 @@ class MenuSeeder extends Seeder
                     $row
                 );
             }
+
+            // Bersihkan menu yang sudah dihapus (mis. Gambar Produk).
+            DB::table('menus')->whereIn('key', ['product_images'])->delete();
         });
     }
 }

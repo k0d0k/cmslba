@@ -31,22 +31,14 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::put('products/{slug}', [$controller, 'update'])->name('products.update');
         Route::delete('products/{slug}', [$controller, 'destroy'])->name('products.destroy');
 
-        // Gambar produk.
-        $controller = \Modules\Commerce\Http\Controllers\ProductImageController::class;
-        Route::get('product_images', [$controller, 'index'])->name('product_images.index');
-        Route::get('product_images/data', [$controller, 'data'])->name('product_images.data');
-        Route::get('product_images/create', [$controller, 'create'])->name('product_images.create');
-        Route::post('product_images', [$controller, 'store'])->name('product_images.store');
-        Route::get('product_images/{slug}/edit', [$controller, 'edit'])->name('product_images.edit');
-        Route::put('product_images/{slug}', [$controller, 'update'])->name('product_images.update');
-        Route::delete('product_images/{slug}', [$controller, 'destroy'])->name('product_images.destroy');
-
         // Pembelian (header).
         $controller = \Modules\Commerce\Http\Controllers\BuyingController::class;
+        Route::post('buyings/supplier', [$controller, 'storeSupplier'])->name('buyings.supplier');
         Route::get('buyings', [$controller, 'index'])->name('buyings.index');
         Route::get('buyings/data', [$controller, 'data'])->name('buyings.data');
         Route::get('buyings/create', [$controller, 'create'])->name('buyings.create');
         Route::post('buyings', [$controller, 'store'])->name('buyings.store');
+        Route::get('buyings/{slug}/view', [$controller, 'show'])->name('buyings.show');
         Route::get('buyings/{slug}/edit', [$controller, 'edit'])->name('buyings.edit');
         Route::put('buyings/{slug}', [$controller, 'update'])->name('buyings.update');
         Route::delete('buyings/{slug}', [$controller, 'destroy'])->name('buyings.destroy');

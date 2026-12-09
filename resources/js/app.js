@@ -526,6 +526,47 @@ function initImagePreview() {
 
 window.initImagePreview = initImagePreview;
 
+/**
+ * Pratinjau berkas gambar pada input file (mis. field `image` pada form CRUD).
+ * Saat berkas dipilih, tampilkan gambar kecil berkas tersebut; klik gambar
+ * membuka modal preview (memakai kelas `js-image-preview` yang sudah ada).
+ */
+function initFileImagePreview() {
+    document.querySelectorAll('input[type="file"]').forEach((input) => {
+        const accept = input.getAttribute('accept') || '';
+        if (!accept.includes('image')) return;
+        if (input.dataset.imagePreviewBound === '1') return;
+        input.dataset.imagePreviewBound = '1';
+
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            const url = URL.createObjectURL(file);
+            const container = input.parentElement;
+            if (!container) return;
+
+            let btn = container.querySelector('.js-image-preview');
+            let img = btn ? btn.querySelector('img') : null;
+            if (!btn || !img) {
+                btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'js-image-preview inline-block mb-2';
+                img = document.createElement('img');
+                img.alt = '';
+                img.className = 'w-20 h-20 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80';
+                btn.appendChild(img);
+                container.insertBefore(btn, input);
+            }
+
+            btn.dataset.fullSrc = url;
+            img.src = url;
+        });
+    });
+}
+
+window.initFileImagePreview = initFileImagePreview;
+
 function initAppointmentStatusModal() {
     document.addEventListener('click', (event) => {
         const trigger = event.target.closest('[data-modal-target="appointment-status-modal"]');
@@ -892,6 +933,7 @@ function boot() {
     initMenuSortable();
     initSelect2();
     initImagePreview();
+    initFileImagePreview();
     initAppointmentStatusModal();
     initModal();
     initPasswordToggles();

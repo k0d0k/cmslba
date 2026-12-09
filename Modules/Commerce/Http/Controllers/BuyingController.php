@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Commerce\Models\Buying;
 use Modules\Commerce\Models\BuyingHeader;
 use Modules\Commerce\Models\Product;
+use Modules\Commerce\Models\Supplier;
 
 /**
  * CRUD Pembelian (ecommerce_buying_headers) pada database mitra.
@@ -50,8 +51,8 @@ class BuyingController extends BaseCrudController
     {
         return [
             ['name' => 'invoice_number', 'type' => 'string', 'label' => 'No. Invoice', 'nullable' => false, 'unique' => true],
-            ['name' => 'supplier_name', 'type' => 'string', 'label' => 'Supplier', 'nullable' => true],
-            ['name' => 'supplier_id', 'type' => 'integer', 'label' => 'ID Supplier', 'nullable' => true, 'hide_in_table' => true],
+            ['name' => 'supplier_id', 'type' => 'relation', 'label' => 'Supplier', 'nullable' => true,
+                'relation' => ['model' => Supplier::class, 'label' => 'name']],
             ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
             ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
             ['name' => 'gudang', 'type' => 'string', 'label' => 'Gudang', 'nullable' => true],
@@ -96,6 +97,53 @@ class BuyingController extends BaseCrudController
         return view($this->formView, $this->formData($record, $items));
     }
 
+    /** Tampilan baca-saja (siap cetak) untuk sebuah pembelian. */
+    public function show($slug)
+    {
+        $this->authorizeAbility('view');
+        $record = ($this->model)::with(['supplier', 'buyings.product'])
+            ->where($this->routeKeyName(), $slug)
+            ->firstOrFail();
+
+        return view('admin.commerce.show', [
+            'record'        => $record,
+            'routeName'     => $this->routeName,
+            'title'         => $this->title(),
+            'satuanOptions' => self::SATUAN_OPTIONS,
+        ]);
+    }
+
+    /** Tombol "Lihat" pada tabel pembelian (tampilan cetak). */
+    protected function rowActionsBeforeUpdate($row): string
+    {
+        return '<a href="' . route($this->routeName . '.show', $row->getRouteKey()) . '" class="btn btn-sm btn-secondary"><i data-lucide="eye"></i> ' . __('common.view') . '</a>';
+    }
+
+    /** Tampilkan kolom aksi bagi pengguna yang hanya memiliki izin view. */
+    protected function rowActionsVisibleToView(): bool
+    {
+        return true;
+    }
+
+    /** Simpan cepat satu supplier baru dari form pembelian (AJAX). */
+    public function storeSupplier(Request $request)
+    {
+        $this->authorizeAbility('create');
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $supplier = Supplier::create([
+            'name'       => $data['name'],
+            'created_by' => auth()->id(),
+        ]);
+
+        return response()->json([
+            'id'   => $supplier->id,
+            'name' => $supplier->name,
+        ]);
+    }
+
     /** Data yang dibutuhkan view form pembelian. */
     protected function formData(?BuyingHeader $record, $items): array
     {
@@ -106,7 +154,7 @@ class BuyingController extends BaseCrudController
             'record'        => $record,
             'items'         => array_values((array) $items),
             'products'      => $this->productOptions(),
-            'suppliers'     => $this->supplierOptions($record),
+            'suppliers'     => $this->supplierOptions(),
             'gudangs'       => $this->gudangOptions(),
             'satuanOptions' => self::SATUAN_OPTIONS,
         ];
@@ -121,22 +169,13 @@ class BuyingController extends BaseCrudController
             ->get(['id', 'name', 'sku', 'barcode', 'purchase_price']);
     }
 
-    /** Daftar nama supplier yang pernah dipakai + nilai record saat ini. */
-    protected function supplierOptions(?BuyingHeader $record = null): array
+    /** Daftar supplier (id => nama) dari tabel ecommerce_supplier. */
+    protected function supplierOptions(): array
     {
-        $names = BuyingHeader::query()
-            ->whereNotNull('supplier_name')
-            ->where('supplier_name', '!=', '')
-            ->distinct()
-            ->orderBy('supplier_name')
-            ->pluck('supplier_name')
+        return Supplier::query()
+            ->orderBy('name')
+            ->pluck('name', 'id')
             ->all();
-
-        if ($record && $record->supplier_name) {
-            $names[] = $record->supplier_name;
-        }
-
-        return array_values(array_unique($names));
     }
 
     /** Daftar nama gudang yang pernah dipakai. */
@@ -168,7 +207,6 @@ class BuyingController extends BaseCrudController
                         $fail(__('validation.unique', ['attribute' => $attribute]));
                     }
                 }],
-            'supplier_name'   => ['nullable', 'string', 'max:255'],
             'supplier_id'     => ['nullable', 'integer'],
             'transaction_date' => ['required', 'date'],
             'due_date'        => ['nullable', 'date'],
@@ -274,7 +312,6 @@ class BuyingController extends BaseCrudController
         $header = [
             'invoice_number'   => $request->input('invoice_number'),
             'supplier_id'      => $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null,
-            'supplier_name'    => $request->input('supplier_name') ?: null,
             'transaction_date' => $request->input('transaction_date'),
             'due_date'         => $request->input('due_date') ?: null,
             'gudang'           => $request->input('gudang') ?: null,

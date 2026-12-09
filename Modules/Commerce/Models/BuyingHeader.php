@@ -3,6 +3,7 @@
 namespace Modules\Commerce\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -19,7 +20,7 @@ class BuyingHeader extends Model
     protected $table = 'ecommerce_buying_headers';
 
     protected $fillable = [
-        'invoice_number', 'supplier_id', 'supplier_name', 'transaction_date', 'due_date',
+        'invoice_number', 'supplier_id', 'transaction_date', 'due_date',
         'gudang', 'subtotal', 'discount', 'tax', 'shipping_cost', 'grand_total',
         'paid_amount', 'payment_status', 'status', 'notes', 'file', 'created_by',
     ];
@@ -34,6 +35,12 @@ class BuyingHeader extends Model
         'grand_total'      => 'decimal:2',
         'paid_amount'      => 'decimal:2',
     ];
+
+    /** Supplier pembelian (ecommerce_supplier). */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class, 'supplier_id');
+    }
 
     public function buyings(): HasMany
     {
