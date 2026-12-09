@@ -162,14 +162,19 @@ class PosController extends Controller
     /**
      * Render bukti transaksi (struk) untuk modal kasir setelah pembayaran.
      * HTML dirender dengan template bukti transaksi (ReceiptService).
+     *
+     * Parameter diambil sebagai id (bukan route-model binding) karena
+     * koneksi `tenant` baru aktif setelah middleware ResolveTenant berjalan,
+     * sedangkan implicit binding berjalan lebih dulu pada grup `web`.
      */
-    public function receipt(SellingHeader $header)
+    public function receipt(int $header)
     {
         $this->authorizeAbility('view');
 
-        $header->loadMissing(['sellings.product', 'customer']);
+        $sellingHeader = SellingHeader::findOrFail($header);
+        $sellingHeader->loadMissing(['sellings.product', 'customer']);
 
-        $html = view('admin.commerce.partials.thermal_receipt', ReceiptService::viewData($header))->render();
+        $html = view('admin.commerce.partials.thermal_receipt', ReceiptService::viewData($sellingHeader))->render();
 
         return response($html, 200)->header('Content-Type', 'text/html');
     }
