@@ -69,13 +69,36 @@
 
             const html2pdf = await ensureHtml2Pdf();
 
-            await html2pdf().set({
-                margin: 0,
-                filename: filename || 'bukti-transaksi.pdf',
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 3, backgroundColor: '#ffffff', useCORS: true },
-                jsPDF: { unit: 'mm', format: [widthMm(el), heightMm(el)], orientation: 'portrait' },
-            }).from(el).save();
+            // Tinggi kertas diukur saat ini (struk sudah ter-render penuh).
+            const width = widthMm(el);
+            const height = heightMm(el);
+
+            // html2pdf menyalin struk ke overlay `position: fixed`. Bila halaman
+            // sedang tergeser (scroll), html2canvas menghitung offset overlay itu
+            // ganda sehingga struk terdorong ke bagian bawah halaman PDF.
+            // Netralkan dengan memaksa posisi scroll nol selama proses render.
+            const prevX = window.scrollX;
+            const prevY = window.scrollY;
+            window.scrollTo(0, 0);
+
+            try {
+                await html2pdf().set({
+                    margin: 0,
+                    filename: filename || 'bukti-transaksi.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 3,
+                        backgroundColor: '#ffffff',
+                        useCORS: true,
+                        logging: false,
+                        scrollX: 0,
+                        scrollY: 0,
+                    },
+                    jsPDF: { unit: 'mm', format: [width, height], orientation: 'portrait' },
+                }).from(el).save();
+            } finally {
+                window.scrollTo(prevX, prevY);
+            }
         }
 
         return { printReceipt, savePdf, widthMm, heightMm };
