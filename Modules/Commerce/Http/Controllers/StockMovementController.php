@@ -25,7 +25,7 @@ class StockMovementController extends BaseCrudController
 {
     protected string $model = StockMovement::class;
     protected string $view = 'admin.crud';
-    protected string $formView = 'commerce::stock_movement_form';
+    protected string $formView = 'admin.commerce.stock_movement_form';
     protected string $routeName = 'admin.stock_movements';
     protected string $menuKey = 'stock_movements';
     protected bool $hasCabang = false;

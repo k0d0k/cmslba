@@ -51,7 +51,7 @@ class PosController extends Controller
     {
         $this->authorizeAbility('view');
 
-        return view('commerce::pos', [
+        return view('admin.commerce.pos', [
             'canCheckout' => $this->can('create'),
             'customers'   => Pelanggan::query()->orderBy('name')->get(['id', 'name', 'phone']),
         ]);
@@ -169,7 +169,7 @@ class PosController extends Controller
 
         $header->loadMissing(['sellings.product', 'customer']);
 
-        $html = view('commerce::partials.thermal_receipt', ReceiptService::viewData($header))->render();
+        $html = view('admin.commerce.partials.thermal_receipt', ReceiptService::viewData($header))->render();
 
         return response($html, 200)->header('Content-Type', 'text/html');
     }

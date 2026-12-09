@@ -112,7 +112,7 @@ class ReceiptService
     }
 
     /**
-     * Data siap-render untuk view partial `commerce::partials.thermal_receipt`.
+     * Data siap-render untuk view partial `admin.commerce.partials.thermal_receipt`.
      *
      * @return array{header: ?SellingHeader, config: array, mitra: mixed, cabang: ?Cabang, logoUrl: ?string, customer: mixed}
      */

@@ -112,17 +112,26 @@
 
         {{-- ==================== Pratinjau ==================== --}}
         <div class="card">
-            <div class="card-header flex items-center gap-2">
-                <i data-lucide="eye"></i>
-                <span>Pratinjau</span>
+            <div class="card-header flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2"><i data-lucide="eye"></i> Pratinjau</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="rt-print" class="btn btn-primary btn-sm">
+                        <i data-lucide="printer"></i> Cetak
+                    </button>
+                    <button type="button" id="rt-pdf" class="btn btn-secondary btn-sm">
+                        <i data-lucide="file-down"></i> Simpan PDF
+                    </button>
+                </div>
             </div>
             <div class="card-body bg-slate-100 flex justify-center overflow-auto">
                 <div id="rt-preview" class="py-3">
-                    @include('commerce::partials.thermal_receipt', $receiptData)
+                    @include('admin.commerce.partials.thermal_receipt', $receiptData)
                 </div>
             </div>
         </div>
     </div>
+
+    @include('admin.commerce.partials.receipt_actions')
 
     <script>
         (function () {
@@ -163,6 +172,28 @@
             form.addEventListener('input', apply);
             form.addEventListener('change', apply);
             apply();
+
+            // Cetak & simpan PDF pratinjau (mengikuti pengaturan yang sedang tampil).
+            const printBtn = document.getElementById('rt-print');
+            const pdfBtn = document.getElementById('rt-pdf');
+            const currentReceipt = () => preview.querySelector('.thermal-receipt') || preview;
+
+            if (printBtn) {
+                printBtn.addEventListener('click', () => window.ReceiptActions.printReceipt(currentReceipt()));
+            }
+
+            if (pdfBtn) {
+                pdfBtn.addEventListener('click', async () => {
+                    pdfBtn.disabled = true;
+                    try {
+                        await window.ReceiptActions.savePdf(currentReceipt(), 'Template-Bukti-Transaksi.pdf');
+                    } catch (e) {
+                        window.ReceiptActions.printReceipt(currentReceipt());
+                    } finally {
+                        pdfBtn.disabled = false;
+                    }
+                });
+            }
         })();
     </script>
 @endsection

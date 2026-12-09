@@ -3,16 +3,6 @@
 @section('title', 'Kasir')
 
 @section('content')
-    <style>
-        @media print {
-            body * { visibility: hidden !important; }
-            #rc-print-area, #rc-print-area * { visibility: visible !important; }
-            #rc-print-area { position: absolute; left: 0; top: 0; margin: 0 !important; padding: 0 !important; }
-            .no-print { display: none !important; }
-        }
-    </style>
-    <style id="rc-page-style"></style>
-
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4">
 
         {{-- ==================== Katalog Produk ==================== --}}
@@ -111,12 +101,12 @@
     {{-- ==================== Modal Bukti Transaksi ==================== --}}
     <div id="rc-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/60 p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[92vh]">
-            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 no-print">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
                 <span class="font-semibold flex items-center gap-2"><i data-lucide="receipt-text"></i> Bukti Transaksi</span>
                 <button type="button" data-rc-close class="btn btn-sm btn-secondary"><i data-lucide="x"></i></button>
             </div>
 
-            <div class="px-4 py-3 border-b border-slate-100 no-print">
+            <div class="px-4 py-3 border-b border-slate-100">
                 <div class="text-xs text-slate-500">No. Inventaris</div>
                 <div id="rc-invoice" class="font-bold text-lg text-teal-600">-</div>
             </div>
@@ -125,7 +115,7 @@
                 <div id="rc-print-area"></div>
             </div>
 
-            <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap gap-2 justify-end no-print">
+            <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap gap-2 justify-end">
                 <button type="button" id="rc-print" class="btn btn-primary btn-sm">
                     <i data-lucide="printer"></i> Cetak ke Printer Termal
                 </button>
@@ -138,6 +128,8 @@
             </div>
         </div>
     </div>
+
+    @include('admin.commerce.partials.receipt_actions')
 
     <script>
         (function () {
@@ -177,11 +169,9 @@
                 rcPrintArea: $('rc-print-area'),
                 rcPrint: $('rc-print'),
                 rcPdf: $('rc-pdf'),
-                rcPageStyle: $('rc-page-style'),
             };
 
             let currentInvoice = '';
-            let rcWidth = 58;
 
             function toast(message) {
                 els.toastText.textContent = message;
@@ -384,12 +374,6 @@
                     .then((r) => r.text())
                     .then((html) => {
                         els.rcPrintArea.innerHTML = html;
-                        const receipt = els.rcPrintArea.querySelector('.thermal-receipt');
-                        if (receipt) {
-                            const w = parseFloat(getComputedStyle(receipt).getPropertyValue('--rc-width'));
-                            if (w) rcWidth = w;
-                        }
-                        updatePageStyle();
                     })
                     .catch(() => {
                         els.rcPrintArea.innerHTML = '<p class="text-center text-red-500 py-6 text-sm">Gagal memuat bukti transaksi.</p>';
@@ -402,11 +386,8 @@
                 els.rcModal.classList.remove('flex');
             }
 
-            function updatePageStyle() {
-                if (!els.rcPageStyle) return;
-                const height = Math.max(150, Math.round(rcWidth * 4));
-                els.rcPageStyle.textContent =
-                    '@media print { @page { size: ' + rcWidth + 'mm ' + height + 'mm; margin: 0; } }';
+            function receiptElement() {
+                return els.rcPrintArea.querySelector('.thermal-receipt') || els.rcPrintArea;
             }
 
             function printReceipt() {
@@ -414,46 +395,22 @@
                     window.Swal?.fire({ icon: 'warning', title: 'Bukti transaksi belum siap' });
                     return;
                 }
-                updatePageStyle();
-                window.print();
-            }
-
-            function loadHtml2Pdf() {
-                if (window.html2pdf) return Promise.resolve(window.html2pdf);
-                return new Promise((resolve, reject) => {
-                    const script = document.createElement('script');
-                    script.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
-                    script.onload = () => resolve(window.html2pdf);
-                    script.onerror = reject;
-                    document.head.appendChild(script);
-                });
+                window.ReceiptActions.printReceipt(receiptElement());
             }
 
             async function saveReceiptPdf() {
-                const el = els.rcPrintArea.querySelector('.thermal-receipt') || els.rcPrintArea;
+                const el = receiptElement();
                 if (!el || !el.innerHTML.trim()) {
                     window.Swal?.fire({ icon: 'warning', title: 'Bukti transaksi belum siap' });
                     return;
                 }
 
-                const pxToMm = (px) => px * 0.264583;
-                const height = Math.max(120, Math.ceil(pxToMm(el.getBoundingClientRect().height)) + 10);
-                const filename = 'Bukti-Transaksi-' + (currentInvoice || 'transaksi') + '.pdf';
-
                 els.rcPdf.disabled = true;
                 try {
-                    const html2pdf = await loadHtml2Pdf();
-                    await html2pdf().set({
-                        margin: 0,
-                        filename: filename,
-                        image: { type: 'jpeg', quality: 0.98 },
-                        html2canvas: { scale: 3, backgroundColor: '#ffffff', useCORS: true },
-                        jsPDF: { unit: 'mm', format: [rcWidth, height], orientation: 'portrait' },
-                    }).from(el).save();
+                    await window.ReceiptActions.savePdf(el, 'Bukti-Transaksi-' + (currentInvoice || 'transaksi') + '.pdf');
                 } catch (e) {
                     // Fallback: dialog cetak (pilih "Save as PDF").
-                    updatePageStyle();
-                    window.print();
+                    window.ReceiptActions.printReceipt(el);
                 } finally {
                     els.rcPdf.disabled = false;
                 }
