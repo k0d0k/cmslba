@@ -6,7 +6,7 @@ use App\Http\Controllers\Admin\BaseCrudController;
 use Modules\Commerce\Models\Product;
 
 /**
- * CRUD Produk (Products) pada database mitra.
+ * CRUD Produk (ecommerce_products) pada database mitra.
  *
  * Route didaftarkan oleh CommerceServiceProvider (Routes/web.php).
  */
@@ -26,21 +26,17 @@ class ProductController extends BaseCrudController
     protected function fields(): array
     {
         return [
-            ['name' => 'category_id', 'type' => 'relation', 'label' => 'Kategori', 'nullable' => true,
-                'relation' => ['model' => \Modules\Commerce\Models\ProductCategory::class, 'label' => 'name']],
-            ['name' => 'sku', 'type' => 'string', 'label' => 'SKU', 'nullable' => false],
-            ['name' => 'slug', 'type' => 'string', 'label' => 'Slug', 'nullable' => true],
+            ['name' => 'sku', 'type' => 'string', 'label' => 'SKU', 'nullable' => false, 'unique' => true],
+            ['name' => 'barcode', 'type' => 'string', 'label' => 'Barcode', 'nullable' => true],
             ['name' => 'name', 'type' => 'string', 'label' => 'Nama', 'nullable' => false],
+            ['name' => 'slug', 'type' => 'string', 'label' => 'Slug', 'nullable' => true, 'unique' => true],
             ['name' => 'description', 'type' => 'text', 'label' => 'Deskripsi', 'nullable' => true],
-            ['name' => 'unit', 'type' => 'string', 'label' => 'Satuan', 'nullable' => false, 'default' => 'pcs'],
-            ['name' => 'kind', 'type' => 'select', 'label' => 'Jenis', 'nullable' => false, 'default' => 'product',
-                'options' => ['product' => 'Produk', 'service' => 'Layanan']],
-            ['name' => 'base_currency', 'type' => 'select', 'label' => 'Mata Uang', 'nullable' => false, 'default' => 'IDR',
-                'options' => ['IDR' => 'IDR', 'USD' => 'USD']],
-            ['name' => 'base_price', 'type' => 'decimal', 'label' => 'Harga Dasar', 'nullable' => false],
-            ['name' => 'track_inventory', 'type' => 'boolean', 'label' => 'Lacak Inventaris', 'nullable' => false],
-            ['name' => 'status', 'type' => 'select', 'label' => 'Status', 'nullable' => false, 'default' => 'active',
-                'options' => ['active' => 'Aktif', 'inactive' => 'Nonaktif']],
+            ['name' => 'purchase_price', 'type' => 'decimal', 'label' => 'Harga Beli', 'nullable' => false, 'default' => 0],
+            ['name' => 'selling_price', 'type' => 'decimal', 'label' => 'Harga Jual', 'nullable' => false, 'default' => 0],
+            ['name' => 'weight', 'type' => 'decimal', 'label' => 'Berat', 'nullable' => true, 'default' => 0],
+            ['name' => 'stock', 'type' => 'decimal', 'label' => 'Stok', 'nullable' => false, 'default' => 0],
+            ['name' => 'min_stock', 'type' => 'decimal', 'label' => 'Stok Minimum', 'nullable' => false, 'default' => 0],
+            ['name' => 'is_active', 'type' => 'boolean', 'label' => 'Aktif', 'nullable' => false],
         ];
     }
 }

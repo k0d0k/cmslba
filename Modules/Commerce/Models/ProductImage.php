@@ -2,28 +2,26 @@
 
 namespace Modules\Commerce\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Harga produk per mata uang pada database mitra (tenant).
- * Skema mengikuti DDL: id ULID char(26); product_id char(26).
+ * Gambar produk e-commerce pada database mitra (tenant).
+ * Tabel: ecommerce_product_images.
  */
-class ProductPrice extends Model
+class ProductImage extends Model
 {
-    use HasUlids;
-
     protected $connection = 'tenant';
 
-    protected $table = 'product_prices';
+    protected $table = 'ecommerce_product_images';
 
     protected $fillable = [
-        'product_id', 'currency', 'amount',
+        'product_id', 'image', 'alt_text', 'sort_order', 'is_primary',
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'sort_order' => 'integer',
+        'is_primary' => 'boolean',
     ];
 
     public function product(): BelongsTo

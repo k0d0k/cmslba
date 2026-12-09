@@ -3,50 +3,68 @@
 namespace Modules\Commerce\Models;
 
 use App\Models\Concerns\HasSlug;
-use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Produk pada database mitra (tenant).
- * Skema mengikuti DDL: id ULID char(26); category_id char(26).
+ * Produk e-commerce pada database mitra (tenant).
+ * Tabel: ecommerce_products.
+ *
+ * Relasi (lihat diagram ER):
+ *  - has      -> stockBatches()
+ *  - tracks   -> stockMovements()
  */
 class Product extends Model
 {
-    use HasUlids;
     use HasSlug;
+    use SoftDeletes;
 
     protected $connection = 'tenant';
 
-    protected $table = 'products';
+    protected $table = 'ecommerce_products';
 
     protected $fillable = [
-        'brand_id', 'category_id', 'sku', 'slug', 'name', 'description',
-        'unit', 'kind', 'base_currency', 'base_price', 'track_inventory',
-        'status', 'metadata',
+        'sku', 'barcode', 'name', 'slug', 'description',
+        'purchase_price', 'selling_price', 'weight', 'stock', 'min_stock',
+        'is_active',
     ];
 
     protected $casts = [
-        'base_price'      => 'decimal:2',
-        'track_inventory' => 'boolean',
-        'metadata'        => 'array',
+        'purchase_price' => 'decimal:2',
+        'selling_price'  => 'decimal:2',
+        'weight'         => 'decimal:2',
+        'stock'          => 'decimal:2',
+        'min_stock'      => 'decimal:2',
+        'is_active'      => 'boolean',
     ];
 
     public $slug_source = 'name';
 
-    public function category(): BelongsTo
+    public function images(): HasMany
     {
-        return $this->belongsTo(ProductCategory::class, 'category_id');
+        return $this->hasMany(ProductImage::class, 'product_id');
     }
 
-    public function prices(): HasMany
+    /** Produk memiliki banyak batch stok (has). */
+    public function stockBatches(): HasMany
     {
-        return $this->hasMany(ProductPrice::class, 'product_id');
+        return $this->hasMany(StockBatch::class, 'product_id');
     }
 
-    public function stocks(): HasMany
+    /** Produk melacak pergerakan stok (tracks). */
+    public function stockMovements(): HasMany
     {
-        return $this->hasMany(InventoryStock::class, 'product_id');
+        return $this->hasMany(StockMovement::class, 'product_id');
+    }
+
+    public function buyings(): HasMany
+    {
+        return $this->hasMany(Buying::class, 'product_id');
+    }
+
+    public function sellings(): HasMany
+    {
+        return $this->hasMany(Selling::class, 'product_id');
     }
 }

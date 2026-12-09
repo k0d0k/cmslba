@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Routes modul Commerce
+| Routes modul Commerce (e-commerce)
 |--------------------------------------------------------------------------
 | Route didaftarkan sendiri oleh modul (bukan generator menu di
 | AppServiceProvider) sehingga modul bersifat mandiri. Nama route tetap
@@ -15,6 +15,13 @@ Route::middleware(['web', 'auth', 'tenant'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        // Kasir / POS.
+        $controller = \Modules\Commerce\Http\Controllers\PosController::class;
+        Route::get('pos', [$controller, 'index'])->name('pos.index');
+        Route::get('pos/products', [$controller, 'products'])->name('pos.products');
+        Route::post('pos/checkout', [$controller, 'checkout'])->name('pos.checkout');
+
+        // Produk.
         $controller = \Modules\Commerce\Http\Controllers\ProductController::class;
         Route::get('products', [$controller, 'index'])->name('products.index');
         Route::get('products/data', [$controller, 'data'])->name('products.data');
@@ -24,48 +31,53 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::put('products/{slug}', [$controller, 'update'])->name('products.update');
         Route::delete('products/{slug}', [$controller, 'destroy'])->name('products.destroy');
 
-        $controller = \Modules\Commerce\Http\Controllers\ProductCategoryController::class;
-        Route::get('product_categories', [$controller, 'index'])->name('product_categories.index');
-        Route::get('product_categories/data', [$controller, 'data'])->name('product_categories.data');
-        Route::get('product_categories/create', [$controller, 'create'])->name('product_categories.create');
-        Route::post('product_categories', [$controller, 'store'])->name('product_categories.store');
-        Route::get('product_categories/{slug}/edit', [$controller, 'edit'])->name('product_categories.edit');
-        Route::put('product_categories/{slug}', [$controller, 'update'])->name('product_categories.update');
-        Route::delete('product_categories/{slug}', [$controller, 'destroy'])->name('product_categories.destroy');
+        // Gambar produk.
+        $controller = \Modules\Commerce\Http\Controllers\ProductImageController::class;
+        Route::get('product_images', [$controller, 'index'])->name('product_images.index');
+        Route::get('product_images/data', [$controller, 'data'])->name('product_images.data');
+        Route::get('product_images/create', [$controller, 'create'])->name('product_images.create');
+        Route::post('product_images', [$controller, 'store'])->name('product_images.store');
+        Route::get('product_images/{slug}/edit', [$controller, 'edit'])->name('product_images.edit');
+        Route::put('product_images/{slug}', [$controller, 'update'])->name('product_images.update');
+        Route::delete('product_images/{slug}', [$controller, 'destroy'])->name('product_images.destroy');
 
-        $controller = \Modules\Commerce\Http\Controllers\OrderController::class;
-        Route::get('orders', [$controller, 'index'])->name('orders.index');
-        Route::get('orders/data', [$controller, 'data'])->name('orders.data');
-        Route::get('orders/create', [$controller, 'create'])->name('orders.create');
-        Route::post('orders', [$controller, 'store'])->name('orders.store');
-        Route::get('orders/{slug}/edit', [$controller, 'edit'])->name('orders.edit');
-        Route::put('orders/{slug}', [$controller, 'update'])->name('orders.update');
-        Route::delete('orders/{slug}', [$controller, 'destroy'])->name('orders.destroy');
+        // Pembelian (header).
+        $controller = \Modules\Commerce\Http\Controllers\BuyingController::class;
+        Route::get('buyings', [$controller, 'index'])->name('buyings.index');
+        Route::get('buyings/data', [$controller, 'data'])->name('buyings.data');
+        Route::get('buyings/create', [$controller, 'create'])->name('buyings.create');
+        Route::post('buyings', [$controller, 'store'])->name('buyings.store');
+        Route::get('buyings/{slug}/edit', [$controller, 'edit'])->name('buyings.edit');
+        Route::put('buyings/{slug}', [$controller, 'update'])->name('buyings.update');
+        Route::delete('buyings/{slug}', [$controller, 'destroy'])->name('buyings.destroy');
 
-        $controller = \Modules\Commerce\Http\Controllers\InvoiceController::class;
-        Route::get('invoices', [$controller, 'index'])->name('invoices.index');
-        Route::get('invoices/data', [$controller, 'data'])->name('invoices.data');
-        Route::get('invoices/create', [$controller, 'create'])->name('invoices.create');
-        Route::post('invoices', [$controller, 'store'])->name('invoices.store');
-        Route::get('invoices/{slug}/edit', [$controller, 'edit'])->name('invoices.edit');
-        Route::put('invoices/{slug}', [$controller, 'update'])->name('invoices.update');
-        Route::delete('invoices/{slug}', [$controller, 'destroy'])->name('invoices.destroy');
+        // Penjualan (header).
+        $controller = \Modules\Commerce\Http\Controllers\SellingController::class;
+        Route::get('sellings', [$controller, 'index'])->name('sellings.index');
+        Route::get('sellings/data', [$controller, 'data'])->name('sellings.data');
+        Route::get('sellings/create', [$controller, 'create'])->name('sellings.create');
+        Route::post('sellings', [$controller, 'store'])->name('sellings.store');
+        Route::get('sellings/{slug}/edit', [$controller, 'edit'])->name('sellings.edit');
+        Route::put('sellings/{slug}', [$controller, 'update'])->name('sellings.update');
+        Route::delete('sellings/{slug}', [$controller, 'destroy'])->name('sellings.destroy');
 
-        $controller = \Modules\Commerce\Http\Controllers\PaymentTransactionController::class;
-        Route::get('payment_transactions', [$controller, 'index'])->name('payment_transactions.index');
-        Route::get('payment_transactions/data', [$controller, 'data'])->name('payment_transactions.data');
-        Route::get('payment_transactions/create', [$controller, 'create'])->name('payment_transactions.create');
-        Route::post('payment_transactions', [$controller, 'store'])->name('payment_transactions.store');
-        Route::get('payment_transactions/{slug}/edit', [$controller, 'edit'])->name('payment_transactions.edit');
-        Route::put('payment_transactions/{slug}', [$controller, 'update'])->name('payment_transactions.update');
-        Route::delete('payment_transactions/{slug}', [$controller, 'destroy'])->name('payment_transactions.destroy');
+        // Batch stok.
+        $controller = \Modules\Commerce\Http\Controllers\StockBatchController::class;
+        Route::get('stock_batches', [$controller, 'index'])->name('stock_batches.index');
+        Route::get('stock_batches/data', [$controller, 'data'])->name('stock_batches.data');
+        Route::get('stock_batches/create', [$controller, 'create'])->name('stock_batches.create');
+        Route::post('stock_batches', [$controller, 'store'])->name('stock_batches.store');
+        Route::get('stock_batches/{slug}/edit', [$controller, 'edit'])->name('stock_batches.edit');
+        Route::put('stock_batches/{slug}', [$controller, 'update'])->name('stock_batches.update');
+        Route::delete('stock_batches/{slug}', [$controller, 'destroy'])->name('stock_batches.destroy');
 
-        $controller = \Modules\Commerce\Http\Controllers\InventoryStockController::class;
-        Route::get('inventory_stocks', [$controller, 'index'])->name('inventory_stocks.index');
-        Route::get('inventory_stocks/data', [$controller, 'data'])->name('inventory_stocks.data');
-        Route::get('inventory_stocks/create', [$controller, 'create'])->name('inventory_stocks.create');
-        Route::post('inventory_stocks', [$controller, 'store'])->name('inventory_stocks.store');
-        Route::get('inventory_stocks/{slug}/edit', [$controller, 'edit'])->name('inventory_stocks.edit');
-        Route::put('inventory_stocks/{slug}', [$controller, 'update'])->name('inventory_stocks.update');
-        Route::delete('inventory_stocks/{slug}', [$controller, 'destroy'])->name('inventory_stocks.destroy');
+        // FIFO penjualan (baca-saja).
+        $controller = \Modules\Commerce\Http\Controllers\SellingFifoController::class;
+        Route::get('selling_fifo', [$controller, 'index'])->name('selling_fifo.index');
+        Route::get('selling_fifo/data', [$controller, 'data'])->name('selling_fifo.data');
+
+        // Mutasi stok (baca-saja).
+        $controller = \Modules\Commerce\Http\Controllers\StockMovementController::class;
+        Route::get('stock_movements', [$controller, 'index'])->name('stock_movements.index');
+        Route::get('stock_movements/data', [$controller, 'data'])->name('stock_movements.data');
     });

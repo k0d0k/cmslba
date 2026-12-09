@@ -2,29 +2,33 @@
 
 namespace Modules\Commerce\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Pergerakan stok pada database mitra (tenant).
- * Skema mengikuti DDL: id ULID char(26); product_id & branch_id char(26).
+ * Pergerakan stok e-commerce pada database mitra (tenant).
+ * Tabel: ecommerce_stock_movements.
+ *
+ * Tabel hanya memiliki kolom `created_at` (tanpa `updated_at`).
  */
 class StockMovement extends Model
 {
-    use HasUlids;
-
     protected $connection = 'tenant';
 
-    protected $table = 'stock_movements';
+    protected $table = 'ecommerce_stock_movements';
+
+    /** Tabel tidak memiliki kolom `updated_at`. */
+    public const UPDATED_AT = null;
 
     protected $fillable = [
-        'product_id', 'branch_id', 'type', 'quantity', 'balance_after',
-        'reason', 'reference_type', 'reference_id', 'actor_id', 'recorded_at',
+        'product_id', 'stock_batch_id', 'reference_type', 'reference_id',
+        'movement_type', 'qty', 'unit_cost', 'balance_after', 'notes', 'created_by',
     ];
 
     protected $casts = [
-        'recorded_at' => 'datetime',
+        'qty'           => 'decimal:2',
+        'unit_cost'     => 'decimal:2',
+        'balance_after' => 'decimal:2',
     ];
 
     public function product(): BelongsTo
@@ -32,8 +36,8 @@ class StockMovement extends Model
         return $this->belongsTo(Product::class, 'product_id');
     }
 
-    public function branch(): BelongsTo
+    public function stockBatch(): BelongsTo
     {
-        return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'branch_id');
+        return $this->belongsTo(StockBatch::class, 'stock_batch_id');
     }
 }

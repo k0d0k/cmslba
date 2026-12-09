@@ -841,6 +841,43 @@ function initPasswordToggles() {
     });
 }
 
+/**
+ * Efek suara "cling" singkat (mirip bel) memakai Web Audio API.
+ * Dipakai antara lain saat menambahkan produk ke daftar belanjaan pada
+ * Kasir/POS. AudioContext dibuat lazily agar patuh pada kebijakan autoplay
+ * browser (dipicu oleh interaksi pengguna).
+ */
+let clingCtx = null;
+function playCling() {
+    try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+
+        clingCtx = clingCtx || new Ctx();
+        if (clingCtx.state === 'suspended') clingCtx.resume();
+
+        const now = clingCtx.currentTime;
+        // Dua nada tinggi berurutan memberi nuansa "cling".
+        [1568, 2093].forEach((freq, index) => {
+            const start = now + index * 0.06;
+            const osc = clingCtx.createOscillator();
+            const gain = clingCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.25, start + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+            osc.connect(gain).connect(clingCtx.destination);
+            osc.start(start);
+            osc.stop(start + 0.4);
+        });
+    } catch (e) {
+        /* abaikan bila audio tidak tersedia */
+    }
+}
+
+window.playCling = playCling;
+
 // Jalankan inisialisasi. Karena select2 dimuat via dynamic import (await),
 // module ini selesai setelah DOM siap; jadi jalankan langsung bila document
 // sudah loaded, selain itu tunggu DOMContentLoaded. Tambah fallback window.load
