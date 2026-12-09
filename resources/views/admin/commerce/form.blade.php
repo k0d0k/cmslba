@@ -6,6 +6,16 @@
     @php
         $action = $record ? route($routeName . '.update', $record->getRouteKey()) : route($routeName . '.store');
         $val = fn ($name, $default = null) => old($name, optional($record)->{$name} ?? $default);
+
+        $buyProducts = $products->map(fn ($p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'sku' => $p->sku,
+            'barcode' => $p->barcode,
+            'price' => (float) $p->purchase_price,
+        ])->values();
+
+        $buyItems = array_values($items);
     @endphp
 
     {{-- Form kustom Pembelian (namespace admin.commerce) --}}
@@ -204,8 +214,8 @@
     </div>
 
     <script>
-        window.__BUY_PRODUCTS__ = @json($products->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'barcode' => $p->barcode, 'price' => (float) $p->purchase_price])->values());
-        window.__BUY_ITEMS__ = @json(array_values($items));
+        window.__BUY_PRODUCTS__ = @json($buyProducts);
+        window.__BUY_ITEMS__ = @json($buyItems);
         window.__BUY_SATUAN__ = @json($satuanOptions);
 
         (function () {
