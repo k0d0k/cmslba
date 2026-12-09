@@ -202,11 +202,23 @@
             </div>
         </form>
     </div>
+@php
+    $buyProducts = $products->map(function ($p) {
+        return [
+            'id'      => $p->id,
+            'name'    => $p->name,
+            'sku'     => $p->sku,
+            'barcode' => $p->barcode,
+            'price'   => (float) $p->purchase_price,
+        ];
+    })->values();
+@endphp
 
-    <script>
-        window.__BUY_PRODUCTS__ = @json($products->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'sku' => $p->sku, 'barcode' => $p->barcode, 'price' => (float) $p->purchase_price])->values());
-        window.__BUY_ITEMS__ = @json(array_values($items));
-        window.__BUY_SATUAN__ = @json($satuanOptions);
+<script>
+    window.__BUY_PRODUCTS__ = @json($buyProducts);
+    window.__BUY_ITEMS__ = @json(array_values($items));
+    window.__BUY_SATUAN__ = @json($satuanOptions);
+
 
         (function () {
             var PRODUCTS = Array.isArray(window.__BUY_PRODUCTS__) ? window.__BUY_PRODUCTS__ : [];
