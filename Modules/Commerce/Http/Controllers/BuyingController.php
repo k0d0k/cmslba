@@ -9,6 +9,7 @@ use Modules\Commerce\Models\Buying;
 use Modules\Commerce\Models\BuyingHeader;
 use Modules\Commerce\Models\Product;
 use Modules\Commerce\Models\Supplier;
+use Modules\Commerce\Services\InventoryService;
 
 /**
  * CRUD Pembelian (ecommerce_buying_headers) pada database mitra.
@@ -248,6 +249,9 @@ class BuyingController extends BaseCrudController
             [$header, $lines] = $this->buildAttributes($request);
             $created = ($this->model)::create($header);
             $this->syncItems($created, $lines);
+
+            // Baris pembelian -> batch stok + mutasi `in` (FIFO).
+            app(InventoryService::class)->syncPurchase($created, auth()->id());
         });
 
         if ($request->boolean('_create_other')) {
@@ -269,14 +273,22 @@ class BuyingController extends BaseCrudController
         $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
         $request->validate($this->rules($record->id) + $this->itemRules());
 
-        DB::connection('tenant')->transaction(function () use ($record, $request) {
+        $inventory = app(InventoryService::class);
+        // Tolak perubahan bila batch pembelian sudah dipakai penjualan.
+        $inventory->assertPurchaseReversible($record);
+
+        DB::connection('tenant')->transaction(function () use ($record, $request, $inventory) {
             [$header, $lines] = $this->buildAttributes($request);
             // Bila tidak ada berkas baru, pertahankan lampiran lama.
             if (! $request->hasFile('file')) {
                 unset($header['file']);
             }
             $record->update($header);
+
+            // Tulis ulang batch/mutasi lama sebelum baris diganti.
+            $inventory->reversePurchase($record);
             $this->syncItems($record, $lines);
+            $inventory->syncPurchase($record, auth()->id());
         });
 
         if ($target = $this->safeRedirectTarget($request)) {
@@ -285,6 +297,28 @@ class BuyingController extends BaseCrudController
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.updated'));
+    }
+
+    /** Hapus pembelian beserta batch stok & mutasi turunannya. */
+    public function destroy($slug)
+    {
+        $this->authorizeAbility('delete');
+        $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
+
+        $inventory = app(InventoryService::class);
+        $inventory->assertPurchaseReversible($record);
+
+        DB::connection('tenant')->transaction(function () use ($record, $inventory) {
+            $inventory->reversePurchase($record);
+            $record->buyings()->delete();
+            $record->delete();
+        });
+
+        if (request()->wantsJson()) {
+            return response()->json(['ok' => true, 'message' => __('messages.deleted')]);
+        }
+
+        return back()->with('success', __('messages.deleted'));
     }
 
     /**

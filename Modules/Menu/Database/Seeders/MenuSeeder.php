@@ -976,6 +976,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-05 11:37:03',
     'updated_at' => '2026-12-05 11:37:32',
   ),
+  47 => 
+  array (
+    'id' => 48,
+    'parent_id' => 25,
+    'key' => 'stock_movements',
+    'title' => '{"en": "Stock Movements", "id": "Mutasi Stok", "ms": "Pergerakan Stok"}',
+    'icon' => 'arrow-left-right',
+    'type' => 'link',
+    'route_name' => 'admin.stock_movements.index',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 6,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 1,
+    'resource' => 'StockMovement',
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-09 00:00:00',
+    'updated_at' => '2026-12-09 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

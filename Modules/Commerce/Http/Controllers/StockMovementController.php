@@ -3,13 +3,21 @@
 namespace Modules\Commerce\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Commerce\Models\Product;
 use Modules\Commerce\Models\StockBatch;
 use Modules\Commerce\Models\StockMovement;
+use Modules\Commerce\Services\InventoryService;
 
 /**
  * Daftar pergerakan stok (ecommerce_stock_movements) pada database mitra.
- * Bersifat baca-saja (view + export); tanpa form tambah/ubah.
+ *
+ * Baris mutasi yang sudah ada bersifat baca-saja (view + export), namun
+ * pengguna dapat menambah penyesuaian stok secara manual:
+ *  - tipe `in`  -> restock (membuat batch stok baru tanpa dokumen pembelian),
+ *  - tipe `out` -> koreksi keluar dengan alokasi FIFO.
+ * `balance_after` selalu dihitung otomatis (total pembelian − total penjualan).
  *
  * Route didaftarkan oleh CommerceServiceProvider (Routes/web.php).
  */
@@ -17,6 +25,7 @@ class StockMovementController extends BaseCrudController
 {
     protected string $model = StockMovement::class;
     protected string $view = 'admin.crud';
+    protected string $formView = 'commerce::stock_movement_form';
     protected string $routeName = 'admin.stock_movements';
     protected string $menuKey = 'stock_movements';
     protected bool $hasCabang = false;
@@ -43,5 +52,66 @@ class StockMovementController extends BaseCrudController
             ['name' => 'notes', 'type' => 'text', 'label' => 'Catatan', 'nullable' => true],
             ['name' => 'created_at', 'type' => 'datetime', 'label' => 'Waktu', 'nullable' => true],
         ];
+    }
+
+    /** Baris mutasi yang sudah tercatat tidak dapat diubah/dihapus. */
+    protected function canEditRow($row): bool
+    {
+        return false;
+    }
+
+    protected function canDeleteRow($row): bool
+    {
+        return false;
+    }
+
+    public function create()
+    {
+        $this->authorizeAbility('create');
+
+        return view($this->formView, [
+            'routeName' => $this->routeName,
+            'title'     => $this->title(),
+            'products'  => Product::query()->orderBy('name')->get(['id', 'name', 'sku']),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $this->authorizeAbility('create');
+
+        $data = $request->validate([
+            'product_id'    => ['required', 'integer'],
+            'movement_type' => ['required', 'in:in,out'],
+            'qty'           => ['required', 'numeric', 'min:0.01'],
+            'unit_cost'     => ['nullable', 'numeric', 'min:0'],
+            'notes'         => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $product = Product::whereKey($data['product_id'])->firstOrFail();
+        $inventory = app(InventoryService::class);
+        $userId = auth()->id();
+
+        DB::connection('tenant')->transaction(function () use ($data, $product, $inventory, $userId) {
+            if ($data['movement_type'] === 'in') {
+                $inventory->adjustIn(
+                    $product,
+                    (float) $data['qty'],
+                    (float) ($data['unit_cost'] ?? 0),
+                    $data['notes'] ?? null,
+                    $userId,
+                );
+            } else {
+                $inventory->adjustOut($product, (float) $data['qty'], $data['notes'] ?? null, $userId);
+            }
+        });
+
+        if ($request->boolean('_create_other')) {
+            return redirect()->route($this->routeName . '.create')
+                ->with('success', __('messages.created'));
+        }
+
+        return redirect()->route($this->routeName . '.index')
+            ->with('success', __('messages.created'));
     }
 }

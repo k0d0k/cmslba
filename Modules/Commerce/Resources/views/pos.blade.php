@@ -32,7 +32,7 @@
             <div class="border-t border-slate-200 p-4 space-y-3">
                 <div>
                     <label class="form-label">Pelanggan</label>
-                    <select id="pos-customer" class="form-control">
+                    <select id="pos-customer" class="form-control js-select2" data-placeholder="Cari pelanggan...">
                         <option value="0">Umum</option>
                         @foreach($customers as $customer)
                             <option value="{{ $customer->id }}">
@@ -305,7 +305,11 @@
                     });
 
                     cart = [];
-                    els.customer.value = '0';
+                    if (window.$ && window.$(els.customer).data('select2')) {
+                        window.$(els.customer).val('0').trigger('change');
+                    } else {
+                        els.customer.value = '0';
+                    }
                     els.discount.value = 0;
                     els.tax.value = 0;
                     els.paid.value = 0;

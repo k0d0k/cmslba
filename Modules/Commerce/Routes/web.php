@@ -68,8 +68,10 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('selling_fifo', [$controller, 'index'])->name('selling_fifo.index');
         Route::get('selling_fifo/data', [$controller, 'data'])->name('selling_fifo.data');
 
-        // Mutasi stok (baca-saja).
+        // Mutasi stok (baca-saja + penyesuaian manual).
         $controller = \Modules\Commerce\Http\Controllers\StockMovementController::class;
         Route::get('stock_movements', [$controller, 'index'])->name('stock_movements.index');
         Route::get('stock_movements/data', [$controller, 'data'])->name('stock_movements.data');
+        Route::get('stock_movements/create', [$controller, 'create'])->name('stock_movements.create');
+        Route::post('stock_movements', [$controller, 'store'])->name('stock_movements.store');
     });
