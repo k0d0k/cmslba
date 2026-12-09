@@ -3,10 +3,20 @@
 namespace Modules\Commerce\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Modules\Commerce\Models\Buying;
 use Modules\Commerce\Models\BuyingHeader;
+use Modules\Commerce\Models\Product;
 
 /**
  * CRUD Pembelian (ecommerce_buying_headers) pada database mitra.
+ *
+ * Form memakai view khusus `admin.commerce.form` (mengikuti mockup): header
+ * pembelian + rincian barang (ecommerce_buyings). Perhitungan:
+ *  - Total tiap baris  = qty × harga satuan − diskon baris
+ *  - Sub Total header  = Σ Total Harga seluruh baris
+ *  - Total (grand)     = Sub Total − Diskon + PPN + Biaya Kirim
  *
  * Route didaftarkan oleh CommerceServiceProvider (Routes/web.php).
  */
@@ -14,9 +24,22 @@ class BuyingController extends BaseCrudController
 {
     protected string $model = BuyingHeader::class;
     protected string $view = 'admin.crud';
+    protected string $formView = 'admin.commerce.form';
     protected string $routeName = 'admin.buyings';
     protected string $menuKey = 'buyings';
     protected bool $hasCabang = false;
+
+    /** Pilihan satuan pada kolom Kuantitas. */
+    private const SATUAN_OPTIONS = [
+        'x1'    => 'Satuan (x1)',
+        'pcs'   => 'Pcs',
+        'box'   => 'Box',
+        'pack'  => 'Pack',
+        'lusin' => 'Lusin',
+        'kg'    => 'Kg',
+        'gram'  => 'Gram',
+        'liter' => 'Liter',
+    ];
 
     protected function title(): string
     {
@@ -27,12 +50,14 @@ class BuyingController extends BaseCrudController
     {
         return [
             ['name' => 'invoice_number', 'type' => 'string', 'label' => 'No. Invoice', 'nullable' => false, 'unique' => true],
-            ['name' => 'supplier_id', 'type' => 'integer', 'label' => 'ID Supplier', 'nullable' => true],
+            ['name' => 'supplier_name', 'type' => 'string', 'label' => 'Supplier', 'nullable' => true],
+            ['name' => 'supplier_id', 'type' => 'integer', 'label' => 'ID Supplier', 'nullable' => true, 'hide_in_table' => true],
             ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
             ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
+            ['name' => 'gudang', 'type' => 'string', 'label' => 'Gudang', 'nullable' => true],
             ['name' => 'subtotal', 'type' => 'decimal', 'label' => 'Subtotal', 'nullable' => false, 'default' => 0],
             ['name' => 'discount', 'type' => 'decimal', 'label' => 'Diskon', 'nullable' => false, 'default' => 0],
-            ['name' => 'tax', 'type' => 'decimal', 'label' => 'Pajak', 'nullable' => false, 'default' => 0],
+            ['name' => 'tax', 'type' => 'decimal', 'label' => 'PPN', 'nullable' => false, 'default' => 0],
             ['name' => 'shipping_cost', 'type' => 'decimal', 'label' => 'Biaya Kirim', 'nullable' => false, 'default' => 0],
             ['name' => 'grand_total', 'type' => 'decimal', 'label' => 'Total', 'nullable' => false, 'default' => 0],
             ['name' => 'paid_amount', 'type' => 'decimal', 'label' => 'Dibayar', 'nullable' => false, 'default' => 0],
@@ -42,5 +67,293 @@ class BuyingController extends BaseCrudController
                 'options' => ['draft' => 'Draft', 'posted' => 'Diposting', 'cancelled' => 'Dibatalkan']],
             ['name' => 'notes', 'type' => 'text', 'label' => 'Catatan', 'nullable' => true],
         ];
+    }
+
+    /** Kolom rincian barang (ecommerce_buyings) yang ikut ditampilkan di form. */
+    private const ITEM_FIELDS = ['product_id', 'notes', 'expired_date', 'satuan', 'price', 'qty', 'discount'];
+
+    /* ------------------------------------------------------------------ */
+    /*  Form                                                              */
+    /* ------------------------------------------------------------------ */
+
+    public function create()
+    {
+        $this->authorizeAbility('create');
+
+        return view($this->formView, $this->formData(null, old('items', [])));
+    }
+
+    public function edit($slug)
+    {
+        $this->authorizeAbility('update');
+        $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
+        $record->load('buyings');
+
+        $items = old('items', $record->buyings
+            ->map(fn ($row) => $row->only(self::ITEM_FIELDS))
+            ->all());
+
+        return view($this->formView, $this->formData($record, $items));
+    }
+
+    /** Data yang dibutuhkan view form pembelian. */
+    protected function formData(?BuyingHeader $record, $items): array
+    {
+        return [
+            'fields'        => $this->fields(),
+            'routeName'     => $this->routeName,
+            'title'         => $this->title(),
+            'record'        => $record,
+            'items'         => array_values((array) $items),
+            'products'      => $this->productOptions(),
+            'suppliers'     => $this->supplierOptions($record),
+            'gudangs'       => $this->gudangOptions(),
+            'satuanOptions' => self::SATUAN_OPTIONS,
+        ];
+    }
+
+    /** Katalog produk aktif untuk picker pada form (tenant DB). */
+    protected function productOptions()
+    {
+        return Product::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'sku', 'barcode', 'purchase_price']);
+    }
+
+    /** Daftar nama supplier yang pernah dipakai + nilai record saat ini. */
+    protected function supplierOptions(?BuyingHeader $record = null): array
+    {
+        $names = BuyingHeader::query()
+            ->whereNotNull('supplier_name')
+            ->where('supplier_name', '!=', '')
+            ->distinct()
+            ->orderBy('supplier_name')
+            ->pluck('supplier_name')
+            ->all();
+
+        if ($record && $record->supplier_name) {
+            $names[] = $record->supplier_name;
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /** Daftar nama gudang yang pernah dipakai. */
+    protected function gudangOptions(): array
+    {
+        return BuyingHeader::query()
+            ->whereNotNull('gudang')
+            ->where('gudang', '!=', '')
+            ->distinct()
+            ->orderBy('gudang')
+            ->pluck('gudang')
+            ->all();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Simpan                                                            */
+    /* ------------------------------------------------------------------ */
+
+    protected function rules(?int $ignoreId = null): array
+    {
+        return [
+            'invoice_number' => ['required', 'string', 'max:100',
+                function ($attribute, $value, $fail) use ($ignoreId) {
+                    $q = BuyingHeader::query()->where('invoice_number', $value);
+                    if ($ignoreId) {
+                        $q->where('id', '!=', $ignoreId);
+                    }
+                    if ($q->exists()) {
+                        $fail(__('validation.unique', ['attribute' => $attribute]));
+                    }
+                }],
+            'supplier_name'   => ['nullable', 'string', 'max:255'],
+            'supplier_id'     => ['nullable', 'integer'],
+            'transaction_date' => ['required', 'date'],
+            'due_date'        => ['nullable', 'date'],
+            'gudang'          => ['nullable', 'string', 'max:255'],
+            'file'            => ['nullable', 'file', 'max:10240'],
+            'discount_type'   => ['nullable', 'in:percent,nominal'],
+            'discount_value'  => ['nullable', 'numeric', 'min:0'],
+            'tax_type'        => ['nullable', 'in:percent,nominal'],
+            'tax_value'       => ['nullable', 'numeric', 'min:0'],
+            'shipping_cost'   => ['nullable', 'numeric', 'min:0'],
+            'paid_amount'     => ['nullable', 'numeric', 'min:0'],
+            'status'          => ['nullable', 'in:draft,posted,cancelled'],
+            'notes'           => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    /** Aturan validasi rincian barang (repeater `items`). */
+    protected function itemRules(): array
+    {
+        return [
+            'items'                    => ['required', 'array', 'min:1'],
+            'items.*.product_id'       => ['required', 'integer'],
+            'items.*.qty'              => ['required', 'numeric', 'min:0.01'],
+            'items.*.price'            => ['required', 'numeric', 'min:0'],
+            'items.*.discount_type'    => ['nullable', 'in:percent,nominal'],
+            'items.*.discount_value'   => ['nullable', 'numeric', 'min:0'],
+            'items.*.expired_date'     => ['nullable', 'date'],
+            'items.*.satuan'           => ['nullable', 'string', 'max:50'],
+            'items.*.notes'            => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    public function store(Request $request)
+    {
+        $this->authorizeAbility('create');
+        $request->validate($this->rules() + $this->itemRules());
+
+        DB::connection('tenant')->transaction(function () use ($request) {
+            [$header, $lines] = $this->buildAttributes($request);
+            $created = ($this->model)::create($header);
+            $this->syncItems($created, $lines);
+        });
+
+        if ($request->boolean('_create_other')) {
+            return redirect()->route($this->routeName . '.create')
+                ->with('success', __('messages.created'));
+        }
+
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', __('messages.created'));
+        }
+
+        return redirect()->route($this->routeName . '.index')
+            ->with('success', __('messages.created'));
+    }
+
+    public function update(Request $request, $slug)
+    {
+        $this->authorizeAbility('update');
+        $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
+        $request->validate($this->rules($record->id) + $this->itemRules());
+
+        DB::connection('tenant')->transaction(function () use ($record, $request) {
+            [$header, $lines] = $this->buildAttributes($request);
+            // Bila tidak ada berkas baru, pertahankan lampiran lama.
+            if (! $request->hasFile('file')) {
+                unset($header['file']);
+            }
+            $record->update($header);
+            $this->syncItems($record, $lines);
+        });
+
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', __('messages.updated'));
+        }
+
+        return redirect()->route($this->routeName . '.index')
+            ->with('success', __('messages.updated'));
+    }
+
+    /**
+     * Hitung atribut header + baris rincian dari request.
+     * Sub Total = Σ total baris; Total = Sub Total − Diskon + PPN + Biaya Kirim.
+     *
+     * @return array{0: array<string,mixed>, 1: array<int, array<string,mixed>>}
+     */
+    protected function buildAttributes(Request $request): array
+    {
+        $lines = $this->normalizedLines($request);
+        $subtotal = round(array_sum(array_column($lines, 'subtotal')), 2);
+
+        $discount = $this->resolveAmount($request->input('discount_type', 'nominal'), $request->input('discount_value', 0), $subtotal);
+        $tax = $this->resolveAmount($request->input('tax_type', 'nominal'), $request->input('tax_value', 0), $subtotal);
+        $shipping = round((float) $request->input('shipping_cost', 0), 2);
+        $grand = round(max(0, $subtotal - $discount + $tax + $shipping), 2);
+        $paid = $request->filled('paid_amount') ? round((float) $request->input('paid_amount'), 2) : $grand;
+
+        $file = null;
+        if ($request->hasFile('file')) {
+            $file = $request->file('file')->store('uploads/buyings', 'public');
+        }
+
+        $header = [
+            'invoice_number'   => $request->input('invoice_number'),
+            'supplier_id'      => $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null,
+            'supplier_name'    => $request->input('supplier_name') ?: null,
+            'transaction_date' => $request->input('transaction_date'),
+            'due_date'         => $request->input('due_date') ?: null,
+            'gudang'           => $request->input('gudang') ?: null,
+            'subtotal'         => $subtotal,
+            'discount'         => $discount,
+            'tax'              => $tax,
+            'shipping_cost'    => $shipping,
+            'grand_total'      => $grand,
+            'paid_amount'      => $paid,
+            'payment_status'   => $paid >= $grand ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid'),
+            'status'           => $request->input('status', 'draft'),
+            'notes'            => $request->input('notes') ?: null,
+            'file'             => $file,
+            'created_by'       => auth()->id(),
+        ];
+
+        return [$header, $lines];
+    }
+
+    /**
+     * Normalisasi baris rincian: hitung diskon & subtotal per baris.
+     * Total baris = qty × harga − diskon baris.
+     *
+     * @return array<int, array<string,mixed>>
+     */
+    protected function normalizedLines(Request $request): array
+    {
+        $rows = (array) $request->input('items', []);
+        $lines = [];
+
+        foreach ($rows as $row) {
+            if (! is_array($row) || empty($row['product_id'])) {
+                continue;
+            }
+
+            $qty = (float) ($row['qty'] ?? 0);
+            $price = (float) ($row['price'] ?? 0);
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $gross = $qty * $price;
+            $discount = $this->resolveAmount($row['discount_type'] ?? 'nominal', $row['discount_value'] ?? 0, $gross);
+
+            $lines[] = [
+                'product_id'   => (int) $row['product_id'],
+                'qty'          => $qty,
+                'price'        => $price,
+                'discount'     => $discount,
+                'tax'          => 0,
+                'subtotal'     => round(max(0, $gross - $discount), 2),
+                'notes'        => ($row['notes'] ?? null) ?: null,
+                'expired_date' => ($row['expired_date'] ?? null) ?: null,
+                'satuan'       => ($row['satuan'] ?? null) ?: null,
+            ];
+        }
+
+        return $lines;
+    }
+
+    /** Ubah nilai diskon/pajak (persen atau nominal) menjadi nominal uang. */
+    protected function resolveAmount(?string $type, $value, float $base): float
+    {
+        $value = (float) $value;
+        if ($value <= 0) {
+            return 0.0;
+        }
+
+        return $type === 'percent' ? round($base * $value / 100, 2) : round($value, 2);
+    }
+
+    /** Tulis ulang seluruh rincian barang milik sebuah header pembelian. */
+    protected function syncItems(BuyingHeader $header, array $lines): void
+    {
+        $header->buyings()->delete();
+
+        foreach ($lines as $line) {
+            $line['buying_header_id'] = $header->getKey();
+            Buying::create($line);
+        }
     }
 }

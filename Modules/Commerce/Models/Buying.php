@@ -20,11 +20,12 @@ class Buying extends Model
     protected $table = 'ecommerce_buyings';
 
     protected $fillable = [
-        'buying_header_id', 'product_id', 'qty', 'price',
+        'buying_header_id', 'product_id', 'expired_date', 'satuan', 'qty', 'price',
         'discount', 'tax', 'subtotal', 'notes',
     ];
 
     protected $casts = [
+        'expired_date' => 'date',
         'qty'      => 'decimal:2',
         'price'    => 'decimal:2',
         'discount' => 'decimal:2',

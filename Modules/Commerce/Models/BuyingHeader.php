@@ -19,9 +19,9 @@ class BuyingHeader extends Model
     protected $table = 'ecommerce_buying_headers';
 
     protected $fillable = [
-        'invoice_number', 'supplier_id', 'transaction_date', 'due_date',
-        'subtotal', 'discount', 'tax', 'shipping_cost', 'grand_total',
-        'paid_amount', 'payment_status', 'status', 'notes', 'created_by',
+        'invoice_number', 'supplier_id', 'supplier_name', 'transaction_date', 'due_date',
+        'gudang', 'subtotal', 'discount', 'tax', 'shipping_cost', 'grand_total',
+        'paid_amount', 'payment_status', 'status', 'notes', 'file', 'created_by',
     ];
 
     protected $casts = [
