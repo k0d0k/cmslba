@@ -2,6 +2,7 @@
 
 namespace Modules\Commerce\Services;
 
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\Cabang\Models\Cabang;
 use Modules\Commerce\Models\SellingHeader;
@@ -10,15 +11,18 @@ use Modules\Setting\Models\Setting;
 /**
  * Template bukti transaksi (struk) untuk printer termal.
  *
- * Konfigurasi disimpan pada tabel `settings` grup `receipt`:
- * bagian header/footer mana yang ditampilkan, ukuran kertas (lebar mm),
- * ukuran huruf, judul struk, dan catatan kaki. Data dinamis (mitra, cabang,
- * pelanggan, no invoice, baris transaksi) diambil dari transaksi penjualan.
+ * Konfigurasi disimpan pada tabel `settings` grup `receipt` **di database
+ * mitra (tenant)** — bukan database pusat — agar setiap mitra memiliki
+ * pengaturan struknya sendiri. Data dinamis (mitra, cabang, pelanggan,
+ * no invoice, baris transaksi) diambil dari transaksi penjualan.
  */
 class ReceiptService
 {
     /** Grup penyimpanan setting pada tabel `settings`. */
     public const GROUP = 'receipt';
+
+    /** Koneksi database yang dipakai untuk pengaturan struk (database mitra). */
+    public const CONNECTION = 'tenant';
 
     /**
      * Definisi setting beserta nilai default.
@@ -59,13 +63,16 @@ class ReceiptService
         ];
     }
 
-    /** Baca konfigurasi template dari tabel settings (fallback ke default). */
+    /** Baca konfigurasi template dari tabel settings tenant (fallback ke default). */
     public static function config(): array
     {
         $config = [];
+        $hasTable = self::hasSettingsTable();
 
         foreach (self::defaults() as $key => $default) {
-            $raw = Setting::get($key, null, self::GROUP);
+            $raw = $hasTable
+                ? Setting::get($key, null, self::GROUP, self::CONNECTION)
+                : null;
 
             if ($raw === null) {
                 $config[$key] = $default;
@@ -87,7 +94,7 @@ class ReceiptService
         return $config;
     }
 
-    /** Simpan konfigurasi template ke tabel settings. */
+    /** Simpan konfigurasi template ke tabel settings tenant. */
     public static function save(array $data): void
     {
         foreach (self::defaults() as $key => $default) {
@@ -100,7 +107,7 @@ class ReceiptService
                 $value = $value ? '1' : '0';
             }
 
-            Setting::put($key, $value, self::GROUP);
+            Setting::put($key, $value, self::GROUP, self::CONNECTION);
         }
     }
 
@@ -118,8 +125,8 @@ class ReceiptService
         if ($mitra && $mitra->logo) {
             $logoUrl = Storage::url($mitra->logo);
         }
-        if (! $logoUrl) {
-            $appLogo = Setting::get('logo', null, 'app');
+        if (! $logoUrl && self::hasSettingsTable()) {
+            $appLogo = Setting::get('logo', null, 'app', self::CONNECTION);
             $logoUrl = $appLogo ? Storage::url($appLogo) : null;
         }
 
@@ -145,5 +152,13 @@ class ReceiptService
         }
 
         return Cabang::query()->orderBy('name')->first();
+    }
+
+    /** Cek keberadaan tabel `settings` pada koneksi tenant (di-cache per request). */
+    protected static function hasSettingsTable(): bool
+    {
+        static $exists = null;
+
+        return $exists ??= Schema::connection(self::CONNECTION)->hasTable('settings');
     }
 }
