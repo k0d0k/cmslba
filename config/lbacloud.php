@@ -89,7 +89,7 @@ return [
         'slate'    => ['label' => 'Slate',        'primary' => '#0ea5e9', 'sidebar' => '#0f172a'],
         'rose'     => ['label' => 'Rose',         'primary' => '#f43f5e', 'sidebar' => '#2a0a14'],
     ],
-
+    
     /*
     |--------------------------------------------------------------------------
     | Prefix nama database mitra (tenant)
@@ -124,5 +124,14 @@ return [
         'api_key'  => env('SINA_API_KEY'),
         'model'    => env('SINA_MODEL', 'Sina-latest'),
         'timeout'  => (int) env('SINA_TIMEOUT', 120),
+    ],
+    /*|--------------------------------------------------------------------------
+    | Koneksi cpanel
+    */
+     'cpanel' => [
+        'host'      => env('CPANEL_HOST'),
+        'port'      => env('CPANEL_PORT', 2083),
+        'username'  => env('CPANEL_USERNAME'),
+        'api_token' => env('CPANEL_API_TOKEN'),
     ],
 ];
