@@ -112,6 +112,8 @@ class BuyingController extends BaseCrudController
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
             'satuanOptions' => self::SATUAN_OPTIONS,
+            'mitra'         => app()->bound('active_mitra') ? app('active_mitra') : null,
+            'cabang'        => $this->currentCabang(),
         ]);
     }
 
@@ -125,6 +127,18 @@ class BuyingController extends BaseCrudController
     protected function rowActionsVisibleToView(): bool
     {
         return true;
+    }
+
+    /** Pembelian yang sudah diposting/dibatalkan tidak dapat diubah. */
+    protected function canEditRow($row): bool
+    {
+        return ! in_array($row->status, ['posted', 'cancelled'], true);
+    }
+
+    /** Pembelian yang sudah diposting/dibatalkan tidak dapat dihapus. */
+    protected function canDeleteRow($row): bool
+    {
+        return ! in_array($row->status, ['posted', 'cancelled'], true);
     }
 
     /** Simpan cepat satu supplier baru dari form pembelian (AJAX). */

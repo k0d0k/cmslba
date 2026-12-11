@@ -310,12 +310,23 @@
                 els.subtotal.textContent = rupiah(subtotal);
                 els.total.textContent = rupiah(total);
                 els.change.textContent = rupiah(Math.max(0, paid - total));
+
+                // Tombol "Bayar" aktif hanya bila jumlah bayar sudah mencukupi total.
+                els.checkout.disabled = !(CONFIG.canCheckout && cart.length > 0 && paid >= total);
             }
 
             async function checkout() {
                 if (!CONFIG.canCheckout) return;
                 if (!cart.length) {
                     window.Swal?.fire({ icon: 'warning', title: 'Keranjang kosong', text: 'Tambahkan produk terlebih dahulu.' });
+                    return;
+                }
+
+                // Pembayaran harus mencukupi total sebelum transaksi disimpan.
+                const currentSubtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+                const currentTotal = Math.max(0, currentSubtotal - (Number(els.discount.value) || 0) + (Number(els.tax.value) || 0));
+                if (parseMoney(els.paid.value) < currentTotal) {
+                    window.Swal?.fire({ icon: 'warning', title: 'Pembayaran kurang', text: 'Jumlah bayar belum mencukupi total.' });
                     return;
                 }
 
@@ -364,7 +375,8 @@
                 } catch (e) {
                     window.Swal?.fire({ icon: 'error', title: 'Gagal', text: e.message });
                 } finally {
-                    els.checkout.disabled = false;
+                    // Perbarui status tombol (mis. nonaktif lagi bila keranjang kosong).
+                    computeTotals();
                 }
             }
 

@@ -54,6 +54,21 @@ abstract class BaseCrudController extends Controller
         return auth()->user();
     }
 
+    /**
+     * Cabang aktif (dipilih pada topbar) atau cabang pertama pada database mitra.
+     * Dipakai untuk menampilkan identitas cabang pada header cetak.
+     */
+    protected function currentCabang(): ?\Modules\Cabang\Models\Cabang
+    {
+        if ($id = session('active_cabang_id')) {
+            if ($cabang = \Modules\Cabang\Models\Cabang::find($id)) {
+                return $cabang;
+            }
+        }
+
+        return \Modules\Cabang\Models\Cabang::query()->orderBy('name')->first();
+    }
+
     /** Nama kolom yang dipakai sebagai key pada route (default `slug`, bisa `id` bila tanpa slug). */
     protected function routeKeyName(): string
     {

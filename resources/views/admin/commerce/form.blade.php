@@ -185,8 +185,10 @@
 
                     <div class="flex items-center justify-end gap-3">
                         <label class="w-40 text-right text-sm text-slate-600">Dibayar</label>
-                        <input type="number" step="0.01" min="0" id="paid-amount" name="paid_amount"
-                               value="{{ old('paid_amount', $val('paid_amount', '')) }}" class="form-control w-52 text-right">
+                        <input type="text" inputmode="numeric" autocomplete="off" id="paid-amount-display"
+                               class="form-control w-52 text-right">
+                        <input type="hidden" id="paid-amount" name="paid_amount"
+                               value="{{ old('paid_amount', $val('paid_amount', '')) }}">
                     </div>
 
                     <div class="flex items-center justify-end gap-3">
@@ -317,6 +319,10 @@
             var tbody = document.getElementById('item-rows');
             if (!tbody) return;
 
+            // Input "Dibayar": tampilan berformat ribuan + nilai asli tersembunyi.
+            var paidDisplay = document.getElementById('paid-amount-display');
+            var paidHidden = document.getElementById('paid-amount');
+
             var seq = 0;
 
             function esc(value) {
@@ -338,6 +344,11 @@
                 s = s.replace(/[^0-9,.\-]/g, '').replace(/\./g, '').replace(',', '.');
                 var n = parseFloat(s);
                 return isNaN(n) ? 0 : n;
+            }
+            // Format angka dengan pemisah ribuan id-ID saat mengetik (100000 -> "100.000").
+            function formatRibuan(value) {
+                var digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
+                return digits ? new Intl.NumberFormat('id-ID').format(parseInt(digits, 10)) : '';
             }
             function normalizeDate(value) {
                 if (!value) return '';
@@ -443,11 +454,12 @@
                 var grand = Math.max(0, subtotal - hdisc + htax + ship);
                 document.getElementById('grand-display').value = rp(grand);
 
-                var paidInput = document.getElementById('paid-amount');
-                if (!paidInput.dataset.touched) {
-                    paidInput.value = grand ? Math.round(grand) : 0;
+                // Isi otomatis "Dibayar" dengan total bila belum disentuh pengguna.
+                if (paidDisplay && !paidDisplay.dataset.touched) {
+                    paidDisplay.value = formatRibuan(grand ? Math.round(grand) : 0);
                 }
-                var paid = num(paidInput.value);
+                var paid = paidDisplay ? parseMoney(paidDisplay.value) : 0;
+                if (paidHidden) paidHidden.value = paid;
                 document.getElementById('payment-status-display').textContent =
                     (grand > 0 && paid >= grand) ? 'Lunas' : (paid > 0 ? 'Sebagian' : 'Belum Bayar');
             }
@@ -517,10 +529,21 @@
                 var el = document.getElementById(id);
                 if (el) { el.addEventListener('input', recalc); el.addEventListener('change', recalc); }
             });
-            document.getElementById('paid-amount').addEventListener('input', function () {
-                this.dataset.touched = '1';
-                recalc();
-            });
+            // "Dibayar": sisipkan pemisah ribuan otomatis saat mengetik.
+            if (paidDisplay) {
+                paidDisplay.addEventListener('input', function () {
+                    var raw = this.value;
+                    var digitsAfterCaret = raw.length - (this.selectionStart ?? raw.length);
+                    var formatted = formatRibuan(raw);
+                    this.value = formatted;
+                    try {
+                        var caret = Math.max(0, formatted.length - digitsAfterCaret);
+                        this.setSelectionRange(caret, caret);
+                    } catch (e) { /* abaikan bila bukan input teks */ }
+                    this.dataset.touched = '1';
+                    recalc();
+                });
+            }
 
             // File.
             document.getElementById('file-input').addEventListener('change', function () {
@@ -577,11 +600,8 @@
             document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
                 btn.addEventListener('click', function () { closeModal(btn.closest('#supplier-modal, #gudang-modal')); });
             });
-            [supplierModal, gudangModal].forEach(function (modal) {
-                if (modal) {
-                    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(modal); });
-                }
-            });
+            // Modal bersifat statik: klik di luar form tidak menutup modal,
+            // agar data yang sedang diisi tidak hilang karena salah klik.
 
             document.getElementById('supplier-form').addEventListener('submit', function (e) {
                 e.preventDefault();
@@ -593,17 +613,16 @@
             });
 
             // Inisialisasi baris.
-            var paidInput = document.getElementById('paid-amount');
-            var initialPaid = paidInput.value;
+            var initialPaid = paidHidden ? paidHidden.value : '';
             if (INITIAL.length) {
                 INITIAL.forEach(function (row) { addItem(null, row); });
             } else {
                 addItem(null);
             }
-            // Pertahankan nilai "Dibayar" yang sudah tersimpan saat mode edit.
+            // Pertahankan nilai "Dibayar" yang sudah tersimpan saat mode edit / validasi gagal.
             if (initialPaid !== '' && initialPaid != null) {
-                paidInput.value = initialPaid;
-                paidInput.dataset.touched = '1';
+                paidDisplay.value = formatRibuan(Math.round(num(initialPaid)));
+                paidDisplay.dataset.touched = '1';
             }
             recalc();
         })();

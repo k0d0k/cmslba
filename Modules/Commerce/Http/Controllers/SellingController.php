@@ -106,6 +106,8 @@ class SellingController extends BaseCrudController
             'record'    => $record,
             'routeName' => $this->routeName,
             'title'     => $this->title(),
+            'mitra'     => app()->bound('active_mitra') ? app('active_mitra') : null,
+            'cabang'    => $this->currentCabang(),
         ]);
     }
 

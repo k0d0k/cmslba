@@ -41,6 +41,37 @@
         </div>
 
         <div class="card-body" id="print-area">
+            {{-- Header identitas mitra & cabang (mengikuti laporan appointment). --}}
+            <header class="appointment-report-header">
+                <div class="appointment-report-logo">
+                    @if($mitra?->logo)
+                        <img src="{{ \Illuminate\Support\Facades\Storage::url($mitra->logo) }}" alt="{{ $mitra->name }}">
+                    @else
+                        <span>{{ $mitra?->name ?? config('app.name') }}</span>
+                    @endif
+                </div>
+
+                <div class="appointment-report-mitra">
+                    <strong>{{ $mitra?->name ?? config('app.name') }}</strong>
+
+                    @if($mitra?->address)
+                        <span>{{ $mitra->address }}</span>
+                    @endif
+
+                    @if($cabang?->name)
+                        <span>{{ $cabang->name }}</span>
+                    @endif
+
+                    <span>
+                        {{ $cabang?->phone ?? $mitra?->phone ?? '' }}
+                        @if(($cabang?->phone ?? $mitra?->phone) && $mitra?->email)
+                            &middot;
+                        @endif
+                        {{ $mitra?->email ?? '' }}
+                    </span>
+                </div>
+            </header>
+
             <h1 class="text-center text-lg font-bold text-slate-800 mb-4">Data Penjualan</h1>
 
             {{-- Header penjualan --}}
