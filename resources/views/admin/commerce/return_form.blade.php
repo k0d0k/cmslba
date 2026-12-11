@@ -1,0 +1,423 @@
+@extends('layouts.admin')
+
+@section('title', $title)
+
+@section('content')
+    @php
+        $action = $record ? route($routeName . '.update', $record->getRouteKey()) : route($routeName . '.store');
+        $val = fn ($name, $default = null) => old($name, optional($record)->{$name} ?? $default);
+
+        $returnProducts = $products->map(fn ($p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'sku' => $p->sku,
+            'barcode' => $p->barcode,
+            'price' => (float) $p->selling_price,
+        ])->values();
+
+        $returnItems = array_values($items);
+    @endphp
+
+    {{-- Form kustom Retur (namespace admin.commerce) --}}
+    <div class="card">
+        <div class="card-header flex items-center gap-2">
+            <i data-lucide="undo-2" aria-hidden="true"></i>
+            {{ $record ? __('common.edit') : __('common.add') }} {{ $title }}
+        </div>
+
+        <form method="POST" action="{{ $action }}" class="card-body space-y-5">
+            @csrf
+            @if($record)
+                @method('PUT')
+            @endif
+
+            {{-- Header retur --}}
+            <div class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
+                <div>
+                    <label class="form-label">Nomor Invoice</label>
+                    <input type="text" name="invoice_number" value="{{ $val('invoice_number') }}" class="form-control" required>
+                    @error('invoice_number')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label">Pelanggan</label>
+                    <select name="customer_id" id="customer-select" class="form-control">
+                        <option value="">-</option>
+                        @foreach($customers as $customerId => $customerName)
+                            <option value="{{ $customerId }}" @selected((string) $val('customer_id') === (string) $customerId)>{{ $customerName }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="form-label">Tanggal Invoice</label>
+                    <input type="date" name="transaction_date"
+                           value="{{ old('transaction_date', optional(optional($record)->transaction_date)->format('Y-m-d') ?: now()->format('Y-m-d')) }}"
+                           class="form-control" required>
+                    @error('transaction_date')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label">Tanggal Jatuh Tempo</label>
+                    <input type="date" name="due_date"
+                           value="{{ old('due_date', optional(optional($record)->due_date)->format('Y-m-d')) }}"
+                           class="form-control">
+                </div>
+            </div>
+
+            {{-- Pencarian & daftar barang --}}
+            <div class="border-t border-slate-100 pt-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="form-label mb-0 w-24">Produk</label>
+                    <input type="text" id="barcode-input" class="form-control max-w-xs" placeholder="13 Digit Barcode">
+                    <button type="button" id="find-product" class="btn btn-secondary">
+                        <i data-lucide="search"></i> Cari Barang
+                    </button>
+                    <button type="button" id="add-item" class="btn btn-success">
+                        <i data-lucide="plus"></i> Tambah Barang
+                    </button>
+                </div>
+
+                <div class="mt-3 overflow-x-auto">
+                    <table class="w-full border-collapse text-sm">
+                        <thead>
+                            <tr class="border-y border-slate-300 bg-slate-50 text-slate-600">
+                                <th class="w-10 p-2">No</th>
+                                <th class="min-w-52 p-2 text-left">Nama Barang</th>
+                                <th class="p-2">Keterangan</th>
+                                <th class="p-2">Harga Satuan</th>
+                                <th class="p-2">Kuantitas</th>
+                                <th class="p-2">Diskon</th>
+                                <th class="p-2">Total Harga</th>
+                                <th class="w-10 p-2"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="item-rows"></tbody>
+                    </table>
+                </div>
+
+                @error('items')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                @error('items.*.product_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                @error('items.*.qty')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+            </div>
+
+            {{-- Ringkasan perhitungan --}}
+            <div class="flex justify-end">
+                <div class="w-full max-w-md space-y-2">
+                    <div class="flex items-center justify-end gap-3">
+                        <label class="w-40 text-right text-sm text-slate-600">Sub Total</label>
+                        <input type="text" id="subtotal-display" readonly class="form-control w-52 bg-slate-50 text-right" value="0">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3">
+                        <label class="w-40 text-right text-sm text-slate-600">Diskon</label>
+                        <div class="flex w-52 gap-1">
+                            <select id="discount-type" name="discount_type" class="form-control w-20">
+                                <option value="percent" @selected(old('discount_type', 'nominal') === 'percent')>%</option>
+                                <option value="nominal" @selected(old('discount_type', 'nominal') === 'nominal')>Rp</option>
+                            </select>
+                            <input type="number" step="0.01" min="0" id="discount-value" name="discount_value"
+                                   value="{{ old('discount_value', $val('discount', 0)) }}" class="form-control text-right">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3">
+                        <label class="w-40 text-right text-sm text-slate-600">PPN</label>
+                        <div class="flex w-52 gap-1">
+                            <select id="tax-type" name="tax_type" class="form-control w-20">
+                                <option value="percent" @selected(old('tax_type', 'nominal') === 'percent')>%</option>
+                                <option value="nominal" @selected(old('tax_type', 'nominal') === 'nominal')>Rp</option>
+                            </select>
+                            <input type="number" step="0.01" min="0" id="tax-value" name="tax_value"
+                                   value="{{ old('tax_value', $val('tax', 0)) }}" class="form-control text-right">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3">
+                        <label class="w-40 text-right text-sm text-slate-600">Biaya Kirim</label>
+                        <input type="number" step="0.01" min="0" id="shipping-cost" name="shipping_cost"
+                               value="{{ old('shipping_cost', $val('shipping_cost', 0)) }}" class="form-control w-52 text-right">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-2">
+                        <label class="w-40 text-right text-sm font-semibold text-slate-700">Total</label>
+                        <input type="text" id="grand-display" readonly class="form-control w-52 bg-slate-50 text-right font-semibold" value="0">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3">
+                        <label class="w-40 text-right text-sm text-slate-600">Dibayar</label>
+                        <input type="text" inputmode="numeric" autocomplete="off" id="paid-amount-display"
+                               class="form-control w-52 text-right">
+                        <input type="hidden" id="paid-amount" name="paid_amount"
+                               value="{{ old('paid_amount', $val('paid_amount', '')) }}">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3">
+                        <span class="w-40 text-right text-sm text-slate-600">Status Bayar</span>
+                        <span id="payment-status-display" class="w-52 text-right text-sm font-medium text-slate-700">Belum Bayar</span>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Status & catatan --}}
+            <div class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
+                <div>
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-control">
+                        @foreach(['draft' => 'Draft', 'posted' => 'Diposting', 'cancelled' => 'Dibatalkan'] as $key => $label)
+                            <option value="{{ $key }}" @selected((string) $val('status', 'draft') === (string) $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Catatan</label>
+                    <textarea name="notes" rows="2" class="form-control">{{ $val('notes') }}</textarea>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2">
+                <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {{ __('common.save') }}</button>
+                @unless($record)
+                    <button type="submit" name="_create_other" value="1" class="btn btn-secondary">
+                        <i data-lucide="plus"></i> {{ __('common.save_create_other') }}
+                    </button>
+                @endunless
+                <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary"><i data-lucide="x"></i> {{ __('common.cancel') }}</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        window.__RETURN_PRODUCTS__ = @json($returnProducts);
+        window.__RETURN_ITEMS__ = @json($returnItems);
+
+        (function () {
+            var PRODUCTS = Array.isArray(window.__RETURN_PRODUCTS__) ? window.__RETURN_PRODUCTS__ : [];
+            var INITIAL = Array.isArray(window.__RETURN_ITEMS__) ? window.__RETURN_ITEMS__ : Object.values(window.__RETURN_ITEMS__ || {});
+
+            var tbody = document.getElementById('item-rows');
+            if (!tbody) return;
+
+            // Input "Dibayar": tampilan berformat ribuan + nilai asli tersembunyi.
+            var paidDisplay = document.getElementById('paid-amount-display');
+            var paidHidden = document.getElementById('paid-amount');
+
+            var seq = 0;
+
+            function esc(value) {
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            function num(value) {
+                var n = parseFloat(value);
+                return isNaN(n) ? 0 : n;
+            }
+            function rp(value) {
+                return (Math.round(num(value) * 100) / 100).toLocaleString('id-ID');
+            }
+            // Baca angka berformat (id-ID: titik ribuan, koma desimal).
+            function parseMoney(value) {
+                var s = String(value == null ? '' : value).trim();
+                if (!s) return 0;
+                s = s.replace(/[^0-9,.\-]/g, '').replace(/\./g, '').replace(',', '.');
+                var n = parseFloat(s);
+                return isNaN(n) ? 0 : n;
+            }
+            // Format angka dengan pemisah ribuan id-ID saat mengetik (100000 -> "100.000").
+            function formatRibuan(value) {
+                var digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
+                return digits ? new Intl.NumberFormat('id-ID').format(parseInt(digits, 10)) : '';
+            }
+            function productSelectHtml(selected) {
+                var html = '<option value="">Pilih Barang</option>';
+                PRODUCTS.forEach(function (p) {
+                    var sel = String(selected) === String(p.id) ? ' selected' : '';
+                    html += '<option value="' + esc(p.id) + '"' + sel + '>' + esc(p.name) + '</option>';
+                });
+                return html;
+            }
+
+            function addItem(product, data) {
+                data = data || {};
+                var name = 'items[' + (seq++) + ']';
+                var pid = data.product_id || (product ? product.id : '');
+                var price = (data.price != null && data.price !== '') ? data.price : (product ? product.price : '');
+                var qty = (data.qty != null && data.qty !== '') ? data.qty : 1;
+                var dtype = data.discount_type || 'nominal';
+                var dval = (data.discount_value != null) ? data.discount_value : (data.discount != null ? data.discount : 0);
+                var notes = data.notes || '';
+
+                var tr = document.createElement('tr');
+                tr.className = 'border-b border-slate-200 align-top';
+                tr.setAttribute('data-item-row', '');
+                tr.innerHTML =
+                    '<td class="p-2 text-center" data-no></td>'
+                    + '<td class="p-2"><select name="' + name + '[product_id]" class="item-product form-control">' + productSelectHtml(pid) + '</select></td>'
+                    + '<td class="p-2"><input type="text" name="' + name + '[notes]" value="' + esc(notes) + '" class="form-control"></td>'
+                    + '<td class="p-2">'
+                        + '<input type="text" inputmode="decimal" value="' + ((price === '' || price == null) ? '' : esc(rp(price))) + '" class="item-price-text form-control w-28 text-right">'
+                        + '<input type="hidden" name="' + name + '[price]" value="' + esc(price) + '" class="item-price">'
+                    + '</td>'
+                    + '<td class="p-2"><input type="number" step="0.01" min="0" name="' + name + '[qty]" value="' + esc(qty) + '" class="item-qty form-control w-24"></td>'
+                    + '<td class="p-2"><div class="flex gap-1">'
+                        + '<select name="' + name + '[discount_type]" class="item-discount-type form-control w-16">'
+                            + '<option value="percent"' + (dtype === 'percent' ? ' selected' : '') + '>%</option>'
+                            + '<option value="nominal"' + (dtype === 'nominal' ? ' selected' : '') + '>Rp</option>'
+                        + '</select>'
+                        + '<input type="number" step="0.01" min="0" name="' + name + '[discount_value]" value="' + esc(dval) + '" class="item-discount-value form-control w-24">'
+                    + '</div></td>'
+                    + '<td class="p-2"><input type="text" readonly class="item-total form-control w-32 bg-slate-50 text-right" value="0"></td>'
+                    + '<td class="p-2 text-center"><button type="button" class="btn btn-sm btn-danger" data-remove-item><i data-lucide="x"></i></button></td>';
+
+                tbody.appendChild(tr);
+                refreshNumbers();
+                recalc();
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                return tr;
+            }
+
+            function refreshNumbers() {
+                tbody.querySelectorAll('[data-item-row]').forEach(function (row, index) {
+                    row.querySelector('[data-no]').textContent = index + 1;
+                });
+            }
+
+            function recalc() {
+                var subtotal = 0;
+                tbody.querySelectorAll('[data-item-row]').forEach(function (row) {
+                    var priceText = row.querySelector('.item-price-text');
+                    var priceHidden = row.querySelector('.item-price');
+                    if (priceText && priceHidden) {
+                        priceHidden.value = parseMoney(priceText.value);
+                    }
+                    var gross = num(priceHidden ? priceHidden.value : 0) * num(row.querySelector('.item-qty').value);
+                    var dtype = row.querySelector('.item-discount-type').value;
+                    var dval = num(row.querySelector('.item-discount-value').value);
+                    var disc = dtype === 'percent' ? gross * dval / 100 : dval;
+                    var total = Math.max(0, gross - disc);
+                    row.querySelector('.item-total').value = rp(total);
+                    subtotal += total;
+                });
+
+                document.getElementById('subtotal-display').value = rp(subtotal);
+
+                var hdType = document.getElementById('discount-type').value;
+                var hdVal = num(document.getElementById('discount-value').value);
+                var hdisc = hdType === 'percent' ? subtotal * hdVal / 100 : hdVal;
+
+                var htType = document.getElementById('tax-type').value;
+                var htVal = num(document.getElementById('tax-value').value);
+                var htax = htType === 'percent' ? subtotal * htVal / 100 : htVal;
+
+                var ship = num(document.getElementById('shipping-cost').value);
+                var grand = Math.max(0, subtotal - hdisc + htax + ship);
+                document.getElementById('grand-display').value = rp(grand);
+
+                // Isi otomatis "Dibayar" dengan total bila belum disentuh pengguna.
+                if (paidDisplay && !paidDisplay.dataset.touched) {
+                    paidDisplay.value = formatRibuan(grand ? Math.round(grand) : 0);
+                }
+                var paid = paidDisplay ? parseMoney(paidDisplay.value) : 0;
+                if (paidHidden) paidHidden.value = paid;
+                document.getElementById('payment-status-display').textContent =
+                    (grand > 0 && paid >= grand) ? 'Lunas' : (paid > 0 ? 'Sebagian' : 'Belum Bayar');
+            }
+
+            function findProduct() {
+                var input = document.getElementById('barcode-input');
+                var q = (input.value || '').trim().toLowerCase();
+                if (!q) return;
+
+                var found = PRODUCTS.find(function (p) {
+                    return (p.barcode && String(p.barcode).toLowerCase() === q)
+                        || (p.sku && String(p.sku).toLowerCase() === q)
+                        || (p.name && p.name.toLowerCase().indexOf(q) > -1);
+                });
+
+                if (found) {
+                    addItem(found);
+                    input.value = '';
+                } else if (window.Swal) {
+                    window.Swal.fire({ icon: 'warning', text: 'Barang tidak ditemukan' });
+                } else {
+                    alert('Barang tidak ditemukan');
+                }
+            }
+
+            // Tombol & input
+            document.getElementById('add-item').addEventListener('click', function () { addItem(null); });
+            document.getElementById('find-product').addEventListener('click', findProduct);
+            document.getElementById('barcode-input').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); findProduct(); }
+            });
+
+            // Baris: perubahan produk (set harga default) & perhitungan ulang.
+            tbody.addEventListener('change', function (e) {
+                if (e.target.classList.contains('item-product')) {
+                    var row = e.target.closest('[data-item-row]');
+                    var product = PRODUCTS.find(function (p) { return String(p.id) === String(e.target.value); });
+                    if (product) {
+                        var priceEl = row.querySelector('.item-price');
+                        var priceText = row.querySelector('.item-price-text');
+                        if (priceEl && !num(priceEl.value)) {
+                            priceEl.value = product.price;
+                            if (priceText) priceText.value = rp(product.price);
+                        }
+                    }
+                }
+                recalc();
+            });
+            // Rapikan format angka Harga Satuan saat kehilangan fokus.
+            tbody.addEventListener('blur', function (e) {
+                if (e.target.classList && e.target.classList.contains('item-price-text')) {
+                    e.target.value = rp(parseMoney(e.target.value));
+                    recalc();
+                }
+            }, true);
+            tbody.addEventListener('input', recalc);
+            tbody.addEventListener('click', function (e) {
+                if (e.target.closest('[data-remove-item]')) {
+                    e.target.closest('[data-item-row]').remove();
+                    refreshNumbers();
+                    recalc();
+                }
+            });
+
+            // Ringkasan header.
+            ['discount-type', 'discount-value', 'tax-type', 'tax-value', 'shipping-cost'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) { el.addEventListener('input', recalc); el.addEventListener('change', recalc); }
+            });
+            // "Dibayar": sisipkan pemisah ribuan otomatis saat mengetik.
+            if (paidDisplay) {
+                paidDisplay.addEventListener('input', function () {
+                    var raw = this.value;
+                    var digitsAfterCaret = raw.length - (this.selectionStart ?? raw.length);
+                    var formatted = formatRibuan(raw);
+                    this.value = formatted;
+                    try {
+                        var caret = Math.max(0, formatted.length - digitsAfterCaret);
+                        this.setSelectionRange(caret, caret);
+                    } catch (e) { /* abaikan bila bukan input teks */ }
+                    this.dataset.touched = '1';
+                    recalc();
+                });
+            }
+
+            // Inisialisasi baris.
+            var initialPaid = paidHidden ? paidHidden.value : '';
+            if (INITIAL.length) {
+                INITIAL.forEach(function (row) { addItem(null, row); });
+            } else {
+                addItem(null);
+            }
+            // Pertahankan nilai "Dibayar" yang sudah tersimpan saat mode edit / validasi gagal.
+            if (initialPaid !== '' && initialPaid != null) {
+                paidDisplay.value = formatRibuan(Math.round(num(initialPaid)));
+                paidDisplay.dataset.touched = '1';
+            }
+            recalc();
+        })();
+    </script>
+@endsection

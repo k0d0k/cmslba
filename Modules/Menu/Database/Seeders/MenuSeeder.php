@@ -1018,6 +1018,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-10 00:00:00',
     'updated_at' => '2026-12-10 00:00:00',
   ),
+  49 => 
+  array (
+    'id' => 50,
+    'parent_id' => 25,
+    'key' => 'returns',
+    'title' => '{"en": "Returns", "id": "Retur", "ms": "Pemulangan"}',
+    'icon' => 'undo-2',
+    'type' => 'link',
+    'route_name' => 'admin.returns.index',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 8,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 1,
+    'resource' => 'CommerceReturnHeader',
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

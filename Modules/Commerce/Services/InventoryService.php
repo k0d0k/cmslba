@@ -5,6 +5,8 @@ namespace Modules\Commerce\Services;
 use Illuminate\Validation\ValidationException;
 use Modules\Commerce\Models\Buying;
 use Modules\Commerce\Models\BuyingHeader;
+use Modules\Commerce\Models\CommerceReturn;
+use Modules\Commerce\Models\CommerceReturnHeader;
 use Modules\Commerce\Models\Product;
 use Modules\Commerce\Models\Selling;
 use Modules\Commerce\Models\SellingFifo;
@@ -195,6 +197,101 @@ class InventoryService
                 ]);
             } else {
                 $this->recalcProductStock((int) $line->product_id);
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Retur barang (pengurangan stok FIFO)                              */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Kurangi stok untuk tiap baris retur (commerce_return) dengan alokasi
+     * FIFO dan catat mutasi `out` (reference = baris retur) sehingga stok
+     * berkurang saat ada barang diretur.
+     */
+    public function syncReturn(CommerceReturnHeader $header, ?int $userId = null): void
+    {
+        foreach ($header->returns()->get() as $line) {
+            $product = Product::find($line->product_id);
+            if (! $product) {
+                continue;
+            }
+
+            $remaining = (float) $line->qty;
+            $balance = (float) $product->stock;
+
+            foreach ($this->fifoBatches((int) $line->product_id) as $batch) {
+                if ($remaining <= 0) {
+                    break;
+                }
+
+                $take = min($remaining, (float) $batch->qty_remaining);
+                if ($take <= 0) {
+                    continue;
+                }
+
+                $unitCost = (float) $batch->unit_cost;
+                $this->consumeBatch($batch, $take);
+                $balance -= $take;
+
+                StockMovement::create([
+                    'product_id'     => $line->product_id,
+                    'stock_batch_id' => $batch->id,
+                    'reference_type' => CommerceReturn::class,
+                    'reference_id'   => $line->id,
+                    'movement_type'  => 'out',
+                    'qty'            => $take,
+                    'unit_cost'      => $unitCost,
+                    'balance_after'  => $balance,
+                    'notes'          => 'Retur ' . $header->invoice_number,
+                    'created_by'     => $userId,
+                ]);
+
+                $remaining -= $take;
+            }
+
+            if ($remaining > 0) {
+                throw ValidationException::withMessages([
+                    'items' => 'Stok tidak mencukupi untuk produk ' . $product->name . '.',
+                ]);
+            }
+
+            $product->stock = $balance;
+            $product->save();
+        }
+    }
+
+    /**
+     * Batalkan pengurangan stok sebuah retur: kembalikan sisa tiap batch
+     * sesuai mutasi tercatat lalu hapus mutasinya.
+     */
+    public function reverseReturn(CommerceReturnHeader $header): void
+    {
+        foreach ($header->returns()->get() as $line) {
+            $movements = StockMovement::query()
+                ->where('reference_type', CommerceReturn::class)
+                ->where('reference_id', $line->id)
+                ->get();
+
+            $productIds = [];
+
+            foreach ($movements as $movement) {
+                if ($movement->stock_batch_id) {
+                    $batch = StockBatch::find($movement->stock_batch_id);
+                    if ($batch) {
+                        $batch->qty_remaining = (float) $batch->qty_remaining + (float) $movement->qty;
+                        $batch->status = 'active';
+                        $batch->save();
+                    }
+                }
+
+                $productIds[(int) $movement->product_id] = true;
+                $movement->delete();
+            }
+
+            foreach (array_keys($productIds) as $productId) {
+                $this->recalcProductStock($productId);
             }
         }
     }

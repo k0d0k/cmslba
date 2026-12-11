@@ -62,4 +62,9 @@ class Product extends Model
     {
         return $this->hasMany(Selling::class, 'product_id');
     }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(CommerceReturn::class, 'product_id');
+    }
 }

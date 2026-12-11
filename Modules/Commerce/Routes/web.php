@@ -61,6 +61,17 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::put('sellings/{slug}', [$controller, 'update'])->name('sellings.update');
         Route::delete('sellings/{slug}', [$controller, 'destroy'])->name('sellings.destroy');
 
+        // Retur barang (header).
+        $controller = \Modules\Commerce\Http\Controllers\ReturnController::class;
+        Route::get('returns', [$controller, 'index'])->name('returns.index');
+        Route::get('returns/data', [$controller, 'data'])->name('returns.data');
+        Route::get('returns/create', [$controller, 'create'])->name('returns.create');
+        Route::post('returns', [$controller, 'store'])->name('returns.store');
+        Route::get('returns/{slug}/view', [$controller, 'show'])->name('returns.show');
+        Route::get('returns/{slug}/edit', [$controller, 'edit'])->name('returns.edit');
+        Route::put('returns/{slug}', [$controller, 'update'])->name('returns.update');
+        Route::delete('returns/{slug}', [$controller, 'destroy'])->name('returns.destroy');
+
         // Batch stok.
         $controller = \Modules\Commerce\Http\Controllers\StockBatchController::class;
         Route::get('stock_batches', [$controller, 'index'])->name('stock_batches.index');
