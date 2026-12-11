@@ -50,6 +50,16 @@
                 </div>
 
                 <div>
+                    <label class="form-label">Supplier</label>
+                    <select name="supplier_id" id="supplier-select" class="form-control">
+                        <option value="">-</option>
+                        @foreach($suppliers as $supplierId => $supplierName)
+                            <option value="{{ $supplierId }}" @selected((string) $val('supplier_id') === (string) $supplierId)>{{ $supplierName }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
                     <label class="form-label">Tanggal Invoice</label>
                     <input type="date" name="transaction_date"
                            value="{{ old('transaction_date', optional(optional($record)->transaction_date)->format('Y-m-d') ?: now()->format('Y-m-d')) }}"

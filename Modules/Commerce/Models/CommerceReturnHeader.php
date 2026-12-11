@@ -20,7 +20,7 @@ class CommerceReturnHeader extends Model
     protected $table = 'commerce_return_header';
 
     protected $fillable = [
-        'invoice_number', 'customer_id', 'transaction_date', 'due_date',
+        'invoice_number', 'customer_id', 'supplier_id', 'transaction_date', 'due_date',
         'subtotal', 'discount', 'tax', 'shipping_cost', 'grand_total',
         'paid_amount', 'payment_status', 'payment_channel', 'status',
         'notes', 'created_by',
@@ -46,5 +46,11 @@ class CommerceReturnHeader extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'customer_id');
+    }
+
+    /** Supplier tujuan retur barang (ecommerce_supplier). Null bila bukan retur ke supplier. */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class, 'supplier_id');
     }
 }

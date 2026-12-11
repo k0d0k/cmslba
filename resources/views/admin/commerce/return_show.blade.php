@@ -72,6 +72,7 @@
                 <tbody>
                     <tr><td class="py-1 pr-3 w-40 text-slate-500">No. Invoice</td><td class="py-1 font-semibold">{{ $record->invoice_number }}</td></tr>
                     <tr><td class="py-1 pr-3 text-slate-500">Pelanggan</td><td class="py-1">{{ optional($record->customer)->name ?? '-' }}</td></tr>
+                    <tr><td class="py-1 pr-3 text-slate-500">Supplier</td><td class="py-1">{{ optional($record->supplier)->name ?? '-' }}</td></tr>
                     <tr><td class="py-1 pr-3 text-slate-500">Tanggal Invoice</td><td class="py-1">{{ $fmtDate($record->transaction_date) }}</td></tr>
                     <tr><td class="py-1 pr-3 text-slate-500">Tanggal Jatuh Tempo</td><td class="py-1">{{ $fmtDate($record->due_date) ?: '-' }}</td></tr>
                     <tr>

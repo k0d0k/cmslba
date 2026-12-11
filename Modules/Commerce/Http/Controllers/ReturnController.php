@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Commerce\Models\CommerceReturn;
 use Modules\Commerce\Models\CommerceReturnHeader;
 use Modules\Commerce\Models\Product;
+use Modules\Commerce\Models\Supplier;
 use Modules\Commerce\Services\InventoryService;
 use Modules\Pelanggan\Models\Pelanggan;
 
@@ -47,6 +48,8 @@ class ReturnController extends BaseCrudController
             ['name' => 'invoice_number', 'type' => 'string', 'label' => 'No. Invoice', 'nullable' => false, 'unique' => true],
             ['name' => 'customer_id', 'type' => 'relation', 'label' => 'Pelanggan', 'nullable' => true,
                 'relation' => ['model' => Pelanggan::class, 'label' => 'name']],
+            ['name' => 'supplier_id', 'type' => 'relation', 'label' => 'Supplier', 'nullable' => true,
+                'relation' => ['model' => Supplier::class, 'label' => 'name']],
             ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
             ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
             ['name' => 'subtotal', 'type' => 'decimal', 'label' => 'Subtotal', 'nullable' => false, 'default' => 0],
@@ -93,7 +96,7 @@ class ReturnController extends BaseCrudController
     public function show($slug)
     {
         $this->authorizeAbility('view');
-        $record = ($this->model)::with(['customer', 'returns.product'])
+        $record = ($this->model)::with(['customer', 'supplier', 'returns.product'])
             ->where($this->routeKeyName(), $slug)
             ->firstOrFail();
 
@@ -141,6 +144,7 @@ class ReturnController extends BaseCrudController
             'items'     => array_values((array) $items),
             'products'  => $this->productOptions(),
             'customers' => $this->customerOptions(),
+            'suppliers' => $this->supplierOptions(),
         ];
     }
 
@@ -157,6 +161,15 @@ class ReturnController extends BaseCrudController
     protected function customerOptions(): array
     {
         return Pelanggan::query()
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    /** Daftar supplier (id => nama) dari tabel ecommerce_supplier. */
+    protected function supplierOptions(): array
+    {
+        return Supplier::query()
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
@@ -180,6 +193,7 @@ class ReturnController extends BaseCrudController
                     }
                 }],
             'customer_id'     => ['nullable', 'integer'],
+            'supplier_id'     => ['nullable', 'integer'],
             'transaction_date' => ['required', 'date'],
             'due_date'        => ['nullable', 'date'],
             'discount_type'   => ['nullable', 'in:percent,nominal'],
@@ -302,6 +316,7 @@ class ReturnController extends BaseCrudController
         $header = [
             'invoice_number'   => $request->input('invoice_number'),
             'customer_id'      => $request->filled('customer_id') ? (int) $request->input('customer_id') : null,
+            'supplier_id'      => $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null,
             'transaction_date' => $request->input('transaction_date'),
             'due_date'         => $request->input('due_date') ?: null,
             'subtotal'         => $subtotal,
