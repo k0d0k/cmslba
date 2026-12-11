@@ -76,7 +76,7 @@
                 <div>
                     <label class="form-label">{{ __('common.skin') }}</label>
                     <select name="skin" class="form-control">
-                        <option value="">-</option>
+                        <option value="default" selected>LBA Cloud</option>
                         @foreach(config('lbacloud.skins') as $code => $sk)
                             <option value="{{ $code }}" @selected(old('skin', $mitra?->skin) === $code)>{{ $sk['label'] }}</option>
                         @endforeach

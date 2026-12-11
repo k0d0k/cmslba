@@ -36,6 +36,11 @@ class Mitra extends Model
     protected $casts = [
         'expired_at' => 'datetime',
     ];
+    protected $attributes = [
+    'skin' => 'default',
+    'locale' => 'id',
+    'status' => 'active',
+    ];
 
     protected static function booted(): void
     {

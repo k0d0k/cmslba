@@ -38,7 +38,13 @@
                     <input type="text" name="invoice_number" value="{{ $val('invoice_number') }}" class="form-control" required>
                     @error('invoice_number')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
-
+                 <div>
+                    <label class="form-label">Tanggal Invoice</label>
+                    <input type="date" name="transaction_date"
+                           value="{{ old('transaction_date', optional(optional($record)->transaction_date)->format('Y-m-d') ?: now()->format('Y-m-d')) }}"
+                           class="form-control" required>
+                    @error('transaction_date')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
                 <div>
                     <label class="form-label">Pelanggan</label>
                     <select name="customer_id" id="customer-select" class="form-control">
@@ -59,13 +65,7 @@
                     </select>
                 </div>
 
-                <div>
-                    <label class="form-label">Tanggal Invoice</label>
-                    <input type="date" name="transaction_date"
-                           value="{{ old('transaction_date', optional(optional($record)->transaction_date)->format('Y-m-d') ?: now()->format('Y-m-d')) }}"
-                           class="form-control" required>
-                    @error('transaction_date')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-                </div>
+               
 
                 <div>
                     <label class="form-label">Tanggal Jatuh Tempo</label>

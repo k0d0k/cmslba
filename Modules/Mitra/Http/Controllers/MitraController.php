@@ -122,6 +122,7 @@ class MitraController extends Controller
         $primaryBrandId = $data['primary_brand_id'] ?? null;
         $initialSubscriptionId = $data['initial_subscription_id'] ?? null;
         $initialSeats = $data['initial_seats'] ?? 1;
+        $skin= $data['skin'] ?? 'default';
         unset($data['brand_ids'], $data['primary_brand_id'], $data['initial_subscription_id'], $data['initial_seats']);
 
         // Logo ditangani terpisah (simpan berkas, bukan objek UploadedFile).
@@ -138,7 +139,7 @@ class MitraController extends Controller
                 'initial_seats' => __('mitra.seat_exceed'),
             ]);
         }
-
+$       
         $mitra = Mitra::create($data);
         $this->syncBrands($mitra, $brandIds, $primaryBrandId);
 
