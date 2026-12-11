@@ -1,0 +1,347 @@
+<?php
+
+namespace Modules\Commerce\Http\Controllers;
+
+use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\Cabang\Models\Cabang;
+use Modules\Commerce\Models\BuyingHeader;
+use Modules\Commerce\Models\CommerceReturnHeader;
+use Modules\Commerce\Models\Product;
+use Modules\Commerce\Models\SellingHeader;
+use Modules\Mitra\Models\Mitra;
+use Modules\User\Models\User;
+
+/**
+ * Laporan-laporan modul Commerce (Perdagangan).
+ *
+ * Lima laporan yang mengikuti pola admin/appointments/report:
+ *  1. Laporan Pembelian        (ecommerce_buying_headers + ecommerce_buyings)
+ *  2. Laporan Penjualan        (ecommerce_selling_headers + ecommerce_sellings)
+ *  3. Laporan Retur Pembelian  (commerce_return_header + commerce_return)
+ *  4. Barang Paling Laris      (agregat qty penjualan per produk)
+ *  5. Stok Barang Akan Habis   (produk dengan stok <= ambang batas)
+ *
+ * Filter: mitra (tenant aktif), cabang, staff (pembuat transaksi),
+ * periode tanggal, dan (khusus stok habis) jumlah minimal stok.
+ */
+class ReportController extends BaseCrudController
+{
+    protected string $menuKey = 'commerce_reports';
+
+    /* ------------------------------------------------------------------ */
+    /*  Helpers filter                                                    */
+    /* ------------------------------------------------------------------ */
+
+    /** Mitra aktif (binding `active_mitra`) atau mitra milik user login. */
+    protected function currentMitra(): ?Mitra
+    {
+        if (app()->bound('active_mitra')) {
+            return app('active_mitra');
+        }
+
+        $user = $this->user();
+
+        return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
+    }
+
+    /**
+     * Validasi & kumpulkan filter bersama dari request.
+     *
+     * @return array{mitra_uuid:?string, cabang_id:?int, staff_user_id:?int, start_date:string, end_date:string}
+     */
+    protected function collectFilters(Request $request): array
+    {
+        $request->validate([
+            'mitra_uuid'   => ['nullable', 'string'],
+            'cabang_id'    => ['nullable', 'integer'],
+            'staff_user_id' => ['nullable', 'integer'],
+            'start_date'   => ['nullable', 'date_format:Y-m-d'],
+            'end_date'     => ['nullable', 'date_format:Y-m-d'],
+            'min_stock'    => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $activeMitra = $this->currentMitra();
+
+        $filters = [
+            'mitra_uuid'    => $activeMitra?->uuid ?: $request->input('mitra_uuid'),
+            'cabang_id'     => $request->input('cabang_id') ? (int) $request->input('cabang_id') : null,
+            'staff_user_id' => $request->input('staff_user_id') ? (int) $request->input('staff_user_id') : null,
+            'start_date'    => $request->input('start_date') ?: now()->toDateString(),
+            'end_date'      => $request->input('end_date') ?: now()->toDateString(),
+            'min_stock'     => $request->input('min_stock') !== null ? (float) $request->input('min_stock') : null,
+        ];
+
+        return $filters;
+    }
+
+    /**
+     * Daftar id user yang menjadi kriteria staff (berdasarkan cabang & staff
+     * yang dipilih). Dipakai untuk memfilter `created_by` pada transaksi.
+     *
+     * @return array<int,int>|null  null = tidak ada filter staff
+     */
+    protected function staffUserIds(array $filters): ?array
+    {
+        $activeMitra = $this->currentMitra();
+
+        if (! $filters['cabang_id'] && ! $filters['staff_user_id']) {
+            return null;
+        }
+
+        $query = User::query();
+
+        if ($activeMitra?->id) {
+            $query->where('mitra_id', $activeMitra->id);
+        }
+
+        if ($filters['cabang_id']) {
+            $query->where('cabang_id', $filters['cabang_id']);
+        }
+
+        if ($filters['staff_user_id']) {
+            $query->where('id', $filters['staff_user_id']);
+        }
+
+        return $query->pluck('id')->all();
+    }
+
+    /** Opsi filter yang dipakai seluruh laporan. */
+    protected function filterOptions(array $filters): array
+    {
+        $activeMitra = $this->currentMitra();
+
+        $cabangs = Cabang::query()
+            ->when($filters['mitra_uuid'], fn ($q, $uuid) => $q->where('mitra_uuid', $uuid))
+            ->orderBy('name')
+            ->get();
+
+        $staff = User::query()
+            ->when($activeMitra?->id, fn ($q, $id) => $q->where('mitra_id', $id))
+            ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return [
+            'filterMitras' => $activeMitra ? collect([$activeMitra]) : Mitra::orderBy('name')->get(),
+            'filterCabangs' => $cabangs,
+            'filterStaff'   => $staff,
+        ];
+    }
+
+    /** Range Carbon untuk filter tanggal. */
+    protected function range(array $filters): array
+    {
+        return [
+            Carbon::parse($filters['start_date'])->startOfDay(),
+            Carbon::parse($filters['end_date'])->endOfDay(),
+        ];
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  1. Laporan Pembelian                                              */
+    /* ------------------------------------------------------------------ */
+
+    public function buyingReport(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->collectFilters($request);
+        [$start, $end] = $this->range($filters);
+        $staffIds = $this->staffUserIds($filters);
+
+        $query = BuyingHeader::query()
+            ->with(['supplier', 'storage', 'buyings.product'])
+            ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
+            ->orderBy('transaction_date')
+            ->orderBy('invoice_number');
+
+        $headers = $query->get();
+
+        $grandTotal = $headers->sum('grand_total');
+        $totalPaid  = $headers->sum('paid_amount');
+
+        return view('admin.commerce.reports.buying', [
+            'title'      => 'Laporan Pembelian',
+            'filters'    => $filters,
+            'rangeStart' => $start,
+            'rangeEnd'   => $end,
+            'selectedMitra' => $this->currentMitra(),
+            'reportingUserName' => auth()->user()?->name,
+            'headers'    => $headers,
+            'grandTotal' => $grandTotal,
+            'totalPaid'  => $totalPaid,
+        ] + $this->filterOptions($filters));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  2. Laporan Penjualan                                              */
+    /* ------------------------------------------------------------------ */
+
+    public function sellingReport(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->collectFilters($request);
+        [$start, $end] = $this->range($filters);
+        $staffIds = $this->staffUserIds($filters);
+
+        $query = SellingHeader::query()
+            ->with(['customer', 'sellings.product'])
+            ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
+            ->orderBy('transaction_date')
+            ->orderBy('invoice_number');
+
+        $headers = $query->get();
+
+        $grandTotal = $headers->sum('grand_total');
+        $totalPaid  = $headers->sum('paid_amount');
+
+        return view('admin.commerce.reports.selling', [
+            'title'      => 'Laporan Penjualan',
+            'filters'    => $filters,
+            'rangeStart' => $start,
+            'rangeEnd'   => $end,
+            'selectedMitra' => $this->currentMitra(),
+            'reportingUserName' => auth()->user()?->name,
+            'headers'    => $headers,
+            'grandTotal' => $grandTotal,
+            'totalPaid'  => $totalPaid,
+        ] + $this->filterOptions($filters));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  3. Laporan Retur Pembelian                                        */
+    /* ------------------------------------------------------------------ */
+
+    public function returnReport(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->collectFilters($request);
+        [$start, $end] = $this->range($filters);
+        $staffIds = $this->staffUserIds($filters);
+
+        $query = CommerceReturnHeader::query()
+            ->with(['customer', 'supplier', 'returns.product'])
+            ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
+            ->orderBy('transaction_date')
+            ->orderBy('invoice_number');
+
+        $headers = $query->get();
+
+        $grandTotal = $headers->sum('grand_total');
+        $totalPaid  = $headers->sum('paid_amount');
+
+        return view('admin.commerce.reports.return', [
+            'title'      => 'Laporan Retur Pembelian',
+            'filters'    => $filters,
+            'rangeStart' => $start,
+            'rangeEnd'   => $end,
+            'selectedMitra' => $this->currentMitra(),
+            'reportingUserName' => auth()->user()?->name,
+            'headers'    => $headers,
+            'grandTotal' => $grandTotal,
+            'totalPaid'  => $totalPaid,
+        ] + $this->filterOptions($filters));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  4. Barang Paling Laris                                            */
+    /* ------------------------------------------------------------------ */
+
+    public function bestSellingReport(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->collectFilters($request);
+        [$start, $end] = $this->range($filters);
+        $staffIds = $this->staffUserIds($filters);
+
+        // Ambil id header penjualan dalam periode (dan filter staff bila ada).
+        $headerIds = SellingHeader::query()
+            ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
+            ->pluck('id');
+
+        // Agregat qty & subtotal per produk dari baris penjualan.
+        $rows = DB::connection('tenant')
+            ->table('ecommerce_sellings as s')
+            ->join('ecommerce_products as p', 'p.id', '=', 's.product_id')
+            ->whereIn('s.selling_header_id', $headerIds)
+            ->select(
+                'p.id as product_id',
+                'p.sku',
+                'p.name',
+                DB::raw('SUM(s.qty) as total_qty'),
+                DB::raw('SUM(s.subtotal) as total_subtotal'),
+            )
+            ->groupBy('p.id', 'p.sku', 'p.name')
+            ->orderByDesc('total_qty')
+            ->get();
+
+        $totalQty = $rows->sum('total_qty');
+        $totalSubtotal = $rows->sum('total_subtotal');
+
+        return view('admin.commerce.reports.best_selling', [
+            'title'      => 'Laporan Barang Paling Laris',
+            'filters'    => $filters,
+            'rangeStart' => $start,
+            'rangeEnd'   => $end,
+            'selectedMitra' => $this->currentMitra(),
+            'reportingUserName' => auth()->user()?->name,
+            'rows'       => $rows,
+            'totalQty'   => $totalQty,
+            'totalSubtotal' => $totalSubtotal,
+        ] + $this->filterOptions($filters));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  5. Stok Barang Akan Habis                                         */
+    /* ------------------------------------------------------------------ */
+
+    public function lowStockReport(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->collectFilters($request);
+        [$start, $end] = $this->range($filters);
+
+        // Ambang batas stok: dari input `min_stock`, fallback ke kolom
+        // `min_stock` produk. Bila keduanya tidak ada, default 0.
+        $threshold = $filters['min_stock'];
+
+        $query = Product::query()
+            ->where(function ($q) use ($threshold) {
+                if ($threshold !== null) {
+                    $q->where('stock', '<=', $threshold);
+                } else {
+                    $q->whereColumn('stock', '<=', 'min_stock');
+                }
+            })
+            // Filter tanggal: produk yang diubah dalam periode (opsional).
+            ->when($request->filled('start_date') || $request->filled('end_date'),
+                fn ($q) => $q->whereBetween('updated_at', [$start, $end])
+            )
+            ->orderBy('stock')
+            ->orderBy('name');
+
+        $products = $query->get();
+
+        return view('admin.commerce.reports.low_stock', [
+            'title'      => 'Laporan Stok Barang Akan Habis',
+            'filters'    => $filters,
+            'rangeStart' => $start,
+            'rangeEnd'   => $end,
+            'selectedMitra' => $this->currentMitra(),
+            'reportingUserName' => auth()->user()?->name,
+            'products'   => $products,
+            'threshold'  => $threshold,
+        ] + $this->filterOptions($filters));
+    }
+}

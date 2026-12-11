@@ -72,6 +72,14 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::put('returns/{slug}', [$controller, 'update'])->name('returns.update');
         Route::delete('returns/{slug}', [$controller, 'destroy'])->name('returns.destroy');
 
+        // Laporan Commerce.
+        $controller = \Modules\Commerce\Http\Controllers\ReportController::class;
+        Route::get('reports/buying', [$controller, 'buyingReport'])->name('reports.buying');
+        Route::get('reports/selling', [$controller, 'sellingReport'])->name('reports.selling');
+        Route::get('reports/return', [$controller, 'returnReport'])->name('reports.return');
+        Route::get('reports/best-selling', [$controller, 'bestSellingReport'])->name('reports.best_selling');
+        Route::get('reports/low-stock', [$controller, 'lowStockReport'])->name('reports.low_stock');
+
         // Batch stok.
         $controller = \Modules\Commerce\Http\Controllers\StockBatchController::class;
         Route::get('stock_batches', [$controller, 'index'])->name('stock_batches.index');
