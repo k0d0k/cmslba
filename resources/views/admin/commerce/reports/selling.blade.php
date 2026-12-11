@@ -11,7 +11,7 @@
 @endphp
 
 @section('content')
-    @include('admin.commerce.reports.partials.filter', ['filterRoute' => route('admin.reports.selling')])
+    @include('admin.commerce.reports.partials.filter', ['filterRoute' => route('admin.reports.selling'), 'withInvoiceDetail' => true])
 
     <div class="appointment-report-wrapper">
         <article class="appointment-report-sheet appointment-report-page">
@@ -75,6 +75,7 @@
                 </div>
 
                 {{-- Rincian barang per invoice --}}
+                @if(!empty($filters['with_invoice_detail']))
                 <div class="mt-6">
                     @foreach($headers as $header)
                         <section class="appointment-report-branch">
@@ -113,6 +114,7 @@
                         </section>
                     @endforeach
                 </div>
+                @endif
             @endif
 
             <footer class="appointment-report-staff">

@@ -87,6 +87,19 @@
                 </div>
             @endif
 
+            {{-- Tampilkan rincian per invoice (khusus laporan pembelian/penjualan/retur) --}}
+            @if(!empty($withInvoiceDetail))
+                <div class="flex items-center gap-2 lg:col-span-2">
+                    <input type="hidden" name="with_invoice_detail" value="0">
+                    <input id="report-invoice-detail" type="checkbox" name="with_invoice_detail" value="1"
+                           class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                           @checked(!empty($filters['with_invoice_detail']))>
+                    <label class="form-label mb-0 cursor-pointer" for="report-invoice-detail">
+                        Tampilkan rincian per invoice
+                    </label>
+                </div>
+            @endif
+
             {{-- Tombol --}}
             <div class="lg:col-span-4 flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-primary btn-sm">

@@ -50,7 +50,7 @@ class ReportController extends BaseCrudController
     /**
      * Validasi & kumpulkan filter bersama dari request.
      *
-     * @return array{mitra_uuid:?string, cabang_id:?int, staff_user_id:?int, start_date:string, end_date:string}
+     * @return array{mitra_uuid:?string, cabang_id:?int, staff_user_id:?int, start_date:string, end_date:string, min_stock:?float, with_invoice_detail:bool}
      */
     protected function collectFilters(Request $request): array
     {
@@ -61,6 +61,7 @@ class ReportController extends BaseCrudController
             'start_date'   => ['nullable', 'date_format:Y-m-d'],
             'end_date'     => ['nullable', 'date_format:Y-m-d'],
             'min_stock'    => ['nullable', 'numeric', 'min:0'],
+            'with_invoice_detail' => ['nullable', 'boolean'],
         ]);
 
         $activeMitra = $this->currentMitra();
@@ -72,6 +73,7 @@ class ReportController extends BaseCrudController
             'start_date'    => $request->input('start_date') ?: now()->toDateString(),
             'end_date'      => $request->input('end_date') ?: now()->toDateString(),
             'min_stock'     => $request->input('min_stock') !== null ? (float) $request->input('min_stock') : null,
+            'with_invoice_detail' => $request->boolean('with_invoice_detail'),
         ];
 
         return $filters;
