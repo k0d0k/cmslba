@@ -74,7 +74,7 @@
 
                 <div>
                     <label class="form-label">Jumlah Bayar</label>
-                    <input type="number" min="0" step="1" id="pos-paid" class="form-control" value="0">
+                    <input type="text" inputmode="numeric" autocomplete="off" id="pos-paid" class="form-control" value="0">
                 </div>
 
                 <div class="flex items-center justify-between text-sm">
@@ -142,6 +142,15 @@
             };
 
             const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(n) || 0);
+            // Pisahkan ribuan otomatis (id-ID): "100000" -> "100.000".
+            const parseMoney = (v) => {
+                const digits = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+                return digits ? parseInt(digits, 10) : 0;
+            };
+            const formatRibuan = (v) => {
+                const digits = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+                return digits ? new Intl.NumberFormat('id-ID').format(parseInt(digits, 10)) : '';
+            };
             const $ = (id) => document.getElementById(id);
 
             let cart = []; // { id, name, price, qty, stock }
@@ -296,7 +305,7 @@
                 const discount = Number(els.discount.value) || 0;
                 const tax = Number(els.tax.value) || 0;
                 const total = Math.max(0, subtotal - discount + tax);
-                const paid = Number(els.paid.value) || 0;
+                const paid = parseMoney(els.paid.value);
 
                 els.subtotal.textContent = rupiah(subtotal);
                 els.total.textContent = rupiah(total);
@@ -315,7 +324,7 @@
                     customer_id: Number(els.customer.value) || 0,
                     discount: Number(els.discount.value) || 0,
                     tax: Number(els.tax.value) || 0,
-                    paid_amount: Number(els.paid.value) || 0,
+                    paid_amount: parseMoney(els.paid.value),
                     payment_channel: els.channel.value,
                 };
 
@@ -346,7 +355,7 @@
                     }
                     els.discount.value = 0;
                     els.tax.value = 0;
-                    els.paid.value = 0;
+                    els.paid.value = '0';
                     renderCart();
                     loadProducts(els.search.value.trim());
 
@@ -434,7 +443,18 @@
 
             els.discount.addEventListener('input', computeTotals);
             els.tax.addEventListener('input', computeTotals);
-            els.paid.addEventListener('input', computeTotals);
+            // Jumlah Bayar: sisipkan pemisah ribuan otomatis saat mengetik.
+            els.paid.addEventListener('input', () => {
+                const raw = els.paid.value;
+                const digitsAfterCaret = raw.length - (els.paid.selectionStart ?? raw.length);
+                const formatted = formatRibuan(raw);
+                els.paid.value = formatted;
+                try {
+                    const caret = Math.max(0, formatted.length - digitsAfterCaret);
+                    els.paid.setSelectionRange(caret, caret);
+                } catch (e) { /* abaikan bila bukan tipe input teks */ }
+                computeTotals();
+            });
             els.clear.addEventListener('click', () => { cart = []; renderCart(); });
             els.checkout.addEventListener('click', checkout);
 

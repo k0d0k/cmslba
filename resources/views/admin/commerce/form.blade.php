@@ -71,12 +71,17 @@
 
                 <div>
                     <label class="form-label">Gudang</label>
-                    <input type="text" name="gudang" list="gudang-list" value="{{ $val('gudang') }}" class="form-control">
-                    <datalist id="gudang-list">
-                        @foreach($gudangs as $gudang)
-                            <option value="{{ $gudang }}"></option>
-                        @endforeach
-                    </datalist>
+                    <div class="flex gap-2">
+                        <select name="gudang" id="gudang-select" class="form-control">
+                            <option value="">-</option>
+                            @foreach($gudangs as $gudangId => $gudangName)
+                                <option value="{{ $gudangId }}" @selected((string) $val('gudang') === (string) $gudangId)>{{ $gudangName }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" id="add-gudang" class="btn btn-success" title="Tambah Gudang">
+                            <i data-lucide="plus"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
@@ -217,6 +222,86 @@
                 <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary"><i data-lucide="x"></i> {{ __('common.cancel') }}</a>
             </div>
         </form>
+    </div>
+
+    {{-- Modal tambah supplier baru (tabel ecommerce_supplier) --}}
+    <div id="supplier-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg">
+            <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                <span class="font-semibold text-slate-700">Tambah Supplier</span>
+                <button type="button" data-modal-close class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <form id="supplier-form" class="p-4 space-y-3">
+                <div>
+                    <label class="form-label">Nama Supplier <span class="text-red-500">*</span></label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="form-label">Telepon</label>
+                        <input type="text" name="phone" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">PIC</label>
+                        <input type="text" name="pic" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Jabatan</label>
+                        <input type="text" name="jobtitle" class="form-control">
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">Catatan</label>
+                    <textarea name="notes" rows="2" class="form-control"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" data-modal-close class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal tambah gudang baru (tabel ecommerce_storage) --}}
+    <div id="gudang-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg">
+            <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                <span class="font-semibold text-slate-700">Tambah Gudang</span>
+                <button type="button" data-modal-close class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <form id="gudang-form" class="p-4 space-y-3">
+                <div>
+                    <label class="form-label">Nama Gudang <span class="text-red-500">*</span></label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="form-label">Lokasi</label>
+                        <input type="text" name="location" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Telepon</label>
+                        <input type="text" name="phone" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">PIC</label>
+                        <input type="text" name="pic" class="form-control">
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">Catatan</label>
+                    <textarea name="note" rows="2" class="form-control"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" data-modal-close class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Simpan</button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <script>
@@ -443,30 +528,68 @@
                 if (fn) fn.textContent = this.files.length ? this.files[0].name : '';
             });
 
-            // Supplier baru: simpan ke tabel ecommerce_supplier lalu tambahkan ke pilihan.
-            document.getElementById('add-supplier').addEventListener('click', function () {
-                var name = prompt('Nama supplier baru:');
-                if (!name) return;
-                fetch('{{ route($routeName . ".supplier") }}', {
+            // Supplier / gudang baru: buka modal, simpan via AJAX, lalu tambahkan ke pilihan.
+            var supplierModal = document.getElementById('supplier-modal');
+            var gudangModal = document.getElementById('gudang-modal');
+
+            function openModal(el) {
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(el);
+            }
+            function closeModal(el) {
+                if (!el) return;
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }
+
+            function submitQuickForm(form, url, selectId, failText) {
+                var payload = {};
+                new FormData(form).forEach(function (value, key) { payload[key] = value; });
+                fetch(url, {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
                         'Accept': 'application/json',
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ name: name })
+                    body: JSON.stringify(payload)
                 }).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
                   .then(function (data) {
-                      var select = document.getElementById('supplier-select');
+                      var select = document.getElementById(selectId);
                       var option = document.createElement('option');
                       option.value = data.id;
                       option.textContent = data.name;
                       option.selected = true;
                       select.appendChild(option);
+                      form.reset();
+                      closeModal(form.closest('#supplier-modal, #gudang-modal'));
                   })
                   .catch(function () {
-                      if (window.Swal) { window.Swal.fire({ icon: 'error', text: 'Gagal menambah supplier' }); }
+                      if (window.Swal) { window.Swal.fire({ icon: 'error', text: failText }); }
                   });
+            }
+
+            document.getElementById('add-supplier').addEventListener('click', function () { openModal(supplierModal); });
+            document.getElementById('add-gudang').addEventListener('click', function () { openModal(gudangModal); });
+
+            document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
+                btn.addEventListener('click', function () { closeModal(btn.closest('#supplier-modal, #gudang-modal')); });
+            });
+            [supplierModal, gudangModal].forEach(function (modal) {
+                if (modal) {
+                    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(modal); });
+                }
+            });
+
+            document.getElementById('supplier-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                submitQuickForm(this, '{{ route($routeName . ".supplier") }}', 'supplier-select', 'Gagal menambah supplier');
+            });
+            document.getElementById('gudang-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                submitQuickForm(this, '{{ route($routeName . ".storage") }}', 'gudang-select', 'Gagal menambah gudang');
             });
 
             // Inisialisasi baris.

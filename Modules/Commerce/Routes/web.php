@@ -40,6 +40,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         // Pembelian (header).
         $controller = \Modules\Commerce\Http\Controllers\BuyingController::class;
         Route::post('buyings/supplier', [$controller, 'storeSupplier'])->name('buyings.supplier');
+        Route::post('buyings/storage', [$controller, 'storeStorage'])->name('buyings.storage');
         Route::get('buyings', [$controller, 'index'])->name('buyings.index');
         Route::get('buyings/data', [$controller, 'data'])->name('buyings.data');
         Route::get('buyings/create', [$controller, 'create'])->name('buyings.create');
@@ -55,6 +56,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('sellings/data', [$controller, 'data'])->name('sellings.data');
         Route::get('sellings/create', [$controller, 'create'])->name('sellings.create');
         Route::post('sellings', [$controller, 'store'])->name('sellings.store');
+        Route::get('sellings/{slug}/view', [$controller, 'show'])->name('sellings.show');
         Route::get('sellings/{slug}/edit', [$controller, 'edit'])->name('sellings.edit');
         Route::put('sellings/{slug}', [$controller, 'update'])->name('sellings.update');
         Route::delete('sellings/{slug}', [$controller, 'destroy'])->name('sellings.destroy');

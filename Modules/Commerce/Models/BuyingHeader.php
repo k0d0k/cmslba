@@ -42,6 +42,12 @@ class BuyingHeader extends Model
         return $this->belongsTo(Supplier::class, 'supplier_id');
     }
 
+    /** Gudang/penyimpanan tujuan (ecommerce_storage), kolom `gudang`. */
+    public function storage(): BelongsTo
+    {
+        return $this->belongsTo(Storage::class, 'gudang');
+    }
+
     public function buyings(): HasMany
     {
         return $this->hasMany(Buying::class, 'buying_header_id');

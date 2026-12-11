@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Commerce\Models\Buying;
 use Modules\Commerce\Models\BuyingHeader;
 use Modules\Commerce\Models\Product;
+use Modules\Commerce\Models\Storage;
 use Modules\Commerce\Models\Supplier;
 use Modules\Commerce\Services\InventoryService;
 
@@ -102,7 +103,7 @@ class BuyingController extends BaseCrudController
     public function show($slug)
     {
         $this->authorizeAbility('view');
-        $record = ($this->model)::with(['supplier', 'buyings.product'])
+        $record = ($this->model)::with(['supplier', 'storage', 'buyings.product'])
             ->where($this->routeKeyName(), $slug)
             ->firstOrFail();
 
@@ -131,17 +132,54 @@ class BuyingController extends BaseCrudController
     {
         $this->authorizeAbility('create');
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name'     => ['required', 'string', 'max:255'],
+            'phone'    => ['nullable', 'string', 'max:50'],
+            'email'    => ['nullable', 'email', 'max:255'],
+            'pic'      => ['nullable', 'string', 'max:255'],
+            'jobtitle' => ['nullable', 'string', 'max:255'],
+            'notes'    => ['nullable', 'string', 'max:2000'],
         ]);
 
         $supplier = Supplier::create([
             'name'       => $data['name'],
+            'phone'      => $data['phone'] ?? null,
+            'email'      => $data['email'] ?? null,
+            'pic'        => $data['pic'] ?? null,
+            'jobtitle'   => $data['jobtitle'] ?? null,
+            'notes'      => $data['notes'] ?? null,
             'created_by' => auth()->id(),
         ]);
 
         return response()->json([
             'id'   => $supplier->id,
             'name' => $supplier->name,
+        ]);
+    }
+
+    /** Simpan cepat satu gudang baru dari form pembelian (AJAX). */
+    public function storeStorage(Request $request)
+    {
+        $this->authorizeAbility('create');
+        $data = $request->validate([
+            'name'     => ['required', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'phone'    => ['nullable', 'string', 'max:50'],
+            'pic'      => ['nullable', 'string', 'max:255'],
+            'note'     => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $storage = Storage::create([
+            'name'       => $data['name'],
+            'location'   => $data['location'] ?? null,
+            'phone'      => $data['phone'] ?? null,
+            'pic'        => $data['pic'] ?? null,
+            'note'       => $data['note'] ?? null,
+            'created_by' => auth()->id(),
+        ]);
+
+        return response()->json([
+            'id'   => $storage->id,
+            'name' => $storage->name,
         ]);
     }
 
@@ -179,15 +217,12 @@ class BuyingController extends BaseCrudController
             ->all();
     }
 
-    /** Daftar nama gudang yang pernah dipakai. */
+    /** Daftar gudang (id => nama) dari tabel ecommerce_storage. */
     protected function gudangOptions(): array
     {
-        return BuyingHeader::query()
-            ->whereNotNull('gudang')
-            ->where('gudang', '!=', '')
-            ->distinct()
-            ->orderBy('gudang')
-            ->pluck('gudang')
+        return Storage::query()
+            ->orderBy('name')
+            ->pluck('name', 'id')
             ->all();
     }
 

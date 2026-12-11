@@ -19,6 +19,9 @@
             #print-area, #print-area * { visibility: visible; }
             #print-area { position: absolute; left: 0; top: 0; width: 100%; }
             .no-print { display: none !important; }
+            /* Hilangkan scroll pada tabel rincian saat dicetak. */
+            #print-area .overflow-x-auto { overflow: visible !important; }
+            #print-area table { width: 100% !important; }
         }
     </style>
 
@@ -32,14 +35,16 @@
         </div>
 
         <div class="card-body" id="print-area">
+            <h1 class="text-center text-lg font-bold text-slate-800 mb-4">Data Pembelian</h1>
+
             <table class="w-full text-sm">
                 <tbody>
                     <tr><td class="py-1 pr-3 w-40 text-slate-500">No. Invoice</td><td class="py-1 font-semibold">{{ $record->invoice_number }}</td></tr>
                     <tr><td class="py-1 pr-3 text-slate-500">Supplier</td><td class="py-1">{{ optional($record->supplier)->name ?? '-' }}</td></tr>
                     <tr><td class="py-1 pr-3 text-slate-500">Tanggal Invoice</td><td class="py-1">{{ $fmtDate($record->transaction_date) }}</td></tr>
                     <tr><td class="py-1 pr-3 text-slate-500">Tanggal Jatuh Tempo</td><td class="py-1">{{ $fmtDate($record->due_date) ?: '-' }}</td></tr>
-                    <tr><td class="py-1 pr-3 text-slate-500">Gudang</td><td class="py-1">{{ $record->gudang ?: '-' }}</td></tr>
-                    <tr>
+                    <tr><td class="py-1 pr-3 text-slate-500">Gudang</td><td class="py-1">{{ optional($record->storage)->name ?? ($record->gudang ?: '-') }}</td></tr>
+                    <tr class="no-print">
                         <td class="py-1 pr-3 text-slate-500">File</td>
                         <td class="py-1">
                             @if($record->file)
