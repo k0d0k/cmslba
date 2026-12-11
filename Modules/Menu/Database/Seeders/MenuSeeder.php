@@ -577,7 +577,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  28 => 
+  27 => 
   array (
     'id' => 29,
     'parent_id' => 25,
@@ -589,16 +589,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 3,
+    'sort' => 2,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 1,
     'resource' => 'BuyingHeader',
     'module_key' => 'commerce',
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 09:23:29',
   ),
-  29 => 
+  28 => 
   array (
     'id' => 30,
     'parent_id' => 25,
@@ -610,16 +610,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 4,
+    'sort' => 3,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 1,
     'resource' => 'SellingHeader',
     'module_key' => 'commerce',
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 09:23:29',
   ),
-  30 => 
+  29 => 
   array (
     'id' => 31,
     'parent_id' => 25,
@@ -640,7 +640,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  31 => 
+  30 => 
   array (
     'id' => 32,
     'parent_id' => NULL,
@@ -661,7 +661,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  32 => 
+  31 => 
   array (
     'id' => 33,
     'parent_id' => 32,
@@ -682,7 +682,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  33 => 
+  32 => 
   array (
     'id' => 34,
     'parent_id' => 32,
@@ -703,7 +703,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  34 => 
+  33 => 
   array (
     'id' => 35,
     'parent_id' => 32,
@@ -724,7 +724,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:40',
   ),
-  35 => 
+  34 => 
   array (
     'id' => 36,
     'parent_id' => 32,
@@ -745,7 +745,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:40',
   ),
-  36 => 
+  35 => 
   array (
     'id' => 37,
     'parent_id' => 32,
@@ -766,7 +766,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-23 16:03:48',
     'updated_at' => '2026-12-04 12:15:40',
   ),
-  37 => 
+  36 => 
   array (
     'id' => 38,
     'parent_id' => NULL,
@@ -787,7 +787,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-24 06:19:11',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  38 => 
+  37 => 
   array (
     'id' => 39,
     'parent_id' => 38,
@@ -808,7 +808,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-24 06:19:11',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  39 => 
+  38 => 
   array (
     'id' => 40,
     'parent_id' => 2,
@@ -829,7 +829,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-27 00:39:56',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  40 => 
+  39 => 
   array (
     'id' => 41,
     'parent_id' => 15,
@@ -850,7 +850,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-29 09:46:44',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  41 => 
+  40 => 
   array (
     'id' => 42,
     'parent_id' => 23,
@@ -871,7 +871,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-11-30 05:16:50',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  42 => 
+  41 => 
   array (
     'id' => 43,
     'parent_id' => 32,
@@ -892,7 +892,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-02 00:59:48',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  43 => 
+  42 => 
   array (
     'id' => 44,
     'parent_id' => 2,
@@ -913,7 +913,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-02 23:28:51',
     'updated_at' => '2026-12-04 12:15:39',
   ),
-  44 => 
+  43 => 
   array (
     'id' => 45,
     'parent_id' => 32,
@@ -925,16 +925,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 9,
+    'sort' => 7,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 1,
     'resource' => 'ItemPemeriksaan',
     'module_key' => NULL,
     'created_at' => '2026-12-04 11:45:16',
-    'updated_at' => '2026-12-04 11:45:16',
+    'updated_at' => '2026-12-11 09:23:29',
   ),
-  45 => 
+  44 => 
   array (
     'id' => 46,
     'parent_id' => 32,
@@ -946,16 +946,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 7,
+    'sort' => 6,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 1,
     'resource' => 'PhaseProgram',
     'module_key' => NULL,
     'created_at' => '2026-12-04 12:44:12',
-    'updated_at' => '2026-12-05 11:37:32',
+    'updated_at' => '2026-12-11 09:23:29',
   ),
-  46 => 
+  45 => 
   array (
     'id' => 47,
     'parent_id' => NULL,
@@ -967,16 +967,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 8,
+    'sort' => 9,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 1,
     'resource' => 'ProductKowledge',
     'module_key' => NULL,
     'created_at' => '2026-12-05 11:37:03',
-    'updated_at' => '2026-12-05 11:37:32',
+    'updated_at' => '2026-12-11 09:23:29',
   ),
-  47 => 
+  46 => 
   array (
     'id' => 48,
     'parent_id' => 25,
@@ -997,7 +997,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-09 00:00:00',
     'updated_at' => '2026-12-09 00:00:00',
   ),
-  48 => 
+  47 => 
   array (
     'id' => 49,
     'parent_id' => 25,
@@ -1018,7 +1018,7 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-10 00:00:00',
     'updated_at' => '2026-12-10 00:00:00',
   ),
-  49 => 
+  48 => 
   array (
     'id' => 50,
     'parent_id' => 25,
@@ -1030,58 +1030,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 8,
+    'sort' => 4,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 1,
     'resource' => 'CommerceReturnHeader',
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 09:23:29',
   ),
-  50 => 
-  array (
-    'id' => 56,
-    'parent_id' => 25,
-    'key' => 'commerce_reports',
-    'title' => '{"en": "Reports", "id": "Laporan", "ms": "Laporan"}',
-    'icon' => 'clipboard-list',
-    'type' => 'group',
-    'route_name' => NULL,
-    'url' => NULL,
-    'permission_name' => NULL,
-    'target' => '_self',
-    'sort' => 19,
-    'is_active' => 1,
-    'is_visible' => 1,
-    'is_crud' => 0,
-    'resource' => NULL,
-    'module_key' => 'commerce',
-    'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 00:00:00',
-  ),
-  51 => 
-  array (
-    'id' => 51,
-    'parent_id' => 56,
-    'key' => 'report_buying',
-    'title' => '{"en": "Purchase Report", "id": "Laporan Pembelian", "ms": "Laporan Pembelian"}',
-    'icon' => 'clipboard-list',
-    'type' => 'link',
-    'route_name' => 'admin.reports.buying',
-    'url' => NULL,
-    'permission_name' => NULL,
-    'target' => '_self',
-    'sort' => 20,
-    'is_active' => 1,
-    'is_visible' => 1,
-    'is_crud' => 0,
-    'resource' => NULL,
-    'module_key' => 'commerce',
-    'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 00:00:00',
-  ),
-  51 => 
+  49 => 
   array (
     'id' => 52,
     'parent_id' => 56,
@@ -1093,16 +1051,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 21,
+    'sort' => 1,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 0,
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 09:38:46',
   ),
-  52 => 
+  50 => 
   array (
     'id' => 53,
     'parent_id' => 56,
@@ -1114,16 +1072,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 22,
+    'sort' => 2,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 0,
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 09:38:46',
   ),
-  53 => 
+  51 => 
   array (
     'id' => 54,
     'parent_id' => 56,
@@ -1135,16 +1093,16 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 23,
+    'sort' => 3,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 0,
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 09:38:46',
   ),
-  54 => 
+  52 => 
   array (
     'id' => 55,
     'parent_id' => 56,
@@ -1156,14 +1114,56 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 24,
+    'sort' => 4,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 0,
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 09:38:46',
+  ),
+  53 => 
+  array (
+    'id' => 56,
+    'parent_id' => 25,
+    'key' => 'commerce_reports',
+    'title' => '{"en": "Reports", "id": "Laporan", "ms": "Laporan"}',
+    'icon' => 'clipboard-list',
+    'type' => 'group',
+    'route_name' => NULL,
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 8,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 09:38:46',
+  ),
+  54 => 
+  array (
+    'id' => 57,
+    'parent_id' => NULL,
+    'key' => 'pembelian',
+    'title' => '{"en": "Buying Report", "id": "Laporan Pembelian", "ms": "Laporan Pembelian"}',
+    'icon' => 'clipboard-list',
+    'type' => 'link',
+    'route_name' => 'admin.reports.buying',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 0,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-11 09:38:02',
+    'updated_at' => '2026-12-11 09:39:09',
   ),
 );
 
@@ -1174,9 +1174,6 @@ class MenuSeeder extends Seeder
                     $row
                 );
             }
-
-            // Bersihkan menu yang sudah dihapus (mis. Gambar Produk).
-            DB::table('menus')->whereIn('key', ['product_images'])->delete();
         });
     }
 }
