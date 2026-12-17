@@ -284,6 +284,6 @@
                     @endforelse
                 </div>
             </section>
-        @endif
     </div>
+        @endif
 @endsection
