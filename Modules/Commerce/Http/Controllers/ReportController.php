@@ -52,7 +52,7 @@ class ReportController extends BaseCrudController
     /**
      * Validasi & kumpulkan filter bersama dari request.
      *
-     * @return array{mitra_uuid:?string, cabang_id:?int, staff_user_id:?int, start_date:string, end_date:string, min_stock:?float, with_invoice_detail:bool}
+     * @return array{mitra_uuid:?string, cabang_id:?int, staff_user_id:?int, start_date:string, end_date:string, min_stock:?float, expired_days:int, with_invoice_detail:bool}
      */
     protected function collectFilters(Request $request): array
     {
@@ -63,6 +63,7 @@ class ReportController extends BaseCrudController
             'start_date'   => ['nullable', 'date_format:Y-m-d'],
             'end_date'     => ['nullable', 'date_format:Y-m-d'],
             'min_stock'    => ['nullable', 'numeric', 'min:0'],
+            'expired_days' => ['nullable', 'integer', 'min:1'],
             'with_invoice_detail' => ['nullable', 'boolean'],
         ]);
 
@@ -75,6 +76,9 @@ class ReportController extends BaseCrudController
             'start_date'    => $request->input('start_date') ?: now()->toDateString(),
             'end_date'      => $request->input('end_date') ?: now()->toDateString(),
             'min_stock'     => $request->input('min_stock') !== null ? (float) $request->input('min_stock') : null,
+            'expired_days'  => $request->input('expired_days') !== null && $request->input('expired_days') !== ''
+                ? max(1, (int) $request->input('expired_days'))
+                : 30,
             'with_invoice_detail' => $request->boolean('with_invoice_detail'),
         ];
 
@@ -106,7 +110,9 @@ class ReportController extends BaseCrudController
             ->orderBy('name')
             ->get();
 
+        // Filter staff hanya menampilkan role Keuangan & Penjualan (role 8).
         $staff = User::query()
+            ->role('keuangan_penjualan')
             ->when($activeMitra?->id, fn ($q, $id) => $q->where('mitra_id', $id))
             ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->orderBy('name')
@@ -393,11 +399,16 @@ class ReportController extends BaseCrudController
         $this->authorizeAbility('view');
 
         $filters = $this->collectFilters($request);
-        [$start, $end] = $this->range($filters);
         $staffIds = $this->staffUserIds($filters);
 
+        // Interval hari (default 30): tampilkan barang yang akan kadaluarsa
+        // dalam N hari ke depan (hari ini s/d hari ini + N).
+        $days = (int) ($filters['expired_days'] ?? 30);
+        $start = now()->startOfDay();
+        $end = now()->copy()->addDays($days)->endOfDay();
+
         // Baris pembelian yang memiliki tanggal kadaluarsa (expired_date) dalam
-        // periode terpilih, difilter cabang/staff dari header pembeliannya.
+        // rentang interval, difilter cabang/staff dari header pembeliannya.
         $rows = DB::connection('tenant')
             ->table('ecommerce_buyings as b')
             ->join('ecommerce_buying_headers as h', 'h.id', '=', 'b.buying_header_id')
@@ -430,6 +441,7 @@ class ReportController extends BaseCrudController
             'selectedMitra' => $this->currentMitra(),
             'reportingUserName' => auth()->user()?->name,
             'rows'       => $rows,
+            'days'       => $days,
             'totalQty'   => $totalQty,
             'totalSubtotal' => $totalSubtotal,
         ] + $this->filterOptions($filters));

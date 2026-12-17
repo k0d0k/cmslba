@@ -9,7 +9,11 @@
 @endphp
 
 @section('content')
-    @include('admin.commerce.reports.partials.filter', ['filterRoute' => route('admin.reports.expired')])
+    @include('admin.commerce.reports.partials.filter', [
+        'filterRoute' => route('admin.reports.expired'),
+        'withDateRange' => false,
+        'withExpiredDays' => true,
+    ])
 
     <div class="appointment-report-wrapper">
         <article class="appointment-report-sheet appointment-report-page">
@@ -17,11 +21,12 @@
 
             <div class="appointment-report-heading">
                 <h1>{{ $title }}</h1>
+                <p>Interval kadaluarsa: {{ $days }} hari ke depan</p>
                 <p>Periode: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
             </div>
 
             @if($rows->isEmpty())
-                <div class="appointment-report-empty">Tidak ada barang kadaluarsa pada periode ini.</div>
+                <div class="appointment-report-empty">Tidak ada barang yang akan kadaluarsa pada interval ini.</div>
             @else
                 <div class="appointment-report-table-wrap">
                     <table class="appointment-report-table">

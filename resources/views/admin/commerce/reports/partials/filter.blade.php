@@ -46,35 +46,48 @@
                 </select>
             </div>
 
-            {{-- Tanggal Mulai --}}
-            <div>
-                <label class="form-label" for="report-start-date">{{ __('appointments.date_from') }}</label>
-                <div class="appointment-date-picker">
-                    <input id="report-start-date" type="date" name="start_date"
-                        lang="{{ app()->getLocale() }}"
-                        value="{{ $filters['start_date'] ?? '' }}"
-                        class="form-control appointment-date-input">
-                    <button type="button" class="appointment-date-trigger" data-open-date-picker
-                            aria-label="{{ __('appointments.open_date_picker') }}">
-                        <i data-lucide="calendar-days" aria-hidden="true"></i>
-                    </button>
+            @if($withDateRange ?? true)
+                {{-- Tanggal Mulai --}}
+                <div>
+                    <label class="form-label" for="report-start-date">{{ __('appointments.date_from') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="report-start-date" type="date" name="start_date"
+                            lang="{{ app()->getLocale() }}"
+                            value="{{ $filters['start_date'] ?? '' }}"
+                            class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            {{-- Tanggal Selesai --}}
-            <div>
-                <label class="form-label" for="report-end-date">{{ __('appointments.date_to') }}</label>
-                <div class="appointment-date-picker">
-                    <input id="report-end-date" type="date" name="end_date"
-                        lang="{{ app()->getLocale() }}"
-                        value="{{ $filters['end_date'] ?? '' }}"
-                        class="form-control appointment-date-input">
-                    <button type="button" class="appointment-date-trigger" data-open-date-picker
-                            aria-label="{{ __('appointments.open_date_picker') }}">
-                        <i data-lucide="calendar-days" aria-hidden="true"></i>
-                    </button>
+                {{-- Tanggal Selesai --}}
+                <div>
+                    <label class="form-label" for="report-end-date">{{ __('appointments.date_to') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="report-end-date" type="date" name="end_date"
+                            lang="{{ app()->getLocale() }}"
+                            value="{{ $filters['end_date'] ?? '' }}"
+                            class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
+            @endif
+
+            {{-- Interval Hari (khusus laporan barang kadaluarsa) --}}
+            @if(!empty($withExpiredDays))
+                <div>
+                    <label class="form-label" for="report-expired-days">Interval Hari (Kadaluarsa)</label>
+                    <input id="report-expired-days" type="number" step="1" min="1" name="expired_days"
+                        value="{{ $filters['expired_days'] ?? 30 }}"
+                        placeholder="contoh: 30"
+                        class="form-control">
+                </div>
+            @endif
 
             {{-- Jumlah Minimal Stok (khusus laporan stok habis) --}}
             @if(!empty($withMinStock))
