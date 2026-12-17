@@ -6,6 +6,7 @@
     $fmtMoney = fn ($v) => 'Rp ' . number_format((float) $v, 0, ',', '.');
     $fmtDate = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('d/m/Y') : '-';
     $fmtQty = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
+    $channelLabels = ['cash' => 'Tunai', 'transfer' => 'Transfer', 'qr' => 'QRIS'];
 @endphp
 
 @section('content')
@@ -39,6 +40,7 @@
                                 <th class="text-right">Ongkir</th>
                                 <th class="text-right">Total</th>
                                 <th class="text-right">Dibayar</th>
+                                <th>Metode Bayar</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -56,6 +58,7 @@
                                     <td class="text-right">{{ $fmtMoney($row['shipping']) }}</td>
                                     <td class="text-right font-semibold">{{ $fmtMoney($row['total']) }}</td>
                                     <td class="text-right">{{ $fmtMoney($row['paid']) }}</td>
+                                    <td>{{ $channelLabels[$row['payment_channel']] ?? ($row['payment_channel'] ?: '-') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -69,6 +72,7 @@
                                 <td class="text-right">{{ $fmtMoney($totalShipping) }}</td>
                                 <td class="text-right font-semibold">{{ $fmtMoney($totalNet) }}</td>
                                 <td class="text-right">{{ $fmtMoney($totalPaid) }}</td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>

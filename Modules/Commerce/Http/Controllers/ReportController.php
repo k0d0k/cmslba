@@ -289,6 +289,7 @@ class ReportController extends BaseCrudController
                     'shipping'       => (float) $header->shipping_cost,
                     'total'          => $total,
                     'paid'           => (float) $header->paid_amount,
+                    'payment_channel' => $header->payment_channel,
                     'cost_price'     => $costPrice,
                     'total_cost'     => $totalCost,
                     'profit'         => $profit,
