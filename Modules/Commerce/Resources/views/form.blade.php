@@ -12,7 +12,7 @@
             'name' => $p->name,
             'sku' => $p->sku,
             'barcode' => $p->barcode,
-            'price' => (float) $p->purchase_price,
+            'price' => (float) $p->selling_price,
         ])->values();
 
         $buyItems = array_values($items);
@@ -511,7 +511,7 @@
                     if (product) {
                         var priceEl = row.querySelector('.item-price');
                         var priceText = row.querySelector('.item-price-text');
-                        if (priceEl && !num(priceEl.value)) {
+                        if (priceEl) {
                             priceEl.value = product.price;
                             if (priceText) priceText.value = rp(product.price);
                         }

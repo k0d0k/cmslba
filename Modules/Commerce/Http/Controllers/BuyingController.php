@@ -237,7 +237,7 @@ class BuyingController extends BaseCrudController
         return Product::query()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'sku', 'barcode', 'purchase_price']);
+            ->get(['id', 'name', 'sku', 'barcode', 'selling_price']);
     }
 
     /** Daftar supplier (id => nama) dari tabel ecommerce_supplier. */
