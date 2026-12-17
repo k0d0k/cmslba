@@ -139,7 +139,7 @@ class MitraController extends Controller
                 'initial_seats' => __('mitra.seat_exceed'),
             ]);
         }
-$       
+
         $mitra = Mitra::create($data);
         $this->syncBrands($mitra, $brandIds, $primaryBrandId);
 

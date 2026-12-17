@@ -15,11 +15,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::connection('tenant')->hasTable('settings')) {
+        if (Schema::hasTable('settings')) {
             return;
         }
 
-        Schema::connection('tenant')->create('settings', function (Blueprint $table) {
+        Schema::create('settings', function (Blueprint $table) {
             $table->id();
             $table->string('group')->default('general');
             $table->string('key');
@@ -32,6 +32,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::connection('tenant')->dropIfExists('settings');
+        Schema::dropIfExists('settings');
     }
 };

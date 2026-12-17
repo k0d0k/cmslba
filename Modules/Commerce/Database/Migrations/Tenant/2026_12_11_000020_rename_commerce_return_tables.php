@@ -31,10 +31,8 @@ return new class extends Migration
 
     private function rename(string $from, string $to): void
     {
-        $schema = Schema::connection('tenant');
-
-        if ($schema->hasTable($from) && ! $schema->hasTable($to)) {
-            $schema->rename($from, $to);
+        if (Schema::hasTable($from) && ! Schema::hasTable($to)) {
+            Schema::rename($from, $to);
         }
     }
 };
