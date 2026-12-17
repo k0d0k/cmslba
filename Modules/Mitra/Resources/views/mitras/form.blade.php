@@ -12,7 +12,7 @@
             : $brands;
     @endphp
 
-    <div class="card max-w-5xl">
+    <div class="card w-full">
         <div class="card-header">{{ $mitra ? __('mitra.edit') : __('mitra.add') }}</div>
 
         <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="card-body space-y-4">

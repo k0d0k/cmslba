@@ -34,7 +34,7 @@
         $fmtDt    = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('Y-m-d\TH:i') : '';
     @endphp
 
-    <div class="card max-w-4xl">
+    <div class="card w-full">
         <div class="card-header">{{ $record ? __('common.edit') : __('common.add') }} {{ $title }}</div>
 
         <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="card-body space-y-6">
