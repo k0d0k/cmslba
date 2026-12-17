@@ -171,7 +171,7 @@ class ReturnController extends BaseCrudController
         return Product::query()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'sku', 'barcode', 'selling_price']);
+            ->get(['id', 'name', 'sku', 'barcode', 'purchase_price']);
     }
 
     /** Daftar pelanggan (id => nama) dari tabel pelanggans. */
