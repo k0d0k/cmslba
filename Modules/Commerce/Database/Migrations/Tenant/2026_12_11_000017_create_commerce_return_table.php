@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    /**
+     * Koneksi database mitra (tenant) agar tabel ecommerce_return selalu
+     * dibuat pada database tenant, terlepas dari flag --database.
+     */
+    protected $connection = 'tenant';
+
     public function up(): void
     {
         Schema::create('ecommerce_return', function (Blueprint $table) {
