@@ -155,7 +155,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 14:42:03',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:52:05',
   ),
   7 => 
   array (
@@ -260,7 +260,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 14:42:03',
-    'updated_at' => '2026-12-03 00:27:33',
+    'updated_at' => '2026-12-11 11:56:04',
   ),
   12 => 
   array (
@@ -281,7 +281,7 @@ class MenuSeeder extends Seeder
     'resource' => 'PaymentProvider',
     'module_key' => NULL,
     'created_at' => '2026-11-23 14:42:03',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:56:04',
   ),
   13 => 
   array (
@@ -302,7 +302,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 14:42:03',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:56:04',
   ),
   14 => 
   array (
@@ -323,7 +323,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 14:42:03',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:57:01',
   ),
   15 => 
   array (
@@ -344,7 +344,7 @@ class MenuSeeder extends Seeder
     'resource' => 'Appointment',
     'module_key' => 'appointments',
     'created_at' => '2026-11-23 14:42:03',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:56:08',
   ),
   16 => 
   array (
@@ -358,14 +358,14 @@ class MenuSeeder extends Seeder
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 8,
+    'sort' => 9,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 0,
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 14:42:03',
-    'updated_at' => '2026-12-04 12:15:40',
+    'updated_at' => '2026-12-11 12:19:06',
   ),
   17 => 
   array (
@@ -491,7 +491,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:57:01',
   ),
   23 => 
   array (
@@ -533,7 +533,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:57:01',
   ),
   25 => 
   array (
@@ -575,7 +575,7 @@ class MenuSeeder extends Seeder
     'resource' => 'Product',
     'module_key' => 'commerce',
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:52:17',
   ),
   27 => 
   array (
@@ -596,7 +596,7 @@ class MenuSeeder extends Seeder
     'resource' => 'BuyingHeader',
     'module_key' => 'commerce',
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-11 09:23:29',
+    'updated_at' => '2026-12-11 11:52:17',
   ),
   28 => 
   array (
@@ -617,7 +617,7 @@ class MenuSeeder extends Seeder
     'resource' => 'SellingHeader',
     'module_key' => 'commerce',
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-11 09:23:29',
+    'updated_at' => '2026-12-11 11:52:17',
   ),
   29 => 
   array (
@@ -638,7 +638,7 @@ class MenuSeeder extends Seeder
     'resource' => 'StockBatch',
     'module_key' => 'commerce',
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:52:17',
   ),
   30 => 
   array (
@@ -659,7 +659,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-23 16:03:48',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:57:01',
   ),
   31 => 
   array (
@@ -785,7 +785,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => NULL,
     'created_at' => '2026-11-24 06:19:11',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:57:01',
   ),
   37 => 
   array (
@@ -827,7 +827,7 @@ class MenuSeeder extends Seeder
     'resource' => 'Event',
     'module_key' => 'events',
     'created_at' => '2026-11-27 00:39:56',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:56:00',
   ),
   39 => 
   array (
@@ -848,7 +848,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => 'appointments',
     'created_at' => '2026-11-29 09:46:44',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:56:08',
   ),
   40 => 
   array (
@@ -869,7 +869,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => 'consultations',
     'created_at' => '2026-11-30 05:16:50',
-    'updated_at' => '2026-12-04 12:15:39',
+    'updated_at' => '2026-12-11 11:57:06',
   ),
   41 => 
   array (
@@ -962,19 +962,19 @@ class MenuSeeder extends Seeder
     'key' => 'product_kowledges',
     'title' => '{"en": "Product Knowledge", "id": "Product Knowledge", "ms": "Product Knowledge"}',
     'icon' => 'package-question-mark',
-    'type' => 'link',
-    'route_name' => 'admin.product_kowledges.index',
+    'type' => 'group',
+    'route_name' => NULL,
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 9,
+    'sort' => 8,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 1,
     'resource' => 'ProductKowledge',
-    'module_key' => NULL,
+    'module_key' => 'knowledge_base',
     'created_at' => '2026-12-05 11:37:03',
-    'updated_at' => '2026-12-11 09:23:29',
+    'updated_at' => '2026-12-11 12:23:43',
   ),
   46 => 
   array (
@@ -995,7 +995,7 @@ class MenuSeeder extends Seeder
     'resource' => 'StockMovement',
     'module_key' => 'commerce',
     'created_at' => '2026-12-09 00:00:00',
-    'updated_at' => '2026-12-09 00:00:00',
+    'updated_at' => '2026-12-11 11:57:10',
   ),
   47 => 
   array (
@@ -1016,7 +1016,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-10 00:00:00',
-    'updated_at' => '2026-12-10 00:00:00',
+    'updated_at' => '2026-12-11 12:07:46',
   ),
   48 => 
   array (
@@ -1037,7 +1037,7 @@ class MenuSeeder extends Seeder
     'resource' => 'CommerceReturnHeader',
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 09:23:29',
+    'updated_at' => '2026-12-11 11:52:17',
   ),
   49 => 
   array (
@@ -1045,20 +1045,20 @@ class MenuSeeder extends Seeder
     'parent_id' => 56,
     'key' => 'report_selling',
     'title' => '{"en": "Sales Report", "id": "Laporan Penjualan", "ms": "Laporan Jualan"}',
-    'icon' => 'clipboard-list',
+    'icon' => 'circle',
     'type' => 'link',
     'route_name' => 'admin.reports.selling',
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 1,
+    'sort' => 0,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 0,
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 09:38:46',
+    'updated_at' => '2026-12-11 12:07:46',
   ),
   50 => 
   array (
@@ -1066,30 +1066,9 @@ class MenuSeeder extends Seeder
     'parent_id' => 56,
     'key' => 'report_return',
     'title' => '{"en": "Return Report", "id": "Laporan Retur", "ms": "Laporan Pemulangan"}',
-    'icon' => 'clipboard-list',
+    'icon' => 'circle',
     'type' => 'link',
     'route_name' => 'admin.reports.return',
-    'url' => NULL,
-    'permission_name' => NULL,
-    'target' => '_self',
-    'sort' => 2,
-    'is_active' => 1,
-    'is_visible' => 1,
-    'is_crud' => 0,
-    'resource' => NULL,
-    'module_key' => 'commerce',
-    'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 09:38:46',
-  ),
-  51 => 
-  array (
-    'id' => 54,
-    'parent_id' => 56,
-    'key' => 'report_best_selling',
-    'title' => '{"en": "Best Selling Products", "id": "Barang Paling Laris", "ms": "Produk Paling Laris"}',
-    'icon' => 'clipboard-list',
-    'type' => 'link',
-    'route_name' => 'admin.reports.best_selling',
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
@@ -1100,7 +1079,28 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 09:38:46',
+    'updated_at' => '2026-12-11 12:07:46',
+  ),
+  51 => 
+  array (
+    'id' => 54,
+    'parent_id' => 56,
+    'key' => 'report_best_selling',
+    'title' => '{"en": "Best Selling Products", "id": "Barang Paling Laris", "ms": "Produk Paling Laris"}',
+    'icon' => 'circle',
+    'type' => 'link',
+    'route_name' => 'admin.reports.best_selling',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 2,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 12:07:46',
   ),
   52 => 
   array (
@@ -1108,7 +1108,7 @@ class MenuSeeder extends Seeder
     'parent_id' => 56,
     'key' => 'report_low_stock',
     'title' => '{"en": "Low Stock Report", "id": "Stok Akan Habis", "ms": "Stok Hampir Habis"}',
-    'icon' => 'clipboard-list',
+    'icon' => 'circle',
     'type' => 'link',
     'route_name' => 'admin.reports.low_stock',
     'url' => NULL,
@@ -1121,7 +1121,7 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 09:38:46',
+    'updated_at' => '2026-12-11 12:07:46',
   ),
   53 => 
   array (
@@ -1129,7 +1129,7 @@ class MenuSeeder extends Seeder
     'parent_id' => 25,
     'key' => 'commerce_reports',
     'title' => '{"en": "Reports", "id": "Laporan", "ms": "Laporan"}',
-    'icon' => 'clipboard-list',
+    'icon' => 'candlestick-chart',
     'type' => 'group',
     'route_name' => NULL,
     'url' => NULL,
@@ -1142,28 +1142,70 @@ class MenuSeeder extends Seeder
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 00:00:00',
-    'updated_at' => '2026-12-11 09:38:46',
+    'updated_at' => '2026-12-11 12:07:46',
   ),
   54 => 
   array (
     'id' => 57,
-    'parent_id' => NULL,
+    'parent_id' => 56,
     'key' => 'pembelian',
     'title' => '{"en": "Buying Report", "id": "Laporan Pembelian", "ms": "Laporan Pembelian"}',
-    'icon' => 'clipboard-list',
+    'icon' => 'circle',
     'type' => 'link',
     'route_name' => 'admin.reports.buying',
     'url' => NULL,
     'permission_name' => NULL,
     'target' => '_self',
-    'sort' => 0,
+    'sort' => 1,
     'is_active' => 1,
     'is_visible' => 1,
     'is_crud' => 0,
     'resource' => NULL,
     'module_key' => 'commerce',
     'created_at' => '2026-12-11 09:38:02',
-    'updated_at' => '2026-12-11 09:39:09',
+    'updated_at' => '2026-12-11 12:07:46',
+  ),
+  55 => 
+  array (
+    'id' => 58,
+    'parent_id' => 47,
+    'key' => 'pengetahuan-produk',
+    'title' => '{"en": "Q & A", "id": "Q & A", "ms": "Q & A"}',
+    'icon' => 'package-question-mark',
+    'type' => 'link',
+    'route_name' => 'admin.product_kowledges.faq',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 1,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'knowledge_base',
+    'created_at' => '2026-12-11 12:15:07',
+    'updated_at' => '2026-12-11 12:24:33',
+  ),
+  56 => 
+  array (
+    'id' => 60,
+    'parent_id' => 47,
+    'key' => 'daftar-q-a',
+    'title' => '{"en": "Q & A List", "id": "Daftar Q & A", "ms": "Daftar Q & A"}',
+    'icon' => 'book-open',
+    'type' => 'link',
+    'route_name' => 'admin.product_kowledges.index',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 1,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'knowledge_base',
+    'created_at' => '2026-12-11 12:26:38',
+    'updated_at' => '2026-12-11 12:26:38',
   ),
 );
 
