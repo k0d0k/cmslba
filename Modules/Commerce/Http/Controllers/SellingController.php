@@ -4,6 +4,7 @@ namespace Modules\Commerce\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
+use Modules\Cabang\Models\Cabang;
 use Modules\Commerce\Models\SellingHeader;
 
 /**
@@ -36,6 +37,8 @@ class SellingController extends BaseCrudController
         return [
             ['name' => 'invoice_number', 'type' => 'string', 'label' => 'No. Invoice', 'nullable' => false, 'unique' => true],
             ['name' => 'customer_id', 'type' => 'integer', 'label' => 'ID Pelanggan', 'nullable' => true],
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+                'relation' => ['model' => Cabang::class, 'label' => 'name']],
             ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
             ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
             ['name' => 'subtotal', 'type' => 'decimal', 'label' => 'Subtotal', 'nullable' => false, 'default' => 0],

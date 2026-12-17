@@ -5,6 +5,7 @@ namespace Modules\Commerce\Http\Controllers;
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Cabang\Models\Cabang;
 use Modules\Commerce\Models\Product;
 use Modules\Commerce\Models\StockBatch;
 use Modules\Commerce\Models\StockMovement;
@@ -42,6 +43,8 @@ class StockMovementController extends BaseCrudController
                 'relation' => ['model' => Product::class, 'label' => 'name']],
             ['name' => 'stock_batch_id', 'type' => 'relation', 'label' => 'Batch Stok', 'nullable' => true,
                 'relation' => ['model' => StockBatch::class, 'label' => 'batch_number']],
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+                'relation' => ['model' => Cabang::class, 'label' => 'name']],
             ['name' => 'movement_type', 'type' => 'select', 'label' => 'Tipe', 'nullable' => false,
                 'options' => ['in' => 'Masuk', 'out' => 'Keluar']],
             ['name' => 'qty', 'type' => 'decimal', 'label' => 'Qty', 'nullable' => false, 'default' => 0],
@@ -73,6 +76,8 @@ class StockMovementController extends BaseCrudController
             'routeName' => $this->routeName,
             'title'     => $this->title(),
             'products'  => Product::query()->orderBy('name')->get(['id', 'name', 'sku']),
+            'cabangs'   => Cabang::query()->orderBy('name')->pluck('name', 'id')->all(),
+            'defaultCabangId' => $this->resolveCabangId(),
         ]);
     }
 
@@ -82,6 +87,7 @@ class StockMovementController extends BaseCrudController
 
         $data = $request->validate([
             'product_id'    => ['required', 'integer'],
+            'cabang_id'     => ['nullable', 'integer'],
             'movement_type' => ['required', 'in:in,out'],
             'qty'           => ['required', 'numeric', 'min:0.01'],
             'unit_cost'     => ['nullable', 'numeric', 'min:0'],
@@ -91,8 +97,9 @@ class StockMovementController extends BaseCrudController
         $product = Product::whereKey($data['product_id'])->firstOrFail();
         $inventory = app(InventoryService::class);
         $userId = auth()->id();
+        $cabangId = $request->filled('cabang_id') ? (int) $request->input('cabang_id') : $this->resolveCabangId();
 
-        DB::connection('tenant')->transaction(function () use ($data, $product, $inventory, $userId) {
+        DB::connection('tenant')->transaction(function () use ($data, $product, $inventory, $userId, $cabangId) {
             if ($data['movement_type'] === 'in') {
                 $inventory->adjustIn(
                     $product,
@@ -100,9 +107,10 @@ class StockMovementController extends BaseCrudController
                     (float) ($data['unit_cost'] ?? 0),
                     $data['notes'] ?? null,
                     $userId,
+                    $cabangId,
                 );
             } else {
-                $inventory->adjustOut($product, (float) $data['qty'], $data['notes'] ?? null, $userId);
+                $inventory->adjustOut($product, (float) $data['qty'], $data['notes'] ?? null, $userId, $cabangId);
             }
         });
 
@@ -113,5 +121,11 @@ class StockMovementController extends BaseCrudController
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.created'));
+    }
+
+    /** Id cabang aktif (topbar) atau cabang bawaan user yang login. */
+    protected function resolveCabangId(): ?int
+    {
+        return session('active_cabang_id') ?: $this->user()?->cabang_id;
     }
 }

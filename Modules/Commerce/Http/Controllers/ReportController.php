@@ -81,34 +81,18 @@ class ReportController extends BaseCrudController
     }
 
     /**
-     * Daftar id user yang menjadi kriteria staff (berdasarkan cabang & staff
-     * yang dipilih). Dipakai untuk memfilter `created_by` pada transaksi.
+     * Daftar id user yang menjadi kriteria staff. Dipakai untuk memfilter
+     * `created_by` pada transaksi.
      *
      * @return array<int,int>|null  null = tidak ada filter staff
      */
     protected function staffUserIds(array $filters): ?array
     {
-        $activeMitra = $this->currentMitra();
-
-        if (! $filters['cabang_id'] && ! $filters['staff_user_id']) {
+        if (! $filters['staff_user_id']) {
             return null;
         }
 
-        $query = User::query();
-
-        if ($activeMitra?->id) {
-            $query->where('mitra_id', $activeMitra->id);
-        }
-
-        if ($filters['cabang_id']) {
-            $query->where('cabang_id', $filters['cabang_id']);
-        }
-
-        if ($filters['staff_user_id']) {
-            $query->where('id', $filters['staff_user_id']);
-        }
-
-        return $query->pluck('id')->all();
+        return [(int) $filters['staff_user_id']];
     }
 
     /** Opsi filter yang dipakai seluruh laporan. */
@@ -158,6 +142,7 @@ class ReportController extends BaseCrudController
         $query = BuyingHeader::query()
             ->with(['supplier', 'storage', 'buyings.product'])
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
             ->orderBy('transaction_date')
             ->orderBy('invoice_number');
@@ -195,6 +180,7 @@ class ReportController extends BaseCrudController
         $query = SellingHeader::query()
             ->with(['customer', 'sellings.product'])
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
             ->orderBy('transaction_date')
             ->orderBy('invoice_number');
@@ -226,6 +212,7 @@ class ReportController extends BaseCrudController
         $query = SellingHeader::query()
             ->with(['customer', 'sellings.product'])
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
             ->orderBy('transaction_date')
             ->orderBy('invoice_number');
@@ -322,6 +309,7 @@ class ReportController extends BaseCrudController
         $query = CommerceReturnHeader::query()
             ->with(['customer', 'supplier', 'returns.product'])
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
             ->orderBy('transaction_date')
             ->orderBy('invoice_number');
@@ -356,9 +344,10 @@ class ReportController extends BaseCrudController
         [$start, $end] = $this->range($filters);
         $staffIds = $this->staffUserIds($filters);
 
-        // Ambil id header penjualan dalam periode (dan filter staff bila ada).
+        // Ambil id header penjualan dalam periode (dan filter cabang/staff bila ada).
         $headerIds = SellingHeader::query()
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
             ->pluck('id');
 

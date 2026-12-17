@@ -5,6 +5,7 @@ namespace Modules\Commerce\Http\Controllers;
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Cabang\Models\Cabang;
 use Modules\Commerce\Models\CommerceReturn;
 use Modules\Commerce\Models\CommerceReturnHeader;
 use Modules\Commerce\Models\Product;
@@ -50,6 +51,8 @@ class ReturnController extends BaseCrudController
                 'relation' => ['model' => Pelanggan::class, 'label' => 'name']],
             ['name' => 'supplier_id', 'type' => 'relation', 'label' => 'Supplier', 'nullable' => true,
                 'relation' => ['model' => Supplier::class, 'label' => 'name']],
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+                'relation' => ['model' => Cabang::class, 'label' => 'name']],
             ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
             ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
             ['name' => 'subtotal', 'type' => 'decimal', 'label' => 'Subtotal', 'nullable' => false, 'default' => 0],
@@ -145,7 +148,21 @@ class ReturnController extends BaseCrudController
             'products'  => $this->productOptions(),
             'customers' => $this->customerOptions(),
             'suppliers' => $this->supplierOptions(),
+            'cabangs'   => $this->cabangOptions(),
+            'defaultCabangId' => $this->resolveCabangId(),
         ];
+    }
+
+    /** Id cabang aktif (topbar) atau cabang bawaan user yang login. */
+    protected function resolveCabangId(): ?int
+    {
+        return session('active_cabang_id') ?: $this->user()?->cabang_id;
+    }
+
+    /** Daftar cabang mitra (id => nama) untuk pilihan pada form. */
+    protected function cabangOptions(): array
+    {
+        return Cabang::query()->orderBy('name')->pluck('name', 'id')->all();
     }
 
     /** Katalog produk aktif untuk picker pada form (tenant DB). */
@@ -194,6 +211,7 @@ class ReturnController extends BaseCrudController
                 }],
             'customer_id'     => ['nullable', 'integer'],
             'supplier_id'     => ['nullable', 'integer'],
+            'cabang_id'       => ['nullable', 'integer'],
             'transaction_date' => ['required', 'date'],
             'due_date'        => ['nullable', 'date'],
             'discount_type'   => ['nullable', 'in:percent,nominal'],
@@ -317,6 +335,7 @@ class ReturnController extends BaseCrudController
             'invoice_number'   => $request->input('invoice_number'),
             'customer_id'      => $request->filled('customer_id') ? (int) $request->input('customer_id') : null,
             'supplier_id'      => $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null,
+            'cabang_id'        => $request->filled('cabang_id') ? (int) $request->input('cabang_id') : $this->resolveCabangId(),
             'transaction_date' => $request->input('transaction_date'),
             'due_date'         => $request->input('due_date') ?: null,
             'subtotal'         => $subtotal,

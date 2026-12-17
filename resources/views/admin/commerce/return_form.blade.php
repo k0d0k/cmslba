@@ -65,6 +65,17 @@
                     </select>
                 </div>
 
+                <div>
+                    <label class="form-label">Cabang</label>
+                    <select name="cabang_id" class="form-control">
+                        <option value="">-</option>
+                        @foreach($cabangs as $cabangId => $cabangName)
+                            <option value="{{ $cabangId }}" @selected((string) $val('cabang_id', $defaultCabangId ?? null) === (string) $cabangId)>{{ $cabangName }}</option>
+                        @endforeach
+                    </select>
+                    @error('cabang_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+
                
 
                 <div>

@@ -21,7 +21,7 @@ class StockMovement extends Model
     public const UPDATED_AT = null;
 
     protected $fillable = [
-        'product_id', 'stock_batch_id', 'reference_type', 'reference_id',
+        'product_id', 'stock_batch_id', 'cabang_id', 'reference_type', 'reference_id',
         'movement_type', 'qty', 'unit_cost', 'balance_after', 'notes', 'created_by',
     ];
 
@@ -39,5 +39,11 @@ class StockMovement extends Model
     public function stockBatch(): BelongsTo
     {
         return $this->belongsTo(StockBatch::class, 'stock_batch_id');
+    }
+
+    /** Cabang pemilik mutasi stok (cabangs). */
+    public function cabang(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'cabang_id');
     }
 }

@@ -5,6 +5,7 @@ namespace Modules\Commerce\Http\Controllers;
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Modules\Cabang\Models\Cabang;
 use Modules\Commerce\Models\Buying;
 use Modules\Commerce\Models\BuyingHeader;
 use Modules\Commerce\Models\Product;
@@ -55,6 +56,8 @@ class BuyingController extends BaseCrudController
             ['name' => 'invoice_number', 'type' => 'string', 'label' => 'No. Invoice', 'nullable' => false, 'unique' => true],
             ['name' => 'supplier_id', 'type' => 'relation', 'label' => 'Supplier', 'nullable' => true,
                 'relation' => ['model' => Supplier::class, 'label' => 'name']],
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+                'relation' => ['model' => Cabang::class, 'label' => 'name']],
             ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
             ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
             ['name' => 'gudang', 'type' => 'string', 'label' => 'Gudang', 'nullable' => true],
@@ -188,6 +191,7 @@ class BuyingController extends BaseCrudController
             'phone'      => $data['phone'] ?? null,
             'pic'        => $data['pic'] ?? null,
             'note'       => $data['note'] ?? null,
+            'cabang_id'  => $this->resolveCabangId(),
             'created_by' => auth()->id(),
         ]);
 
@@ -209,8 +213,22 @@ class BuyingController extends BaseCrudController
             'products'      => $this->productOptions(),
             'suppliers'     => $this->supplierOptions(),
             'gudangs'       => $this->gudangOptions(),
+            'cabangs'       => $this->cabangOptions(),
+            'defaultCabangId' => $this->resolveCabangId(),
             'satuanOptions' => self::SATUAN_OPTIONS,
         ];
+    }
+
+    /** Id cabang aktif (topbar) atau cabang bawaan user yang login. */
+    protected function resolveCabangId(): ?int
+    {
+        return session('active_cabang_id') ?: $this->user()?->cabang_id;
+    }
+
+    /** Daftar cabang mitra (id => nama) untuk pilihan pada form. */
+    protected function cabangOptions(): array
+    {
+        return Cabang::query()->orderBy('name')->pluck('name', 'id')->all();
     }
 
     /** Katalog produk aktif untuk picker pada form (tenant DB). */
@@ -258,6 +276,7 @@ class BuyingController extends BaseCrudController
                     }
                 }],
             'supplier_id'     => ['nullable', 'integer'],
+            'cabang_id'       => ['nullable', 'integer'],
             'transaction_date' => ['required', 'date'],
             'due_date'        => ['nullable', 'date'],
             'gudang'          => ['nullable', 'string', 'max:255'],
@@ -395,6 +414,7 @@ class BuyingController extends BaseCrudController
         $header = [
             'invoice_number'   => $request->input('invoice_number'),
             'supplier_id'      => $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null,
+            'cabang_id'        => $request->filled('cabang_id') ? (int) $request->input('cabang_id') : $this->resolveCabangId(),
             'transaction_date' => $request->input('transaction_date'),
             'due_date'         => $request->input('due_date') ?: null,
             'gudang'           => $request->input('gudang') ?: null,

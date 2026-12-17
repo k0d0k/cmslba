@@ -35,7 +35,7 @@ class InventoryService
      *
      * @return float Total harga pokok (HPP) yang dialokasikan.
      */
-    public function sellFifo(Product $product, float $qty, Selling $selling, ?int $userId = null): float
+    public function sellFifo(Product $product, float $qty, Selling $selling, ?int $userId = null, ?int $cabangId = null): float
     {
         if ($qty <= 0) {
             return 0.0;
@@ -75,6 +75,7 @@ class InventoryService
             StockMovement::create([
                 'product_id'     => $product->id,
                 'stock_batch_id' => $batch->id,
+                'cabang_id'      => $cabangId,
                 'reference_type' => Selling::class,
                 'reference_id'   => $selling->id,
                 'movement_type'  => 'out',
@@ -167,6 +168,7 @@ class InventoryService
             $isNew = ! $batch->exists;
 
             $batch->product_id   = $line->product_id;
+            $batch->cabang_id    = $header->cabang_id;
             $batch->batch_number = $batch->batch_number ?: $this->makeBatchNumber('PUR', (int) $line->id);
             $batch->received_at  = $header->transaction_date
                 ? \Illuminate\Support\Carbon::parse($header->transaction_date)->startOfDay()
@@ -186,6 +188,7 @@ class InventoryService
                 StockMovement::create([
                     'product_id'     => $line->product_id,
                     'stock_batch_id' => $batch->id,
+                    'cabang_id'      => $header->cabang_id,
                     'reference_type' => Buying::class,
                     'reference_id'   => $line->id,
                     'movement_type'  => 'in',
@@ -238,6 +241,7 @@ class InventoryService
                 StockMovement::create([
                     'product_id'     => $line->product_id,
                     'stock_batch_id' => $batch->id,
+                    'cabang_id'      => $header->cabang_id,
                     'reference_type' => CommerceReturn::class,
                     'reference_id'   => $line->id,
                     'movement_type'  => 'out',
@@ -301,7 +305,7 @@ class InventoryService
     /* ------------------------------------------------------------------ */
 
     /** Restock manual: buat batch baru + mutasi `in` tanpa dokumen pembelian. */
-    public function adjustIn(Product $product, float $qty, float $unitCost = 0, ?string $notes = null, ?int $userId = null): StockBatch
+    public function adjustIn(Product $product, float $qty, float $unitCost = 0, ?string $notes = null, ?int $userId = null, ?int $cabangId = null): StockBatch
     {
         if ($qty <= 0) {
             throw ValidationException::withMessages(['qty' => 'Qty harus lebih besar dari 0.']);
@@ -310,6 +314,7 @@ class InventoryService
         $batch = StockBatch::create([
             'product_id'    => $product->id,
             'buying_id'     => null,
+            'cabang_id'     => $cabangId,
             'batch_number'  => $this->makeBatchNumber('ADJ', (int) $product->id),
             'received_at'   => now(),
             'qty_in'        => $qty,
@@ -321,6 +326,7 @@ class InventoryService
         StockMovement::create([
             'product_id'     => $product->id,
             'stock_batch_id' => $batch->id,
+            'cabang_id'      => $cabangId,
             'reference_type' => 'manual',
             'reference_id'   => $batch->id,
             'movement_type'  => 'in',
@@ -335,7 +341,7 @@ class InventoryService
     }
 
     /** Koreksi stok keluar manual (FIFO) tanpa dokumen penjualan. */
-    public function adjustOut(Product $product, float $qty, ?string $notes = null, ?int $userId = null): float
+    public function adjustOut(Product $product, float $qty, ?string $notes = null, ?int $userId = null, ?int $cabangId = null): float
     {
         if ($qty <= 0) {
             throw ValidationException::withMessages(['qty' => 'Qty harus lebih besar dari 0.']);
@@ -362,6 +368,7 @@ class InventoryService
             StockMovement::create([
                 'product_id'     => $product->id,
                 'stock_batch_id' => $batch->id,
+                'cabang_id'      => $cabangId,
                 'reference_type' => 'manual',
                 'reference_id'   => $batch->id,
                 'movement_type'  => 'out',

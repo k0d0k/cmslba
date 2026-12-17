@@ -32,6 +32,17 @@
             </div>
 
             <div>
+                <label class="form-label">Cabang</label>
+                <select name="cabang_id" class="form-control">
+                    <option value="">-</option>
+                    @foreach($cabangs as $cabangId => $cabangName)
+                        <option value="{{ $cabangId }}" @selected((string) old('cabang_id', $defaultCabangId ?? null) === (string) $cabangId)>{{ $cabangName }}</option>
+                    @endforeach
+                </select>
+                @error('cabang_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
                 <label class="form-label">Qty</label>
                 <input type="number" step="0.01" min="0.01" name="qty" value="{{ old('qty') }}" class="form-control" required>
                 @error('qty')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror

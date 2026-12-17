@@ -3,6 +3,7 @@
 namespace Modules\Commerce\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Modules\Cabang\Models\Cabang;
 use Modules\Commerce\Models\Buying;
 use Modules\Commerce\Models\Product;
 use Modules\Commerce\Models\StockBatch;
@@ -32,6 +33,8 @@ class StockBatchController extends BaseCrudController
                 'relation' => ['model' => Product::class, 'label' => 'name']],
             ['name' => 'buying_id', 'type' => 'relation', 'label' => 'Baris Pembelian', 'nullable' => false,
                 'relation' => ['model' => Buying::class, 'label' => 'id']],
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+                'relation' => ['model' => Cabang::class, 'label' => 'name']],
             ['name' => 'batch_number', 'type' => 'string', 'label' => 'No. Batch', 'nullable' => false, 'unique' => true],
             ['name' => 'received_at', 'type' => 'datetime', 'label' => 'Diterima', 'nullable' => false],
             ['name' => 'qty_in', 'type' => 'decimal', 'label' => 'Qty Masuk', 'nullable' => false, 'default' => 0],

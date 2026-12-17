@@ -112,10 +112,12 @@ class PosController extends Controller
             $tax = (float) ($data['tax'] ?? 0);
             $grand = max(0, $subtotal - $discount + $tax);
             $paid = (float) ($data['paid_amount'] ?? $grand);
+            $cabangId = $this->resolveCabangId();
 
             $header = SellingHeader::create([
                 'invoice_number'   => $this->nextInvoiceNumber(),
                 'customer_id'      => ($data['customer_id'] ?? null) ?: null,
+                'cabang_id'        => $cabangId,
                 'transaction_date' => now()->toDateString(),
                 'subtotal'         => $subtotal,
                 'discount'         => $discount,
@@ -145,7 +147,7 @@ class PosController extends Controller
                     'subtotal'          => $qty * $price,
                 ]);
 
-                $inventory->sellFifo($product, $qty, $selling, $userId);
+                $inventory->sellFifo($product, $qty, $selling, $userId, $cabangId);
             }
 
             return $header;
@@ -177,6 +179,12 @@ class PosController extends Controller
         $html = view('admin.commerce.partials.thermal_receipt', ReceiptService::viewData($sellingHeader))->render();
 
         return response($html, 200)->header('Content-Type', 'text/html');
+    }
+
+    /** Id cabang aktif (topbar) atau cabang bawaan user yang login. */
+    protected function resolveCabangId(): ?int
+    {
+        return session('active_cabang_id') ?: auth()->user()?->cabang_id;
     }
 
     /** Nomor invoice berurutan harian, mis. INV-20261209-0001. */

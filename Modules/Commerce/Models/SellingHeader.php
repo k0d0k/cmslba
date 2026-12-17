@@ -20,7 +20,7 @@ class SellingHeader extends Model
     protected $table = 'ecommerce_selling_headers';
 
     protected $fillable = [
-        'invoice_number', 'customer_id', 'transaction_date', 'due_date',
+        'invoice_number', 'customer_id', 'cabang_id', 'transaction_date', 'due_date',
         'subtotal', 'discount', 'tax', 'shipping_cost', 'grand_total',
         'paid_amount', 'payment_status', 'payment_channel', 'status',
         'notes', 'created_by',
@@ -46,5 +46,11 @@ class SellingHeader extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'customer_id');
+    }
+
+    /** Cabang pemilik dokumen (cabangs). */
+    public function cabang(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'cabang_id');
     }
 }

@@ -20,7 +20,7 @@ class BuyingHeader extends Model
     protected $table = 'ecommerce_buying_headers';
 
     protected $fillable = [
-        'invoice_number', 'supplier_id', 'transaction_date', 'due_date',
+        'invoice_number', 'supplier_id', 'cabang_id', 'transaction_date', 'due_date',
         'gudang', 'subtotal', 'discount', 'tax', 'shipping_cost', 'grand_total',
         'paid_amount', 'payment_status', 'status', 'notes', 'file', 'created_by',
     ];
@@ -51,5 +51,11 @@ class BuyingHeader extends Model
     public function buyings(): HasMany
     {
         return $this->hasMany(Buying::class, 'buying_header_id');
+    }
+
+    /** Cabang pemilik dokumen (cabangs). */
+    public function cabang(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'cabang_id');
     }
 }

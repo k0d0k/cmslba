@@ -21,7 +21,7 @@ class StockBatch extends Model
     protected $table = 'ecommerce_stock_batches';
 
     protected $fillable = [
-        'product_id', 'buying_id', 'batch_number', 'received_at',
+        'product_id', 'buying_id', 'cabang_id', 'batch_number', 'received_at',
         'qty_in', 'qty_remaining', 'unit_cost', 'status',
     ];
 
@@ -40,6 +40,12 @@ class StockBatch extends Model
     public function buying(): BelongsTo
     {
         return $this->belongsTo(Buying::class, 'buying_id');
+    }
+
+    /** Cabang pemilik batch stok (cabangs). */
+    public function cabang(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'cabang_id');
     }
 
     /** Batch menghasilkan pergerakan stok (generates). */
