@@ -7,14 +7,14 @@
 @endphp
 
 @section('content')
-    @include('admin.commerce.reports.partials.filter', [
+    @include('commerce::reports.partials.filter', [
         'filterRoute' => route('admin.reports.low_stock'),
         'withMinStock' => true,
     ])
 
     <div class="appointment-report-wrapper">
         <article class="appointment-report-sheet appointment-report-page">
-            @include('admin.commerce.reports.partials.header')
+            @include('commerce::reports.partials.header')
 
             <div class="appointment-report-heading">
                 <h1>{{ $title }}</h1>

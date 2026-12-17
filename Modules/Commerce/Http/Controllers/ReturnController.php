@@ -30,7 +30,7 @@ class ReturnController extends BaseCrudController
 {
     protected string $model = CommerceReturnHeader::class;
     protected string $view = 'admin.crud';
-    protected string $formView = 'admin.commerce.return_form';
+    protected string $formView = 'commerce::return_form';
     protected string $routeName = 'admin.returns';
     protected string $menuKey = 'returns';
     protected bool $hasCabang = false;
@@ -103,7 +103,7 @@ class ReturnController extends BaseCrudController
             ->where($this->routeKeyName(), $slug)
             ->firstOrFail();
 
-        return view('admin.commerce.return_show', [
+        return view('commerce::return_show', [
             'record'    => $record,
             'routeName' => $this->routeName,
             'title'     => $this->title(),

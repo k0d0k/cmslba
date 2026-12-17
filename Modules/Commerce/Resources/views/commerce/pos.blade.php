@@ -143,7 +143,7 @@
         </div>
     </div>
 
-    @include('admin.commerce.partials.receipt_actions')
+    @include('commerce::partials.receipt_actions')
 
     <script>
         (function () {

@@ -7,62 +7,81 @@
         $action = $record ? route($routeName . '.update', $record->getRouteKey()) : route($routeName . '.store');
         $val = fn ($name, $default = null) => old($name, optional($record)->{$name} ?? $default);
 
-        $returnProducts = $products->map(fn ($p) => [
+        $buyProducts = $products->map(fn ($p) => [
             'id' => $p->id,
             'name' => $p->name,
             'sku' => $p->sku,
             'barcode' => $p->barcode,
-            'price' => (float) $p->selling_price,
+            'price' => (float) $p->purchase_price,
         ])->values();
 
-        $returnItems = array_values($items);
+        $buyItems = array_values($items);
     @endphp
 
-    {{-- Form kustom Retur (namespace admin.commerce) --}}
+    {{-- Form kustom Pembelian (namespace commerce) --}}
     <div class="card">
         <div class="card-header flex items-center gap-2">
-            <i data-lucide="undo-2" aria-hidden="true"></i>
+            <i data-lucide="shopping-cart" aria-hidden="true"></i>
             {{ $record ? __('common.edit') : __('common.add') }} {{ $title }}
         </div>
 
-        <form method="POST" action="{{ $action }}" class="card-body space-y-5">
+        <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="card-body space-y-5">
             @csrf
             @if($record)
                 @method('PUT')
             @endif
 
-            {{-- Header retur --}}
+            {{-- Header pembelian --}}
             <div class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
                 <div>
                     <label class="form-label">Nomor Invoice</label>
                     <input type="text" name="invoice_number" value="{{ $val('invoice_number') }}" class="form-control" required>
                     @error('invoice_number')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
-                 <div>
+
+                <div>
+                    <label class="form-label">Supplier</label>
+                    <div class="flex gap-2">
+                        <select name="supplier_id" id="supplier-select" class="form-control">
+                            <option value="">-</option>
+                            @foreach($suppliers as $supplierId => $supplierName)
+                                <option value="{{ $supplierId }}" @selected((string) $val('supplier_id') === (string) $supplierId)>{{ $supplierName }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" id="add-supplier" class="btn btn-success" title="Tambah Supplier">
+                            <i data-lucide="plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
                     <label class="form-label">Tanggal Invoice</label>
                     <input type="date" name="transaction_date"
                            value="{{ old('transaction_date', optional(optional($record)->transaction_date)->format('Y-m-d') ?: now()->format('Y-m-d')) }}"
                            class="form-control" required>
                     @error('transaction_date')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
+
                 <div>
-                    <label class="form-label">Pelanggan</label>
-                    <select name="customer_id" id="customer-select" class="form-control">
-                        <option value="">-</option>
-                        @foreach($customers as $customerId => $customerName)
-                            <option value="{{ $customerId }}" @selected((string) $val('customer_id') === (string) $customerId)>{{ $customerName }}</option>
-                        @endforeach
-                    </select>
+                    <label class="form-label">Tanggal Jatuh Tempo</label>
+                    <input type="date" name="due_date"
+                           value="{{ old('due_date', optional(optional($record)->due_date)->format('Y-m-d')) }}"
+                           class="form-control">
                 </div>
 
                 <div>
-                    <label class="form-label">Supplier</label>
-                    <select name="supplier_id" id="supplier-select" class="form-control">
-                        <option value="">-</option>
-                        @foreach($suppliers as $supplierId => $supplierName)
-                            <option value="{{ $supplierId }}" @selected((string) $val('supplier_id') === (string) $supplierId)>{{ $supplierName }}</option>
-                        @endforeach
-                    </select>
+                    <label class="form-label">Gudang</label>
+                    <div class="flex gap-2">
+                        <select name="gudang" id="gudang-select" class="form-control">
+                            <option value="">-</option>
+                            @foreach($gudangs as $gudangId => $gudangName)
+                                <option value="{{ $gudangId }}" @selected((string) $val('gudang') === (string) $gudangId)>{{ $gudangName }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" id="add-gudang" class="btn btn-success" title="Tambah Gudang">
+                            <i data-lucide="plus"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div>
@@ -76,13 +95,22 @@
                     @error('cabang_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
-               
-
                 <div>
-                    <label class="form-label">Tanggal Jatuh Tempo</label>
-                    <input type="date" name="due_date"
-                           value="{{ old('due_date', optional(optional($record)->due_date)->format('Y-m-d')) }}"
-                           class="form-control">
+                    <label class="form-label">File</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="btn btn-dark cursor-pointer">
+                            <i data-lucide="upload"></i> Tambah File
+                            <input type="file" name="file" id="file-input" class="hidden">
+                        </label>
+                        @if(optional($record)->file)
+                            <a href="{{ \Illuminate\Support\Facades\Storage::url($record->file) }}" target="_blank" rel="noopener"
+                               class="inline-flex items-center gap-1 text-xs text-teal-600 hover:underline">
+                                <i data-lucide="external-link"></i> {{ basename($record->file) }}
+                            </a>
+                        @endif
+                        <span id="file-name" class="text-xs text-slate-500"></span>
+                    </div>
+                    @error('file')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
             </div>
 
@@ -106,6 +134,7 @@
                                 <th class="w-10 p-2">No</th>
                                 <th class="min-w-52 p-2 text-left">Nama Barang</th>
                                 <th class="p-2">Keterangan</th>
+                                <th class="p-2">Expired Date</th>
                                 <th class="p-2">Harga Satuan</th>
                                 <th class="p-2">Kuantitas</th>
                                 <th class="p-2">Diskon</th>
@@ -208,13 +237,95 @@
         </form>
     </div>
 
+    {{-- Modal tambah supplier baru (tabel ecommerce_supplier) --}}
+    <div id="supplier-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg">
+            <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                <span class="font-semibold text-slate-700">Tambah Supplier</span>
+                <button type="button" data-modal-close class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <form id="supplier-form" class="p-4 space-y-3">
+                <div>
+                    <label class="form-label">Nama Supplier <span class="text-red-500">*</span></label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="form-label">Telepon</label>
+                        <input type="text" name="phone" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">PIC</label>
+                        <input type="text" name="pic" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Jabatan</label>
+                        <input type="text" name="jobtitle" class="form-control">
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">Catatan</label>
+                    <textarea name="notes" rows="2" class="form-control"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" data-modal-close class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal tambah gudang baru (tabel ecommerce_storage) --}}
+    <div id="gudang-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg">
+            <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                <span class="font-semibold text-slate-700">Tambah Gudang</span>
+                <button type="button" data-modal-close class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <form id="gudang-form" class="p-4 space-y-3">
+                <div>
+                    <label class="form-label">Nama Gudang <span class="text-red-500">*</span></label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="form-label">Lokasi</label>
+                        <input type="text" name="location" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Telepon</label>
+                        <input type="text" name="phone" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">PIC</label>
+                        <input type="text" name="pic" class="form-control">
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">Catatan</label>
+                    <textarea name="note" rows="2" class="form-control"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" data-modal-close class="btn btn-secondary">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
-        window.__RETURN_PRODUCTS__ = @json($returnProducts);
-        window.__RETURN_ITEMS__ = @json($returnItems);
+        window.__BUY_PRODUCTS__ = @json($buyProducts);
+        window.__BUY_ITEMS__ = @json($buyItems);
+        window.__BUY_SATUAN__ = @json($satuanOptions);
 
         (function () {
-            var PRODUCTS = Array.isArray(window.__RETURN_PRODUCTS__) ? window.__RETURN_PRODUCTS__ : [];
-            var INITIAL = Array.isArray(window.__RETURN_ITEMS__) ? window.__RETURN_ITEMS__ : Object.values(window.__RETURN_ITEMS__ || {});
+            var PRODUCTS = Array.isArray(window.__BUY_PRODUCTS__) ? window.__BUY_PRODUCTS__ : [];
+            var SATUAN = window.__BUY_SATUAN__ || {};
+            var INITIAL = Array.isArray(window.__BUY_ITEMS__) ? window.__BUY_ITEMS__ : Object.values(window.__BUY_ITEMS__ || {});
 
             var tbody = document.getElementById('item-rows');
             if (!tbody) return;
@@ -250,11 +361,24 @@
                 var digits = String(value == null ? '' : value).replace(/[^0-9]/g, '');
                 return digits ? new Intl.NumberFormat('id-ID').format(parseInt(digits, 10)) : '';
             }
+            function normalizeDate(value) {
+                if (!value) return '';
+                value = String(value);
+                return value.indexOf('T') > -1 ? value.substring(0, 10) : value;
+            }
             function productSelectHtml(selected) {
                 var html = '<option value="">Pilih Barang</option>';
                 PRODUCTS.forEach(function (p) {
                     var sel = String(selected) === String(p.id) ? ' selected' : '';
                     html += '<option value="' + esc(p.id) + '"' + sel + '>' + esc(p.name) + '</option>';
+                });
+                return html;
+            }
+            function satuanSelectHtml(selected) {
+                var html = '';
+                Object.keys(SATUAN).forEach(function (key) {
+                    var sel = String(selected) === String(key) ? ' selected' : '';
+                    html += '<option value="' + esc(key) + '"' + sel + '>' + esc(SATUAN[key]) + '</option>';
                 });
                 return html;
             }
@@ -265,9 +389,11 @@
                 var pid = data.product_id || (product ? product.id : '');
                 var price = (data.price != null && data.price !== '') ? data.price : (product ? product.price : '');
                 var qty = (data.qty != null && data.qty !== '') ? data.qty : 1;
+                var satuan = data.satuan || 'x1';
                 var dtype = data.discount_type || 'nominal';
                 var dval = (data.discount_value != null) ? data.discount_value : (data.discount != null ? data.discount : 0);
                 var notes = data.notes || '';
+                var expired = normalizeDate(data.expired_date);
 
                 var tr = document.createElement('tr');
                 tr.className = 'border-b border-slate-200 align-top';
@@ -276,11 +402,15 @@
                     '<td class="p-2 text-center" data-no></td>'
                     + '<td class="p-2"><select name="' + name + '[product_id]" class="item-product form-control">' + productSelectHtml(pid) + '</select></td>'
                     + '<td class="p-2"><input type="text" name="' + name + '[notes]" value="' + esc(notes) + '" class="form-control"></td>'
+                    + '<td class="p-2"><input type="date" name="' + name + '[expired_date]" value="' + esc(expired) + '" class="form-control"></td>'
                     + '<td class="p-2">'
                         + '<input type="text" inputmode="decimal" value="' + ((price === '' || price == null) ? '' : esc(rp(price))) + '" class="item-price-text form-control w-28 text-right">'
                         + '<input type="hidden" name="' + name + '[price]" value="' + esc(price) + '" class="item-price">'
                     + '</td>'
-                    + '<td class="p-2"><input type="number" step="0.01" min="0" name="' + name + '[qty]" value="' + esc(qty) + '" class="item-qty form-control w-24"></td>'
+                    + '<td class="p-2"><div class="flex gap-1">'
+                        + '<select name="' + name + '[satuan]" class="item-satuan form-control w-32">' + satuanSelectHtml(satuan) + '</select>'
+                        + '<input type="number" step="0.01" min="0" name="' + name + '[qty]" value="' + esc(qty) + '" class="item-qty form-control w-20">'
+                    + '</div></td>'
                     + '<td class="p-2"><div class="flex gap-1">'
                         + '<select name="' + name + '[discount_type]" class="item-discount-type form-control w-16">'
                             + '<option value="percent"' + (dtype === 'percent' ? ' selected' : '') + '>%</option>'
@@ -425,6 +555,73 @@
                     recalc();
                 });
             }
+
+            // File.
+            document.getElementById('file-input').addEventListener('change', function () {
+                var fn = document.getElementById('file-name');
+                if (fn) fn.textContent = this.files.length ? this.files[0].name : '';
+            });
+
+            // Supplier / gudang baru: buka modal, simpan via AJAX, lalu tambahkan ke pilihan.
+            var supplierModal = document.getElementById('supplier-modal');
+            var gudangModal = document.getElementById('gudang-modal');
+
+            function openModal(el) {
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+                if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(el);
+            }
+            function closeModal(el) {
+                if (!el) return;
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }
+
+            function submitQuickForm(form, url, selectId, failText) {
+                var payload = {};
+                new FormData(form).forEach(function (value, key) { payload[key] = value; });
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                }).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+                  .then(function (data) {
+                      var select = document.getElementById(selectId);
+                      var option = document.createElement('option');
+                      option.value = data.id;
+                      option.textContent = data.name;
+                      option.selected = true;
+                      select.appendChild(option);
+                      form.reset();
+                      closeModal(form.closest('#supplier-modal, #gudang-modal'));
+                  })
+                  .catch(function () {
+                      if (window.Swal) { window.Swal.fire({ icon: 'error', text: failText }); }
+                  });
+            }
+
+            document.getElementById('add-supplier').addEventListener('click', function () { openModal(supplierModal); });
+            document.getElementById('add-gudang').addEventListener('click', function () { openModal(gudangModal); });
+
+            document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
+                btn.addEventListener('click', function () { closeModal(btn.closest('#supplier-modal, #gudang-modal')); });
+            });
+            // Modal bersifat statik: klik di luar form tidak menutup modal,
+            // agar data yang sedang diisi tidak hilang karena salah klik.
+
+            document.getElementById('supplier-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                submitQuickForm(this, '{{ route($routeName . ".supplier") }}', 'supplier-select', 'Gagal menambah supplier');
+            });
+            document.getElementById('gudang-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                submitQuickForm(this, '{{ route($routeName . ".storage") }}', 'gudang-select', 'Gagal menambah gudang');
+            });
 
             // Inisialisasi baris.
             var initialPaid = paidHidden ? paidHidden.value : '';

@@ -9,11 +9,11 @@
 @endphp
 
 @section('content')
-    @include('admin.commerce.reports.partials.filter', ['filterRoute' => route('admin.reports.selling')])
+    @include('commerce::reports.partials.filter', ['filterRoute' => route('admin.reports.profit_loss')])
 
     <div class="appointment-report-wrapper">
         <article class="appointment-report-sheet appointment-report-page">
-            @include('admin.commerce.reports.partials.header')
+            @include('commerce::reports.partials.header')
 
             <div class="appointment-report-heading">
                 <h1>{{ $title }}</h1>
@@ -38,7 +38,9 @@
                                 <th class="text-right">PPN</th>
                                 <th class="text-right">Ongkir</th>
                                 <th class="text-right">Total</th>
-                                <th class="text-right">Dibayar</th>
+                                <th class="text-right">Harga Beli</th>
+                                <th class="text-right">Total Beli</th>
+                                <th class="text-right">Laba/Rugi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -54,8 +56,12 @@
                                     <td class="text-right">{{ $fmtMoney($row['discount']) }}</td>
                                     <td class="text-right">{{ $fmtMoney($row['tax']) }}</td>
                                     <td class="text-right">{{ $fmtMoney($row['shipping']) }}</td>
-                                    <td class="text-right font-semibold">{{ $fmtMoney($row['total']) }}</td>
-                                    <td class="text-right">{{ $fmtMoney($row['paid']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['total']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['cost_price']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['total_cost']) }}</td>
+                                    <td class="text-right font-semibold {{ $row['profit'] < 0 ? 'text-red-600' : 'text-green-700' }}">
+                                        {{ $fmtMoney($row['profit']) }}
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -67,8 +73,12 @@
                                 <td class="text-right">{{ $fmtMoney($totalDiscount) }}</td>
                                 <td class="text-right">{{ $fmtMoney($totalTax) }}</td>
                                 <td class="text-right">{{ $fmtMoney($totalShipping) }}</td>
-                                <td class="text-right font-semibold">{{ $fmtMoney($totalNet) }}</td>
-                                <td class="text-right">{{ $fmtMoney($totalPaid) }}</td>
+                                <td class="text-right">{{ $fmtMoney($totalNet) }}</td>
+                                <td class="text-right"></td>
+                                <td class="text-right font-semibold">{{ $fmtMoney($totalCost) }}</td>
+                                <td class="text-right font-semibold {{ $totalProfit < 0 ? 'text-red-600' : 'text-green-700' }}">
+                                    {{ $fmtMoney($totalProfit) }}
+                                </td>
                             </tr>
                         </tfoot>
                     </table>

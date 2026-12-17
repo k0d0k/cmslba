@@ -105,7 +105,7 @@ class SellingController extends BaseCrudController
             ->where($this->routeKeyName(), $slug)
             ->firstOrFail();
 
-        return view('admin.commerce.selling_show', [
+        return view('commerce::selling_show', [
             'record'    => $record,
             'routeName' => $this->routeName,
             'title'     => $this->title(),

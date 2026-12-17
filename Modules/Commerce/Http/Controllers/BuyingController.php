@@ -16,7 +16,7 @@ use Modules\Commerce\Services\InventoryService;
 /**
  * CRUD Pembelian (ecommerce_buying_headers) pada database mitra.
  *
- * Form memakai view khusus `admin.commerce.form` (mengikuti mockup): header
+ * Form memakai view khusus `commerce::form` (mengikuti mockup): header
  * pembelian + rincian barang (ecommerce_buyings). Perhitungan:
  *  - Total tiap baris  = qty × harga satuan − diskon baris
  *  - Sub Total header  = Σ Total Harga seluruh baris
@@ -28,7 +28,7 @@ class BuyingController extends BaseCrudController
 {
     protected string $model = BuyingHeader::class;
     protected string $view = 'admin.crud';
-    protected string $formView = 'admin.commerce.form';
+    protected string $formView = 'commerce::form';
     protected string $routeName = 'admin.buyings';
     protected string $menuKey = 'buyings';
     protected bool $hasCabang = false;
@@ -110,7 +110,7 @@ class BuyingController extends BaseCrudController
             ->where($this->routeKeyName(), $slug)
             ->firstOrFail();
 
-        return view('admin.commerce.show', [
+        return view('commerce::show', [
             'record'        => $record,
             'routeName'     => $this->routeName,
             'title'         => $this->title(),

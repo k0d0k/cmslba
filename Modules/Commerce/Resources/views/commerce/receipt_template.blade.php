@@ -125,13 +125,13 @@
             </div>
             <div class="card-body bg-slate-100 flex justify-center overflow-auto">
                 <div id="rt-preview" class="py-3">
-                    @include('admin.commerce.partials.thermal_receipt', $receiptData)
+                    @include('commerce::partials.thermal_receipt', $receiptData)
                 </div>
             </div>
         </div>
     </div>
 
-    @include('admin.commerce.partials.receipt_actions')
+    @include('commerce::partials.receipt_actions')
 
     <script>
         (function () {

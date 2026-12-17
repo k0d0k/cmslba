@@ -71,7 +71,7 @@ class PosController extends Controller
             ? (session('active_cabang_id') ?: $user?->cabang_id)
             : $user?->cabang_id;
 
-        return view('admin.commerce.pos', [
+        return view('commerce::pos', [
             'canCheckout'     => $this->can('create'),
             'customers'       => Pelanggan::query()->orderBy('name')->get(['id', 'name', 'phone']),
             'canChooseCabang' => $canChooseCabang,
@@ -206,7 +206,7 @@ class PosController extends Controller
         $sellingHeader = SellingHeader::findOrFail($header);
         $sellingHeader->loadMissing(['sellings.product', 'customer']);
 
-        $html = view('admin.commerce.partials.thermal_receipt', ReceiptService::viewData($sellingHeader))->render();
+        $html = view('commerce::partials.thermal_receipt', ReceiptService::viewData($sellingHeader))->render();
 
         return response($html, 200)->header('Content-Type', 'text/html');
     }

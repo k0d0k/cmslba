@@ -10,11 +10,11 @@
 @endphp
 
 @section('content')
-    @include('admin.commerce.reports.partials.filter', ['filterRoute' => route('admin.reports.buying'), 'withInvoiceDetail' => true])
+    @include('commerce::reports.partials.filter', ['filterRoute' => route('admin.reports.buying'), 'withInvoiceDetail' => true])
 
     <div class="appointment-report-wrapper">
         <article class="appointment-report-sheet appointment-report-page">
-            @include('admin.commerce.reports.partials.header')
+            @include('commerce::reports.partials.header')
 
             <div class="appointment-report-heading">
                 <h1>{{ $title }}</h1>

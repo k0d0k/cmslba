@@ -25,7 +25,7 @@ class PelangganController extends BaseCrudController
     protected string $model = Pelanggan::class;
     protected string $view = 'admin.crud';
     /** Form khusus modul Pelanggan (layouts berkelompok: identitas, kontak, alamat, status, akun). */
-    protected string $formView = 'admin.pelanggan.form';
+    protected string $formView = 'pelanggan::form';
     protected string $routeName = 'admin.pelanggan';
     protected string $menuKey = 'pelanggan';
     protected bool $hasCabang = true;
@@ -371,7 +371,7 @@ class PelangganController extends BaseCrudController
         // URL dashboard ini dipakai sebagai tujuan kembali setelah aksi tersimpan.
         $dashboardUrl = route('admin.pelanggan.dashboard', $patient->getRouteKey());
 
-        return view('admin.pelanggan.dashboard', [
+        return view('pelanggan::dashboard', [
             'title' => __('assessment.patient_dashboard'),
             'patient' => $patient,
             'appointments' => $appointments,

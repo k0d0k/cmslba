@@ -159,7 +159,7 @@ class ReportController extends BaseCrudController
         $grandTotal = $headers->sum('grand_total');
         $totalPaid  = $headers->sum('paid_amount');
 
-        return view('admin.commerce.reports.buying', [
+        return view('commerce::reports.buying', [
             'title'      => 'Laporan Pembelian',
             'filters'    => $filters,
             'rangeStart' => $start,
@@ -194,7 +194,7 @@ class ReportController extends BaseCrudController
 
         $headers = $query->get();
 
-        return view('admin.commerce.reports.selling', [
+        return view('commerce::reports.selling', [
             'title'      => 'Laporan Penjualan',
             'filters'    => $filters,
             'rangeStart' => $start,
@@ -226,7 +226,7 @@ class ReportController extends BaseCrudController
 
         $headers = $query->get();
 
-        return view('admin.commerce.reports.profit_loss', [
+        return view('commerce::reports.profit_loss', [
             'title'      => 'Laporan Laba/Rugi',
             'filters'    => $filters,
             'rangeStart' => $start,
@@ -326,7 +326,7 @@ class ReportController extends BaseCrudController
         $grandTotal = $headers->sum('grand_total');
         $totalPaid  = $headers->sum('paid_amount');
 
-        return view('admin.commerce.reports.return', [
+        return view('commerce::reports.return', [
             'title'      => 'Laporan Retur Pembelian',
             'filters'    => $filters,
             'rangeStart' => $start,
@@ -377,7 +377,7 @@ class ReportController extends BaseCrudController
         $totalQty = $rows->sum('total_qty');
         $totalSubtotal = $rows->sum('total_subtotal');
 
-        return view('admin.commerce.reports.best_selling', [
+        return view('commerce::reports.best_selling', [
             'title'      => 'Laporan Barang Paling Laris',
             'filters'    => $filters,
             'rangeStart' => $start,
@@ -433,7 +433,7 @@ class ReportController extends BaseCrudController
         $totalQty = $rows->sum('qty');
         $totalSubtotal = $rows->sum('subtotal');
 
-        return view('admin.commerce.reports.expired', [
+        return view('commerce::reports.expired', [
             'title'      => 'Laporan Barang Kadaluarsa',
             'filters'    => $filters,
             'rangeStart' => $start,
@@ -479,7 +479,7 @@ class ReportController extends BaseCrudController
 
         $products = $query->get();
 
-        return view('admin.commerce.reports.low_stock', [
+        return view('commerce::reports.low_stock', [
             'title'      => 'Laporan Stok Barang Akan Habis',
             'filters'    => $filters,
             'rangeStart' => $start,

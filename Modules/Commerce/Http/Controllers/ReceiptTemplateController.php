@@ -50,7 +50,7 @@ class ReceiptTemplateController extends Controller
         $config = ReceiptService::config();
         $sample = $this->sampleHeader();
 
-        return view('admin.commerce.receipt_template', [
+        return view('commerce::receipt_template', [
             'canUpdate'    => $this->can('update'),
             'config'       => $config,
             'presets'      => ReceiptService::paperPresets(),

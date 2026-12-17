@@ -20,7 +20,7 @@ class Pelanggan extends Model
     protected $fillable = [
         'mitra_uuid', 'cabang_id', 'user_id', 'name', 'slug', 'email', 'phone',
         'picture', 'address', 'birth_date', 'notes', 'is_active',
-        // Data pasien/pelanggan (dipakai form kustom admin.pelanggan.form).
+        // Data pasien/pelanggan (dipakai form kustom pelanggan::form).
         'patient_number', 'sex', 'date_of_birth', 'city', 'region', 'country',
         'registered_at', 'archived_at',
     ];
