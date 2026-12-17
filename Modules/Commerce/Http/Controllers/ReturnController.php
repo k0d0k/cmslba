@@ -14,7 +14,7 @@ use Modules\Commerce\Services\InventoryService;
 use Modules\Pelanggan\Models\Pelanggan;
 
 /**
- * CRUD Retur barang (commerce_return_header) pada database mitra.
+ * CRUD Retur barang (ecommerce_return_header) pada database mitra.
  *
  * Layout & alur mengikuti modul Pembelian (admin.buyings). Perhitungan:
  *  - Total tiap baris  = qty × harga satuan − diskon baris
@@ -35,7 +35,7 @@ class ReturnController extends BaseCrudController
     protected string $menuKey = 'returns';
     protected bool $hasCabang = false;
 
-    /** Kolom rincian barang (commerce_return) yang ikut ditampilkan di form. */
+    /** Kolom rincian barang (ecommerce_return) yang ikut ditampilkan di form. */
     private const ITEM_FIELDS = ['product_id', 'notes', 'price', 'qty', 'discount'];
 
     protected function title(): string

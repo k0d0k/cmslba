@@ -18,7 +18,7 @@ return new class extends Migration
         'ecommerce_storage',
         'ecommerce_stock_batches',
         'ecommerce_stock_movements',
-        'commerce_return_header',
+        'ecommerce_return_header',
     ];
 
     public function up(): void

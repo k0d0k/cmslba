@@ -20,7 +20,7 @@ use Modules\User\Models\User;
  * Enam laporan yang mengikuti pola admin/appointments/report:
  *  1. Laporan Pembelian        (ecommerce_buying_headers + ecommerce_buyings)
  *  2. Laporan Penjualan        (ecommerce_selling_headers + ecommerce_sellings)
- *  3. Laporan Retur Pembelian  (commerce_return_header + commerce_return)
+ *  3. Laporan Retur Pembelian  (ecommerce_return_header + ecommerce_return)
  *  4. Barang Paling Laris      (agregat qty penjualan per produk)
  *  5. Stok Barang Akan Habis   (produk dengan stok <= ambang batas)
  *  6. Laporan Laba/Rugi        (rincian penjualan per produk + harga beli)

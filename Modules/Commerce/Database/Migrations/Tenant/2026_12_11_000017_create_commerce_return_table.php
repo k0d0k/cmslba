@@ -12,10 +12,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_return', function (Blueprint $table) {
+        Schema::create('ecommerce_return', function (Blueprint $table) {
             $table->id();
             $table->foreignId('return_header_id')
-                ->constrained('commerce_return_header')
+                ->constrained('ecommerce_return_header')
                 ->restrictOnDelete();
             $table->foreignId('product_id')
                 ->constrained('ecommerce_products')
@@ -34,6 +34,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('commerce_return');
+        Schema::dropIfExists('ecommerce_return');
     }
 };

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Baris retur barang e-commerce pada database mitra (tenant).
- * Tabel: commerce_return.
+ * Tabel: ecommerce_return.
  *
  * Relasi (lihat diagram ER):
  *  - tracks -> stockMovements()  (pengurangan stok via mutasi `out`)
@@ -17,7 +17,7 @@ class CommerceReturn extends Model
 {
     protected $connection = 'tenant';
 
-    protected $table = 'commerce_return';
+    protected $table = 'ecommerce_return';
 
     protected $fillable = [
         'return_header_id', 'product_id', 'qty', 'price',

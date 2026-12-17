@@ -12,7 +12,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_return_header', function (Blueprint $table) {
+        Schema::create('ecommerce_return_header', function (Blueprint $table) {
             $table->id();
             $table->string('invoice_number', 100)->unique();
             // Referensi ke tabel customer milik modul/aplikasi lain.
@@ -39,6 +39,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('commerce_return_header');
+        Schema::dropIfExists('ecommerce_return_header');
     }
 };

@@ -209,7 +209,7 @@ class InventoryService
     /* ------------------------------------------------------------------ */
 
     /**
-     * Kurangi stok untuk tiap baris retur (commerce_return) dengan alokasi
+     * Kurangi stok untuk tiap baris retur (ecommerce_return) dengan alokasi
      * FIFO dan catat mutasi `out` (reference = baris retur) sehingga stok
      * berkurang saat ada barang diretur.
      */

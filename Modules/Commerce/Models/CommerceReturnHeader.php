@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Header retur barang e-commerce pada database mitra (tenant).
- * Tabel: commerce_return_header.
+ * Tabel: ecommerce_return_header.
  */
 class CommerceReturnHeader extends Model
 {
@@ -17,7 +17,7 @@ class CommerceReturnHeader extends Model
 
     protected $connection = 'tenant';
 
-    protected $table = 'commerce_return_header';
+    protected $table = 'ecommerce_return_header';
 
     protected $fillable = [
         'invoice_number', 'customer_id', 'supplier_id', 'cabang_id', 'transaction_date', 'due_date',
