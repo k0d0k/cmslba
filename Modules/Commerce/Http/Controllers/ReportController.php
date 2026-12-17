@@ -185,7 +185,7 @@ class ReportController extends BaseCrudController
         $staffIds = $this->staffUserIds($filters);
 
         $query = SellingHeader::query()
-            ->with(['customer', 'sellings.product'])
+            ->with(['customer', 'sellings.product', 'sellings.fifo'])
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
             ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
@@ -217,7 +217,7 @@ class ReportController extends BaseCrudController
         $staffIds = $this->staffUserIds($filters);
 
         $query = SellingHeader::query()
-            ->with(['customer', 'sellings.product'])
+            ->with(['customer', 'sellings.product', 'sellings.fifo'])
             ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
             ->when($filters['cabang_id'], fn ($q, $id) => $q->where('cabang_id', $id))
             ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
@@ -242,8 +242,8 @@ class ReportController extends BaseCrudController
      *
      * Tiap baris merepresentasikan satu produk pada satu invoice.
      *  - Total     = Subtotal - Diskon + PPN (per baris)
-     *  - Harga Beli = purchase_price produk
-     *  - Total Beli = Qty × Harga Beli
+     *  - Harga Beli = unit_cost batch stok (ecommerce_stock_batches) hasil alokasi FIFO
+     *  - Total Beli = Qty × unit_cost batch (Σ qty × unit_cost tiap alokasi FIFO)
      *  - Laba/Rugi  = Total - Total Beli
      *
      * Total header (Ongkir & Dibayar) dijumlahkan sekali per invoice.
@@ -263,8 +263,17 @@ class ReportController extends BaseCrudController
                 $tax      = (float) $line->tax;
                 $total    = max(0, $subtotal - $discount + $tax);
 
-                $costPrice = (float) (optional($line->product)->purchase_price ?? 0);
-                $totalCost = $qty * $costPrice;
+                // Harga pokok bersumber dari batch stok (ecommerce_stock_batches.unit_cost)
+                // melalui alokasi FIFO penjualan (ecommerce_selling_fifo).
+                $allocations = $line->fifo;
+                if ($allocations->isNotEmpty()) {
+                    $totalCost = (float) $allocations->sum('total_cost');
+                    $costPrice = $qty > 0 ? $totalCost / $qty : 0.0;
+                } else {
+                    // Penjualan tanpa alokasi batch (data lama): pakai harga beli produk.
+                    $costPrice = (float) (optional($line->product)->purchase_price ?? 0);
+                    $totalCost = $qty * $costPrice;
+                }
                 $profit    = $total - $totalCost;
 
                 $lines[] = [
