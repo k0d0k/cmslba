@@ -5,13 +5,11 @@
 @php
     $fmtMoney = fn ($v) => 'Rp ' . number_format((float) $v, 0, ',', '.');
     $fmtDate = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('d/m/Y') : '-';
-    $statusLabels = ['draft' => 'Draft', 'posted' => 'Diposting', 'cancelled' => 'Dibatalkan'];
-    $payLabels = ['unpaid' => 'Belum Bayar', 'partial' => 'Sebagian', 'paid' => 'Lunas'];
-    $channelLabels = ['cash' => 'Tunai', 'transfer' => 'Transfer', 'qr' => 'QRIS'];
+    $fmtQty = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
 @endphp
 
 @section('content')
-    @include('admin.commerce.reports.partials.filter', ['filterRoute' => route('admin.reports.selling'), 'withInvoiceDetail' => true])
+    @include('admin.commerce.reports.partials.filter', ['filterRoute' => route('admin.reports.selling')])
 
     <div class="appointment-report-wrapper">
         <article class="appointment-report-sheet appointment-report-page">
@@ -22,7 +20,7 @@
                 <p>Periode: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
             </div>
 
-            @if($headers->isEmpty())
+            @if(empty($lines))
                 <div class="appointment-report-empty">Tidak ada data penjualan pada periode ini.</div>
             @else
                 <div class="appointment-report-table-wrap">
@@ -33,88 +31,48 @@
                                 <th>No. Invoice</th>
                                 <th>Tanggal</th>
                                 <th>Pelanggan</th>
-                                <th>Subtotal</th>
-                                <th>Diskon</th>
-                                <th>PPN</th>
-                                <th>Ongkir</th>
-                                <th>Total</th>
-                                <th>Dibayar</th>
-                                <th>Status</th>
+                                <th>Produk</th>
+                                <th class="text-right">Qty</th>
+                                <th class="text-right">Subtotal</th>
+                                <th class="text-right">Diskon</th>
+                                <th class="text-right">PPN</th>
+                                <th class="text-right">Ongkir</th>
+                                <th class="text-right">Total</th>
+                                <th class="text-right">Dibayar</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($headers as $i => $header)
+                            @foreach($lines as $row)
                                 <tr>
-                                    <td class="appointment-report-number">{{ $i + 1 }}</td>
-                                    <td>{{ $header->invoice_number }}</td>
-                                    <td>{{ $fmtDate($header->transaction_date) }}</td>
-                                    <td>{{ optional($header->customer)->name ?? 'Umum' }}</td>
-                                    <td class="text-right">{{ $fmtMoney($header->subtotal) }}</td>
-                                    <td class="text-right">{{ $fmtMoney($header->discount) }}</td>
-                                    <td class="text-right">{{ $fmtMoney($header->tax) }}</td>
-                                    <td class="text-right">{{ $fmtMoney($header->shipping_cost) }}</td>
-                                    <td class="text-right font-semibold">{{ $fmtMoney($header->grand_total) }}</td>
-                                    <td class="text-right">{{ $fmtMoney($header->paid_amount) }}</td>
-                                    <td>{{ $statusLabels[$header->status] ?? $header->status }}</td>
+                                    <td class="appointment-report-number">{{ $row['no'] }}</td>
+                                    <td>{{ $row['invoice_number'] }}</td>
+                                    <td>{{ $fmtDate($row['transaction_date']) }}</td>
+                                    <td>{{ $row['customer'] }}</td>
+                                    <td>{{ $row['product'] }}</td>
+                                    <td class="text-right">{{ $fmtQty($row['qty']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['subtotal']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['discount']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['tax']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['shipping']) }}</td>
+                                    <td class="text-right font-semibold">{{ $fmtMoney($row['total']) }}</td>
+                                    <td class="text-right">{{ $fmtMoney($row['paid']) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                         <tfoot>
                             <tr class="appointment-report-subtotal">
-                                <td colspan="4">TOTAL</td>
-                                <td class="text-right">{{ $fmtMoney($headers->sum('subtotal')) }}</td>
-                                <td class="text-right">{{ $fmtMoney($headers->sum('discount')) }}</td>
-                                <td class="text-right">{{ $fmtMoney($headers->sum('tax')) }}</td>
-                                <td class="text-right">{{ $fmtMoney($headers->sum('shipping_cost')) }}</td>
-                                <td class="text-right font-semibold">{{ $fmtMoney($grandTotal) }}</td>
+                                <td colspan="5">TOTAL</td>
+                                <td class="text-right font-semibold">{{ $fmtQty($totalQty) }}</td>
+                                <td class="text-right">{{ $fmtMoney($totalSubtotal) }}</td>
+                                <td class="text-right">{{ $fmtMoney($totalDiscount) }}</td>
+                                <td class="text-right">{{ $fmtMoney($totalTax) }}</td>
+                                <td class="text-right">{{ $fmtMoney($totalShipping) }}</td>
+                                <td class="text-right font-semibold">{{ $fmtMoney($totalNet) }}</td>
                                 <td class="text-right">{{ $fmtMoney($totalPaid) }}</td>
-                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
-
-                {{-- Rincian barang per invoice --}}
-                @if(!empty($filters['with_invoice_detail']))
-                <div class="mt-6">
-                    @foreach($headers as $header)
-                        <section class="appointment-report-branch">
-                            <div class="appointment-report-branch-title">
-                                <span>Invoice</span>
-                                <strong>: {{ $header->invoice_number }} ({{ $fmtDate($header->transaction_date) }})</strong>
-                            </div>
-                            <div class="appointment-report-table-wrap">
-                                <table class="appointment-report-table">
-                                    <thead>
-                                        <tr>
-                                            <th>No</th>
-                                            <th>Produk</th>
-                                            <th class="text-right">Qty</th>
-                                            <th class="text-right">Harga</th>
-                                            <th class="text-right">Diskon</th>
-                                            <th class="text-right">Subtotal</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @forelse($header->sellings as $j => $row)
-                                            <tr>
-                                                <td class="appointment-report-number">{{ $j + 1 }}</td>
-                                                <td>{{ optional($row->product)->name ?? '#' . $row->product_id }}</td>
-                                                <td class="text-right">{{ $row->qty }}</td>
-                                                <td class="text-right">{{ $fmtMoney($row->price) }}</td>
-                                                <td class="text-right">{{ $fmtMoney($row->discount) }}</td>
-                                                <td class="text-right">{{ $fmtMoney($row->subtotal) }}</td>
-                                            </tr>
-                                        @empty
-                                            <tr><td colspan="6" class="appointment-report-empty">Tidak ada rincian.</td></tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
-                    @endforeach
-                </div>
-                @endif
             @endif
 
             <footer class="appointment-report-staff">

@@ -76,6 +76,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         $controller = \Modules\Commerce\Http\Controllers\ReportController::class;
         Route::get('reports/buying', [$controller, 'buyingReport'])->name('reports.buying');
         Route::get('reports/selling', [$controller, 'sellingReport'])->name('reports.selling');
+        Route::get('reports/profit-loss', [$controller, 'profitLossReport'])->name('reports.profit_loss');
         Route::get('reports/return', [$controller, 'returnReport'])->name('reports.return');
         Route::get('reports/best-selling', [$controller, 'bestSellingReport'])->name('reports.best_selling');
         Route::get('reports/low-stock', [$controller, 'lowStockReport'])->name('reports.low_stock');

@@ -1207,6 +1207,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-11 12:26:38',
     'updated_at' => '2026-12-11 12:26:38',
   ),
+  57 => 
+  array (
+    'id' => 61,
+    'parent_id' => 56,
+    'key' => 'report_profit_loss',
+    'title' => '{"en": "Profit / Loss Report", "id": "Laporan Laba/Rugi", "ms": "Laporan Untung/Rugi"}',
+    'icon' => 'circle',
+    'type' => 'link',
+    'route_name' => 'admin.reports.profit_loss',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 5,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-11 00:00:00',
+    'updated_at' => '2026-12-11 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

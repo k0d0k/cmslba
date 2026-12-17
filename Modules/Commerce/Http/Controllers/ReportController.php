@@ -17,12 +17,13 @@ use Modules\User\Models\User;
 /**
  * Laporan-laporan modul Commerce (Perdagangan).
  *
- * Lima laporan yang mengikuti pola admin/appointments/report:
+ * Enam laporan yang mengikuti pola admin/appointments/report:
  *  1. Laporan Pembelian        (ecommerce_buying_headers + ecommerce_buyings)
  *  2. Laporan Penjualan        (ecommerce_selling_headers + ecommerce_sellings)
  *  3. Laporan Retur Pembelian  (commerce_return_header + commerce_return)
  *  4. Barang Paling Laris      (agregat qty penjualan per produk)
  *  5. Stok Barang Akan Habis   (produk dengan stok <= ambang batas)
+ *  6. Laporan Laba/Rugi        (rincian penjualan per produk + harga beli)
  *
  * Filter: mitra (tenant aktif), cabang, staff (pembuat transaksi),
  * periode tanggal, dan (khusus stok habis) jumlah minimal stok.
@@ -200,9 +201,6 @@ class ReportController extends BaseCrudController
 
         $headers = $query->get();
 
-        $grandTotal = $headers->sum('grand_total');
-        $totalPaid  = $headers->sum('paid_amount');
-
         return view('admin.commerce.reports.selling', [
             'title'      => 'Laporan Penjualan',
             'filters'    => $filters,
@@ -210,10 +208,103 @@ class ReportController extends BaseCrudController
             'rangeEnd'   => $end,
             'selectedMitra' => $this->currentMitra(),
             'reportingUserName' => auth()->user()?->name,
-            'headers'    => $headers,
-            'grandTotal' => $grandTotal,
-            'totalPaid'  => $totalPaid,
-        ] + $this->filterOptions($filters));
+        ] + $this->sellingLinesData($headers) + $this->filterOptions($filters));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  2b. Laporan Laba/Rugi                                             */
+    /* ------------------------------------------------------------------ */
+
+    public function profitLossReport(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->collectFilters($request);
+        [$start, $end] = $this->range($filters);
+        $staffIds = $this->staffUserIds($filters);
+
+        $query = SellingHeader::query()
+            ->with(['customer', 'sellings.product'])
+            ->whereBetween('transaction_date', [$start->toDateString(), $end->toDateString()])
+            ->when($staffIds !== null, fn ($q) => $q->whereIn('created_by', $staffIds))
+            ->orderBy('transaction_date')
+            ->orderBy('invoice_number');
+
+        $headers = $query->get();
+
+        return view('admin.commerce.reports.profit_loss', [
+            'title'      => 'Laporan Laba/Rugi',
+            'filters'    => $filters,
+            'rangeStart' => $start,
+            'rangeEnd'   => $end,
+            'selectedMitra' => $this->currentMitra(),
+            'reportingUserName' => auth()->user()?->name,
+        ] + $this->sellingLinesData($headers) + $this->filterOptions($filters));
+    }
+
+    /**
+     * Susun baris rincian penjualan (per produk) + total untuk laporan
+     * Penjualan & Laba/Rugi.
+     *
+     * Tiap baris merepresentasikan satu produk pada satu invoice.
+     *  - Total     = Subtotal - Diskon + PPN (per baris)
+     *  - Harga Beli = purchase_price produk
+     *  - Total Beli = Qty × Harga Beli
+     *  - Laba/Rugi  = Total - Total Beli
+     *
+     * Total header (Ongkir & Dibayar) dijumlahkan sekali per invoice.
+     *
+     * @return array<string,mixed>
+     */
+    protected function sellingLinesData($headers): array
+    {
+        $lines = [];
+        $no = 0;
+
+        foreach ($headers as $header) {
+            foreach ($header->sellings as $line) {
+                $qty      = (float) $line->qty;
+                $subtotal = (float) $line->subtotal;
+                $discount = (float) $line->discount;
+                $tax      = (float) $line->tax;
+                $total    = max(0, $subtotal - $discount + $tax);
+
+                $costPrice = (float) (optional($line->product)->purchase_price ?? 0);
+                $totalCost = $qty * $costPrice;
+                $profit    = $total - $totalCost;
+
+                $lines[] = [
+                    'no'             => ++$no,
+                    'invoice_number' => $header->invoice_number,
+                    'transaction_date' => $header->transaction_date,
+                    'customer'       => optional($header->customer)->name ?? 'Umum',
+                    'product'        => optional($line->product)->name ?? ('#' . $line->product_id),
+                    'qty'            => $qty,
+                    'subtotal'       => $subtotal,
+                    'discount'       => $discount,
+                    'tax'            => $tax,
+                    'shipping'       => (float) $header->shipping_cost,
+                    'total'          => $total,
+                    'paid'           => (float) $header->paid_amount,
+                    'cost_price'     => $costPrice,
+                    'total_cost'     => $totalCost,
+                    'profit'         => $profit,
+                ];
+            }
+        }
+
+        return [
+            'lines'          => $lines,
+            'totalQty'       => array_sum(array_column($lines, 'qty')),
+            'totalSubtotal'  => array_sum(array_column($lines, 'subtotal')),
+            'totalDiscount'  => array_sum(array_column($lines, 'discount')),
+            'totalTax'       => array_sum(array_column($lines, 'tax')),
+            'totalNet'       => array_sum(array_column($lines, 'total')),
+            'totalCost'      => array_sum(array_column($lines, 'total_cost')),
+            'totalProfit'    => array_sum(array_column($lines, 'profit')),
+            'totalShipping'  => $headers->sum('shipping_cost'),
+            'totalPaid'      => $headers->sum('paid_amount'),
+        ];
     }
 
     /* ------------------------------------------------------------------ */
