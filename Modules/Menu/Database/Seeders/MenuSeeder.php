@@ -1228,6 +1228,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-11 00:00:00',
     'updated_at' => '2026-12-11 00:00:00',
   ),
+  58 => 
+  array (
+    'id' => 62,
+    'parent_id' => 56,
+    'key' => 'report_expired',
+    'title' => '{"en": "Expired Products", "id": "Barang Kadaluarsa", "ms": "Produk Tamat Tempoh"}',
+    'icon' => 'circle',
+    'type' => 'link',
+    'route_name' => 'admin.reports.expired',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 6,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'commerce',
+    'created_at' => '2026-12-18 00:00:00',
+    'updated_at' => '2026-12-18 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

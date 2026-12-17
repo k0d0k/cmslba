@@ -50,6 +50,7 @@ class RoleMenuSeeder extends Seeder
             'report_return' => ['view', 'export'],
             'report_best_selling' => ['view', 'export'],
             'report_low_stock' => ['view', 'export'],
+            'report_expired' => ['view', 'export'],
             'stock_batches' => ['view', 'create', 'update', 'delete', 'export'],
             'stock_movements' => ['view', 'create'],
             'receipt_template' => ['view', 'update'],
@@ -92,6 +93,7 @@ class RoleMenuSeeder extends Seeder
             'report_return' => ['view', 'export'],
             'report_best_selling' => ['view', 'export'],
             'report_low_stock' => ['view', 'export'],
+            'report_expired' => ['view', 'export'],
             'stock_batches' => ['view', 'create', 'update', 'delete', 'export'],
             'stock_movements' => ['view', 'create'],
             'receipt_template' => ['view', 'update'],
@@ -132,6 +134,8 @@ class RoleMenuSeeder extends Seeder
             'dashboard' => ['view'],
             'pelanggan' => ['view', 'export'],
             'cabang'    => ['view'],
+            'commerce_group' => ['view'],
+            'pos' => ['view', 'create'],
         ],
     ];
 

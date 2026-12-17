@@ -28,6 +28,12 @@ class PosController extends Controller
 {
     protected string $menuKey = 'pos';
 
+    /** Role yang boleh memilih cabang di halaman POS (Pemilik & Admin Mitra). */
+    protected array $branchPickerRoles = ['pemilik_mitra', 'admin_mitra'];
+
+    /** Role kasir yang selalu memakai cabang user yang login. */
+    protected array $cashierRoles = ['keuangan_penjualan'];
+
     protected function can(string $ability): bool
     {
         $user = auth()->user();
@@ -51,10 +57,33 @@ class PosController extends Controller
     {
         $this->authorizeAbility('view');
 
+        $user = auth()->user();
+        $canChooseCabang = $this->canChooseCabang();
+
+        // Daftar cabang (database mitra aktif) hanya untuk role yang boleh memilih.
+        $cabangs = $canChooseCabang
+            ? DB::connection('tenant')->table('cabangs')->orderBy('name')->get(['id', 'name'])
+            : collect();
+
+        // Role pemilih  : default ke cabang aktif (topbar) lalu cabang user.
+        // Role kasir/lain: cabang bawaan user yang login.
+        $defaultCabangId = $canChooseCabang
+            ? (session('active_cabang_id') ?: $user?->cabang_id)
+            : $user?->cabang_id;
+
         return view('admin.commerce.pos', [
-            'canCheckout' => $this->can('create'),
-            'customers'   => Pelanggan::query()->orderBy('name')->get(['id', 'name', 'phone']),
+            'canCheckout'     => $this->can('create'),
+            'customers'       => Pelanggan::query()->orderBy('name')->get(['id', 'name', 'phone']),
+            'canChooseCabang' => $canChooseCabang,
+            'cabangs'         => $cabangs,
+            'defaultCabangId' => $defaultCabangId,
         ]);
+    }
+
+    /** Apakah user boleh memilih cabang di POS (role Pemilik/Admin Mitra). */
+    protected function canChooseCabang(): bool
+    {
+        return (bool) auth()->user()?->hasAnyRole($this->branchPickerRoles);
     }
 
     /** Pencarian produk untuk katalog kasir (JSON). */
@@ -99,6 +128,7 @@ class PosController extends Controller
             'paid_amount'       => ['nullable', 'numeric', 'min:0'],
             'payment_channel'   => ['nullable', 'in:cash,transfer,qr'],
             'customer_id'       => ['nullable', 'integer'],
+            'cabang_id'         => ['nullable', 'integer'],
             'notes'             => ['nullable', 'string'],
         ]);
 
@@ -112,7 +142,7 @@ class PosController extends Controller
             $tax = (float) ($data['tax'] ?? 0);
             $grand = max(0, $subtotal - $discount + $tax);
             $paid = (float) ($data['paid_amount'] ?? $grand);
-            $cabangId = $this->resolveCabangId();
+            $cabangId = $this->resolveCabangId($data['cabang_id'] ?? null);
 
             $header = SellingHeader::create([
                 'invoice_number'   => $this->nextInvoiceNumber(),
@@ -181,10 +211,31 @@ class PosController extends Controller
         return response($html, 200)->header('Content-Type', 'text/html');
     }
 
-    /** Id cabang aktif (topbar) atau cabang bawaan user yang login. */
-    protected function resolveCabangId(): ?int
+    /**
+     * Id cabang transaksi POS.
+     *  - Role Pemilik/Admin Mitra : cabang pilihan pada form, lalu cabang aktif
+     *    (topbar), lalu cabang bawaan user.
+     *  - Role kasir (Keuangan & Penjualan): selalu cabang user yang login.
+     *  - Role lain: cabang aktif (topbar) atau cabang bawaan user.
+     */
+    protected function resolveCabangId(?int $postedCabangId = null): ?int
     {
-        return session('active_cabang_id') ?: auth()->user()?->cabang_id;
+        $user = auth()->user();
+
+        if ($this->canChooseCabang()) {
+            if ($postedCabangId
+                && DB::connection('tenant')->table('cabangs')->where('id', $postedCabangId)->exists()) {
+                return $postedCabangId;
+            }
+
+            return session('active_cabang_id') ?: $user?->cabang_id;
+        }
+
+        if ($user?->hasAnyRole($this->cashierRoles)) {
+            return $user->cabang_id;
+        }
+
+        return session('active_cabang_id') ?: $user?->cabang_id;
     }
 
     /** Nomor invoice berurutan harian, mis. INV-20261209-0001. */

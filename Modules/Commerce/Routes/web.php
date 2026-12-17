@@ -80,6 +80,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::get('reports/return', [$controller, 'returnReport'])->name('reports.return');
         Route::get('reports/best-selling', [$controller, 'bestSellingReport'])->name('reports.best_selling');
         Route::get('reports/low-stock', [$controller, 'lowStockReport'])->name('reports.low_stock');
+        Route::get('reports/expired', [$controller, 'expiredReport'])->name('reports.expired');
 
         // Batch stok.
         $controller = \Modules\Commerce\Http\Controllers\StockBatchController::class;

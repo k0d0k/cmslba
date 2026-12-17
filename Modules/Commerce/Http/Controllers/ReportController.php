@@ -24,6 +24,7 @@ use Modules\User\Models\User;
  *  4. Barang Paling Laris      (agregat qty penjualan per produk)
  *  5. Stok Barang Akan Habis   (produk dengan stok <= ambang batas)
  *  6. Laporan Laba/Rugi        (rincian penjualan per produk + harga beli)
+ *  7. Barang Kadaluarsa        (ecommerce_buyings.expired_date per produk)
  *
  * Filter: mitra (tenant aktif), cabang, staff (pembuat transaksi),
  * periode tanggal, dan (khusus stok habis) jumlah minimal stok.
@@ -372,6 +373,57 @@ class ReportController extends BaseCrudController
 
         return view('admin.commerce.reports.best_selling', [
             'title'      => 'Laporan Barang Paling Laris',
+            'filters'    => $filters,
+            'rangeStart' => $start,
+            'rangeEnd'   => $end,
+            'selectedMitra' => $this->currentMitra(),
+            'reportingUserName' => auth()->user()?->name,
+            'rows'       => $rows,
+            'totalQty'   => $totalQty,
+            'totalSubtotal' => $totalSubtotal,
+        ] + $this->filterOptions($filters));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  7. Barang Kadaluarsa                                              */
+    /* ------------------------------------------------------------------ */
+
+    public function expiredReport(Request $request)
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->collectFilters($request);
+        [$start, $end] = $this->range($filters);
+        $staffIds = $this->staffUserIds($filters);
+
+        // Baris pembelian yang memiliki tanggal kadaluarsa (expired_date) dalam
+        // periode terpilih, difilter cabang/staff dari header pembeliannya.
+        $rows = DB::connection('tenant')
+            ->table('ecommerce_buyings as b')
+            ->join('ecommerce_buying_headers as h', 'h.id', '=', 'b.buying_header_id')
+            ->join('ecommerce_products as p', 'p.id', '=', 'b.product_id')
+            ->whereNull('h.deleted_at')
+            ->whereNotNull('b.expired_date')
+            ->whereBetween('b.expired_date', [$start->toDateString(), $end->toDateString()])
+            ->when($filters['cabang_id'], fn ($q, $id) => $q->where('h.cabang_id', $id))
+            ->when($staffIds !== null, fn ($q) => $q->whereIn('h.created_by', $staffIds))
+            ->select(
+                'p.id as product_id',
+                'p.sku',
+                'p.name',
+                'b.expired_date',
+                'b.qty',
+                'b.subtotal',
+            )
+            ->orderBy('b.expired_date')
+            ->orderBy('p.name')
+            ->get();
+
+        $totalQty = $rows->sum('qty');
+        $totalSubtotal = $rows->sum('subtotal');
+
+        return view('admin.commerce.reports.expired', [
+            'title'      => 'Laporan Barang Kadaluarsa',
             'filters'    => $filters,
             'rangeStart' => $start,
             'rangeEnd'   => $end,

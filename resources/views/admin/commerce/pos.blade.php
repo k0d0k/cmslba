@@ -30,6 +30,20 @@
             <div id="pos-cart" class="card-body flex-1 overflow-auto space-y-2"></div>
 
             <div class="border-t border-slate-200 p-4 space-y-3">
+                @if($canChooseCabang)
+                    <div>
+                        <label class="form-label" for="pos-cabang">Cabang</label>
+                        <select id="pos-cabang" class="form-control">
+                            @foreach($cabangs as $cabang)
+                                <option value="{{ $cabang->id }}"
+                                    @selected((string) $defaultCabangId === (string) $cabang->id)>
+                                    {{ $cabang->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+
                 <div>
                     <label class="form-label">Pelanggan</label>
                     <select id="pos-customer" class="form-control js-select2" data-placeholder="Cari pelanggan...">
@@ -161,6 +175,7 @@
                 empty: $('pos-products-empty'),
                 search: $('pos-search'),
                 cart: $('pos-cart'),
+                cabang: $('pos-cabang'),
                 customer: $('pos-customer'),
                 subtotal: $('pos-subtotal'),
                 discount: $('pos-discount'),
@@ -338,6 +353,11 @@
                     paid_amount: parseMoney(els.paid.value),
                     payment_channel: els.channel.value,
                 };
+
+                // Sertakan cabang bila user (Pemilik/Admin Mitra) memilihnya.
+                if (els.cabang) {
+                    payload.cabang_id = Number(els.cabang.value) || null;
+                }
 
                 els.checkout.disabled = true;
                 try {
