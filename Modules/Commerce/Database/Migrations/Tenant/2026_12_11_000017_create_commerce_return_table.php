@@ -18,7 +18,11 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::create('ecommerce_return', function (Blueprint $table) {
+        if (Schema::connection('tenant')->hasTable('ecommerce_return')) {
+            return;
+        }
+
+        Schema::connection('tenant')->create('ecommerce_return', function (Blueprint $table) {
             $table->id();
             $table->foreignId('return_header_id')
                 ->constrained('ecommerce_return_header')

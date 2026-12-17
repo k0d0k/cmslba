@@ -2,7 +2,7 @@
 <div class="card mb-4 appointment-report-no-print">
     <div class="card-body">
         <form method="GET" action="{{ $filterRoute }}"
-              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
 
             {{-- Mitra --}}
             <div>
@@ -51,9 +51,9 @@
                 <label class="form-label" for="report-start-date">{{ __('appointments.date_from') }}</label>
                 <div class="appointment-date-picker">
                     <input id="report-start-date" type="date" name="start_date"
-                           lang="{{ app()->getLocale() }}"
-                           value="{{ $filters['start_date'] ?? '' }}"
-                           class="form-control appointment-date-input">
+                        lang="{{ app()->getLocale() }}"
+                        value="{{ $filters['start_date'] ?? '' }}"
+                        class="form-control appointment-date-input">
                     <button type="button" class="appointment-date-trigger" data-open-date-picker
                             aria-label="{{ __('appointments.open_date_picker') }}">
                         <i data-lucide="calendar-days" aria-hidden="true"></i>
@@ -66,9 +66,9 @@
                 <label class="form-label" for="report-end-date">{{ __('appointments.date_to') }}</label>
                 <div class="appointment-date-picker">
                     <input id="report-end-date" type="date" name="end_date"
-                           lang="{{ app()->getLocale() }}"
-                           value="{{ $filters['end_date'] ?? '' }}"
-                           class="form-control appointment-date-input">
+                        lang="{{ app()->getLocale() }}"
+                        value="{{ $filters['end_date'] ?? '' }}"
+                        class="form-control appointment-date-input">
                     <button type="button" class="appointment-date-trigger" data-open-date-picker
                             aria-label="{{ __('appointments.open_date_picker') }}">
                         <i data-lucide="calendar-days" aria-hidden="true"></i>
@@ -81,19 +81,19 @@
                 <div>
                     <label class="form-label" for="report-min-stock">Jumlah Minimal Stok</label>
                     <input id="report-min-stock" type="number" step="0.01" min="0" name="min_stock"
-                           value="{{ $filters['min_stock'] ?? '' }}"
-                           placeholder="contoh: 5"
-                           class="form-control">
+                        value="{{ $filters['min_stock'] ?? '' }}"
+                        placeholder="contoh: 5"
+                        class="form-control">
                 </div>
             @endif
 
             {{-- Tampilkan rincian per invoice (khusus laporan pembelian/penjualan/retur) --}}
             @if(!empty($withInvoiceDetail))
-                <div class="flex items-center gap-2 lg:col-span-2">
+                <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
                     <input type="hidden" name="with_invoice_detail" value="0">
                     <input id="report-invoice-detail" type="checkbox" name="with_invoice_detail" value="1"
-                           class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-                           @checked(!empty($filters['with_invoice_detail']))>
+                        class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                        @checked(!empty($filters['with_invoice_detail']))>
                     <label class="form-label mb-0 cursor-pointer" for="report-invoice-detail">
                         Tampilkan rincian per invoice
                     </label>
@@ -101,7 +101,7 @@
             @endif
 
             {{-- Tombol --}}
-            <div class="lg:col-span-4 flex flex-wrap items-center gap-2">
+            <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-primary btn-sm">
                     <i data-lucide="filter" aria-hidden="true"></i> {{ __('common.filter') }}
                 </button>
@@ -117,5 +117,6 @@
                 </span>
             </div>
         </form>
+
     </div>
 </div>
