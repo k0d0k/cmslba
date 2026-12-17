@@ -60,21 +60,21 @@
     </div>
 
     <div data-rc-section="show_cabang_phone" class="rc-center {{ $on('show_cabang_phone') ? '' : 'rc-off' }}">
-        @if($cabang && $cabang->phone) Telp: {{ $cabang->phone }} @endif
+        @if($cabang && $cabang->phone) {{ __('commerce.tr_phone') }}: {{ $cabang->phone }} @endif
     </div>
 
     <div class="rc-line"></div>
 
     <div data-rc-section="show_date" class="rc-row {{ $on('show_date') ? '' : 'rc-off' }}">
-        <span>Tanggal</span><span>{{ $fmtDate($header->transaction_date ?? now()) }}</span>
+        <span>{{ __('commerce.tr_date') }}</span><span>{{ $fmtDate($header->transaction_date ?? now()) }}</span>
     </div>
 
     <div data-rc-section="show_invoice" class="rc-row {{ $on('show_invoice') ? '' : 'rc-off' }}">
-        <span>No. Invoice</span><span>{{ $header->invoice_number ?? '-' }}</span>
+        <span>{{ __('commerce.tr_invoice') }}</span><span>{{ $header->invoice_number ?? '-' }}</span>
     </div>
 
     <div data-rc-section="show_customer" class="rc-row {{ $on('show_customer') ? '' : 'rc-off' }}">
-        <span>Pelanggan</span><span>{{ $customer->name ?? 'Umum' }}</span>
+        <span>{{ __('commerce.tr_customer') }}</span><span>{{ $customer->name ?? __('commerce.tr_general') }}</span>
     </div>
 
     <div class="rc-line"></div>
@@ -100,33 +100,33 @@
 
     {{-- ==================== FOOTER ==================== --}}
     <div data-rc-section="show_subtotal" class="rc-row {{ $on('show_subtotal') ? '' : 'rc-off' }}">
-        <span>Sub Total</span><span>{{ $rp($header->subtotal ?? 0) }}</span>
+        <span>{{ __('commerce.tr_subtotal') }}</span><span>{{ $rp($header->subtotal ?? 0) }}</span>
     </div>
 
     <div data-rc-section="show_discount" class="rc-row {{ $on('show_discount') ? '' : 'rc-off' }}">
-        <span>Diskon</span><span>{{ $rp($header->discount ?? 0) }}</span>
+        <span>{{ __('commerce.tr_discount') }}</span><span>{{ $rp($header->discount ?? 0) }}</span>
     </div>
 
     <div data-rc-section="show_tax" class="rc-row {{ $on('show_tax') ? '' : 'rc-off' }}">
-        <span>PPN</span><span>{{ $rp($header->tax ?? 0) }}</span>
+        <span>{{ __('commerce.tr_tax') }}</span><span>{{ $rp($header->tax ?? 0) }}</span>
     </div>
 
     <div data-rc-section="show_shipping" class="rc-row {{ $on('show_shipping') ? '' : 'rc-off' }}">
-        <span>Biaya Kirim</span><span>{{ $rp($header->shipping_cost ?? 0) }}</span>
+        <span>{{ __('commerce.tr_shipping') }}</span><span>{{ $rp($header->shipping_cost ?? 0) }}</span>
     </div>
 
     <div class="rc-line"></div>
 
     <div data-rc-section="show_grand_total" class="rc-row rc-total {{ $on('show_grand_total') ? '' : 'rc-off' }}">
-        <span>Grand Total</span><span>{{ $rp($header->grand_total ?? 0) }}</span>
+        <span>{{ __('commerce.tr_grand_total') }}</span><span>{{ $rp($header->grand_total ?? 0) }}</span>
     </div>
 
     <div data-rc-section="show_paid" class="{{ $on('show_paid') ? '' : 'rc-off' }}">
         <div class="rc-row">
-            <span>Dibayar</span><span>{{ $rp($header->paid_amount ?? 0) }}</span>
+            <span>{{ __('commerce.tr_paid') }}</span><span>{{ $rp($header->paid_amount ?? 0) }}</span>
         </div>
         <div class="rc-row">
-            <span>Kembali</span><span>{{ $rp(max(0, (float) ($header->paid_amount ?? 0) - (float) ($header->grand_total ?? 0))) }}</span>
+            <span>{{ __('commerce.tr_change') }}</span><span>{{ $rp(max(0, (float) ($header->paid_amount ?? 0) - (float) ($header->grand_total ?? 0))) }}</span>
         </div>
     </div>
 

@@ -19,25 +19,25 @@
             <div class="appointment-report-heading">
                 <h1>{{ $title }}</h1>
                 <p>
-                    Ambang batas stok:
-                    {{ $threshold !== null ? $fmtQty($threshold) : 'mengikuti kolom Min. Stok produk' }}
+                    {{ __('commerce.report_stock_threshold') }}
+                    {{ $threshold !== null ? $fmtQty($threshold) : __('commerce.report_stock_threshold_follow') }}
                 </p>
-                <p>Periode: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
+                <p>{{ __('commerce.report_period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
             </div>
 
             @if($products->isEmpty())
-                <div class="appointment-report-empty">Tidak ada produk dengan stok mendekati/kurang dari batas.</div>
+                <div class="appointment-report-empty">{{ __('commerce.report_no_low_stock') }}</div>
             @else
                 <div class="appointment-report-table-wrap">
                     <table class="appointment-report-table">
                         <thead>
                             <tr>
-                                <th width="60">No</th>
-                                <th>SKU</th>
-                                <th>Nama Produk</th>
-                                <th class="text-right">Stok Saat Ini</th>
-                                <th class="text-right">Min. Stok</th>
-                                <th class="text-right">Selisih</th>
+                                <th width="60">{{ __('commerce.col_no') }}</th>
+                                <th>{{ __('commerce.report_sku') }}</th>
+                                <th>{{ __('commerce.product_name') }}</th>
+                                <th class="text-right">{{ __('commerce.report_current_stock') }}</th>
+                                <th class="text-right">{{ __('commerce.report_min_stock') }}</th>
+                                <th class="text-right">{{ __('commerce.report_diff') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -61,12 +61,12 @@
                 </div>
 
                 <p class="mt-3 text-xs text-slate-500">
-                    Total produk yang perlu diperhatikan: <strong>{{ $products->count() }}</strong>
+                    {{ __('commerce.report_low_stock_total') }} <strong>{{ $products->count() }}</strong>
                 </p>
             @endif
 
             <footer class="appointment-report-staff">
-                <span>Pembuat Laporan</span>
+                <span>{{ __('commerce.report_created_by') }}</span>
                 <strong>{{ $reportingUserName ? '(' . $reportingUserName . ')' : '—' }}</strong>
             </footer>
         </article>

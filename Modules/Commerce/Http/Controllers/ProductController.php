@@ -20,24 +20,24 @@ class ProductController extends BaseCrudController
 
     protected function title(): string
     {
-        return 'Produk';
+        return __('commerce.products');
     }
 
     protected function fields(): array
     {
         return [
-            ['name' => 'sku', 'type' => 'string', 'label' => 'SKU', 'nullable' => false, 'unique' => true],
-            ['name' => 'barcode', 'type' => 'string', 'label' => 'Barcode', 'nullable' => true],
-            ['name' => 'name', 'type' => 'string', 'label' => 'Nama', 'nullable' => false],
+            ['name' => 'sku', 'type' => 'string', 'label' => __('commerce.report_sku'), 'nullable' => false, 'unique' => true],
+            ['name' => 'barcode', 'type' => 'string', 'label' => __('commerce.barcode'), 'nullable' => true],
+            ['name' => 'name', 'type' => 'string', 'label' => __('common.name'), 'nullable' => false],
             ['name' => 'slug', 'type' => 'string', 'label' => 'Slug', 'nullable' => true, 'unique' => true],
-            ['name' => 'description', 'type' => 'text', 'label' => 'Deskripsi', 'nullable' => true],
-            ['name' => 'image', 'type' => 'image', 'label' => 'Gambar', 'nullable' => true],
-            ['name' => 'purchase_price', 'type' => 'decimal', 'label' => 'Harga Beli', 'nullable' => false, 'default' => 0],
-            ['name' => 'selling_price', 'type' => 'decimal', 'label' => 'Harga Jual', 'nullable' => false, 'default' => 0],
-            ['name' => 'weight', 'type' => 'decimal', 'label' => 'Berat', 'nullable' => true, 'default' => 0],
-            ['name' => 'stock', 'type' => 'decimal', 'label' => 'Stok', 'nullable' => false, 'default' => 0],
-            ['name' => 'min_stock', 'type' => 'decimal', 'label' => 'Stok Minimum', 'nullable' => false, 'default' => 0],
-            ['name' => 'is_active', 'type' => 'boolean', 'label' => 'Aktif', 'nullable' => false],
+            ['name' => 'description', 'type' => 'text', 'label' => __('common.description'), 'nullable' => true],
+            ['name' => 'image', 'type' => 'image', 'label' => __('common.image'), 'nullable' => true],
+            ['name' => 'purchase_price', 'type' => 'decimal', 'label' => __('commerce.purchase_price'), 'nullable' => false, 'default' => 0],
+            ['name' => 'selling_price', 'type' => 'decimal', 'label' => __('commerce.selling_price'), 'nullable' => false, 'default' => 0],
+            ['name' => 'weight', 'type' => 'decimal', 'label' => __('commerce.weight'), 'nullable' => true, 'default' => 0],
+            ['name' => 'stock', 'type' => 'decimal', 'label' => __('commerce.stock'), 'nullable' => false, 'default' => 0],
+            ['name' => 'min_stock', 'type' => 'decimal', 'label' => __('commerce.min_stock'), 'nullable' => false, 'default' => 0],
+            ['name' => 'is_active', 'type' => 'boolean', 'label' => __('commerce.status_active'), 'nullable' => false],
         ];
     }
 }

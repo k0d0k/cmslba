@@ -34,13 +34,13 @@
             {{-- Header pembelian --}}
             <div class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
                 <div>
-                    <label class="form-label">Nomor Invoice</label>
+                    <label class="form-label">{{ __('commerce.nomor_invoice') }}</label>
                     <input type="text" name="invoice_number" value="{{ $val('invoice_number') }}" class="form-control" required>
                     @error('invoice_number')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
                 <div>
-                    <label class="form-label">Supplier</label>
+                    <label class="form-label">{{ __('commerce.supplier') }}</label>
                     <div class="flex gap-2">
                         <select name="supplier_id" id="supplier-select" class="form-control">
                             <option value="">-</option>
@@ -48,14 +48,14 @@
                                 <option value="{{ $supplierId }}" @selected((string) $val('supplier_id') === (string) $supplierId)>{{ $supplierName }}</option>
                             @endforeach
                         </select>
-                        <button type="button" id="add-supplier" class="btn btn-success" title="Tambah Supplier">
+                        <button type="button" id="add-supplier" class="btn btn-success" title="{{ __('commerce.add_supplier') }}">
                             <i data-lucide="plus"></i>
                         </button>
                     </div>
                 </div>
 
                 <div>
-                    <label class="form-label">Tanggal Invoice</label>
+                    <label class="form-label">{{ __('commerce.tanggal_invoice') }}</label>
                     <input type="date" name="transaction_date"
                            value="{{ old('transaction_date', optional(optional($record)->transaction_date)->format('Y-m-d') ?: now()->format('Y-m-d')) }}"
                            class="form-control" required>
@@ -63,14 +63,14 @@
                 </div>
 
                 <div>
-                    <label class="form-label">Tanggal Jatuh Tempo</label>
+                    <label class="form-label">{{ __('commerce.tanggal_jatuh_tempo') }}</label>
                     <input type="date" name="due_date"
                            value="{{ old('due_date', optional(optional($record)->due_date)->format('Y-m-d')) }}"
                            class="form-control">
                 </div>
 
                 <div>
-                    <label class="form-label">Gudang</label>
+                    <label class="form-label">{{ __('commerce.warehouse') }}</label>
                     <div class="flex gap-2">
                         <select name="gudang" id="gudang-select" class="form-control">
                             <option value="">-</option>
@@ -78,14 +78,14 @@
                                 <option value="{{ $gudangId }}" @selected((string) $val('gudang') === (string) $gudangId)>{{ $gudangName }}</option>
                             @endforeach
                         </select>
-                        <button type="button" id="add-gudang" class="btn btn-success" title="Tambah Gudang">
+                        <button type="button" id="add-gudang" class="btn btn-success" title="{{ __('commerce.add_warehouse') }}">
                             <i data-lucide="plus"></i>
                         </button>
                     </div>
                 </div>
 
                 <div>
-                    <label class="form-label">Cabang</label>
+                    <label class="form-label">{{ __('commerce.branch') }}</label>
                     <select name="cabang_id" class="form-control">
                         <option value="">-</option>
                         @foreach($cabangs as $cabangId => $cabangName)
@@ -96,10 +96,10 @@
                 </div>
 
                 <div>
-                    <label class="form-label">File</label>
+                    <label class="form-label">{{ __('commerce.file') }}</label>
                     <div class="flex flex-wrap items-center gap-2">
                         <label class="btn btn-dark cursor-pointer">
-                            <i data-lucide="upload"></i> Tambah File
+                            <i data-lucide="upload"></i> {{ __('commerce.add_file') }}
                             <input type="file" name="file" id="file-input" class="hidden">
                         </label>
                         @if(optional($record)->file)
@@ -117,13 +117,13 @@
             {{-- Pencarian & daftar barang --}}
             <div class="border-t border-slate-100 pt-4">
                 <div class="flex flex-wrap items-center gap-3">
-                    <label class="form-label mb-0 w-24">Produk</label>
-                    <input type="text" id="barcode-input" class="form-control max-w-xs" placeholder="13 Digit Barcode">
+                    <label class="form-label mb-0 w-24">{{ __('commerce.product') }}</label>
+                    <input type="text" id="barcode-input" class="form-control max-w-xs" placeholder="{{ __('commerce.barcode_placeholder') }}">
                     <button type="button" id="find-product" class="btn btn-secondary">
-                        <i data-lucide="search"></i> Cari Barang
+                        <i data-lucide="search"></i> {{ __('commerce.search_item') }}
                     </button>
                     <button type="button" id="add-item" class="btn btn-success">
-                        <i data-lucide="plus"></i> Tambah Barang
+                        <i data-lucide="plus"></i> {{ __('commerce.add_item') }}
                     </button>
                 </div>
 
@@ -131,14 +131,14 @@
                     <table class="w-full border-collapse text-sm">
                         <thead>
                             <tr class="border-y border-slate-300 bg-slate-50 text-slate-600">
-                                <th class="w-10 p-2">No</th>
-                                <th class="min-w-52 p-2 text-left">Nama Barang</th>
-                                <th class="p-2">Keterangan</th>
-                                <th class="p-2">Expired Date</th>
-                                <th class="p-2">Harga Satuan</th>
-                                <th class="p-2">Kuantitas</th>
-                                <th class="p-2">Diskon</th>
-                                <th class="p-2">Total Harga</th>
+                                <th class="w-10 p-2">{{ __('commerce.col_no') }}</th>
+                                <th class="min-w-52 p-2 text-left">{{ __('commerce.col_item_name') }}</th>
+                                <th class="p-2">{{ __('commerce.col_note') }}</th>
+                                <th class="p-2">{{ __('commerce.col_expired_date') }}</th>
+                                <th class="p-2">{{ __('commerce.col_unit_price') }}</th>
+                                <th class="p-2">{{ __('commerce.col_qty') }}</th>
+                                <th class="p-2">{{ __('commerce.col_discount') }}</th>
+                                <th class="p-2">{{ __('commerce.col_total_price') }}</th>
                                 <th class="w-10 p-2"></th>
                             </tr>
                         </thead>
@@ -155,12 +155,12 @@
             <div class="flex justify-end">
                 <div class="w-full max-w-md space-y-2">
                     <div class="flex items-center justify-end gap-3">
-                        <label class="w-40 text-right text-sm text-slate-600">Sub Total</label>
+                        <label class="w-40 text-right text-sm text-slate-600">{{ __('commerce.sub_total') }}</label>
                         <input type="text" id="subtotal-display" readonly class="form-control w-52 bg-slate-50 text-right" value="0">
                     </div>
 
                     <div class="flex items-center justify-end gap-3">
-                        <label class="w-40 text-right text-sm text-slate-600">Diskon</label>
+                        <label class="w-40 text-right text-sm text-slate-600">{{ __('commerce.discount') }}</label>
                         <div class="flex w-52 gap-1">
                             <select id="discount-type" name="discount_type" class="form-control w-20">
                                 <option value="percent" @selected(old('discount_type', 'nominal') === 'percent')>%</option>
@@ -172,7 +172,7 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-3">
-                        <label class="w-40 text-right text-sm text-slate-600">PPN</label>
+                        <label class="w-40 text-right text-sm text-slate-600">{{ __('commerce.ppn') }}</label>
                         <div class="flex w-52 gap-1">
                             <select id="tax-type" name="tax_type" class="form-control w-20">
                                 <option value="percent" @selected(old('tax_type', 'nominal') === 'percent')>%</option>
@@ -184,18 +184,18 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-3">
-                        <label class="w-40 text-right text-sm text-slate-600">Biaya Kirim</label>
+                        <label class="w-40 text-right text-sm text-slate-600">{{ __('commerce.shipping_cost') }}</label>
                         <input type="number" step="0.01" min="0" id="shipping-cost" name="shipping_cost"
                                value="{{ old('shipping_cost', $val('shipping_cost', 0)) }}" class="form-control w-52 text-right">
                     </div>
 
                     <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-2">
-                        <label class="w-40 text-right text-sm font-semibold text-slate-700">Total</label>
+                        <label class="w-40 text-right text-sm font-semibold text-slate-700">{{ __('commerce.total') }}</label>
                         <input type="text" id="grand-display" readonly class="form-control w-52 bg-slate-50 text-right font-semibold" value="0">
                     </div>
 
                     <div class="flex items-center justify-end gap-3">
-                        <label class="w-40 text-right text-sm text-slate-600">Dibayar</label>
+                        <label class="w-40 text-right text-sm text-slate-600">{{ __('commerce.paid_amount') }}</label>
                         <input type="text" inputmode="numeric" autocomplete="off" id="paid-amount-display"
                                class="form-control w-52 text-right">
                         <input type="hidden" id="paid-amount" name="paid_amount"
@@ -203,8 +203,8 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-3">
-                        <span class="w-40 text-right text-sm text-slate-600">Status Bayar</span>
-                        <span id="payment-status-display" class="w-52 text-right text-sm font-medium text-slate-700">Belum Bayar</span>
+                        <span class="w-40 text-right text-sm text-slate-600">{{ __('commerce.payment_status') }}</span>
+                        <span id="payment-status-display" class="w-52 text-right text-sm font-medium text-slate-700">{{ __('commerce.pay_unpaid') }}</span>
                     </div>
                 </div>
             </div>
@@ -212,15 +212,15 @@
             {{-- Status & catatan --}}
             <div class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
                 <div>
-                    <label class="form-label">Status</label>
+                    <label class="form-label">{{ __('commerce.status') }}</label>
                     <select name="status" class="form-control">
-                        @foreach(['draft' => 'Draft', 'posted' => 'Diposting', 'cancelled' => 'Dibatalkan'] as $key => $label)
+                        @foreach(['draft' => __('commerce.status_draft'), 'posted' => __('commerce.status_posted'), 'cancelled' => __('commerce.status_cancelled')] as $key => $label)
                             <option value="{{ $key }}" @selected((string) $val('status', 'draft') === (string) $key)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="form-label">Catatan</label>
+                    <label class="form-label">{{ __('commerce.notes') }}</label>
                     <textarea name="notes" rows="2" class="form-control">{{ $val('notes') }}</textarea>
                 </div>
             </div>
@@ -241,39 +241,39 @@
     <div id="supplier-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
         <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg">
             <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                <span class="font-semibold text-slate-700">Tambah Supplier</span>
+                <span class="font-semibold text-slate-700">{{ __('commerce.add_supplier') }}</span>
                 <button type="button" data-modal-close class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
             </div>
             <form id="supplier-form" class="p-4 space-y-3">
                 <div>
-                    <label class="form-label">Nama Supplier <span class="text-red-500">*</span></label>
+                    <label class="form-label">{{ __('commerce.supplier_name') }} <span class="text-red-500">*</span></label>
                     <input type="text" name="name" class="form-control" required>
                 </div>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label class="form-label">Telepon</label>
+                        <label class="form-label">{{ __('commerce.phone') }}</label>
                         <input type="text" name="phone" class="form-control">
                     </div>
                     <div>
-                        <label class="form-label">Email</label>
+                        <label class="form-label">{{ __('commerce.email') }}</label>
                         <input type="email" name="email" class="form-control">
                     </div>
                     <div>
-                        <label class="form-label">PIC</label>
+                        <label class="form-label">{{ __('commerce.pic') }}</label>
                         <input type="text" name="pic" class="form-control">
                     </div>
                     <div>
-                        <label class="form-label">Jabatan</label>
+                        <label class="form-label">{{ __('commerce.job_title') }}</label>
                         <input type="text" name="jobtitle" class="form-control">
                     </div>
                 </div>
                 <div>
-                    <label class="form-label">Catatan</label>
+                    <label class="form-label">{{ __('commerce.notes') }}</label>
                     <textarea name="notes" rows="2" class="form-control"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" data-modal-close class="btn btn-secondary">Batal</button>
-                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Simpan</button>
+                    <button type="button" data-modal-close class="btn btn-secondary">{{ __('common.cancel') }}</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {{ __('common.save') }}</button>
                 </div>
             </form>
         </div>
@@ -283,35 +283,35 @@
     <div id="gudang-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
         <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg">
             <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                <span class="font-semibold text-slate-700">Tambah Gudang</span>
+                <span class="font-semibold text-slate-700">{{ __('commerce.add_warehouse') }}</span>
                 <button type="button" data-modal-close class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
             </div>
             <form id="gudang-form" class="p-4 space-y-3">
                 <div>
-                    <label class="form-label">Nama Gudang <span class="text-red-500">*</span></label>
+                    <label class="form-label">{{ __('commerce.warehouse_name') }} <span class="text-red-500">*</span></label>
                     <input type="text" name="name" class="form-control" required>
                 </div>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label class="form-label">Lokasi</label>
+                        <label class="form-label">{{ __('commerce.location') }}</label>
                         <input type="text" name="location" class="form-control">
                     </div>
                     <div>
-                        <label class="form-label">Telepon</label>
+                        <label class="form-label">{{ __('commerce.phone') }}</label>
                         <input type="text" name="phone" class="form-control">
                     </div>
                     <div>
-                        <label class="form-label">PIC</label>
+                        <label class="form-label">{{ __('commerce.pic') }}</label>
                         <input type="text" name="pic" class="form-control">
                     </div>
                 </div>
                 <div>
-                    <label class="form-label">Catatan</label>
+                    <label class="form-label">{{ __('commerce.notes') }}</label>
                     <textarea name="note" rows="2" class="form-control"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" data-modal-close class="btn btn-secondary">Batal</button>
-                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Simpan</button>
+                    <button type="button" data-modal-close class="btn btn-secondary">{{ __('common.cancel') }}</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {{ __('common.save') }}</button>
                 </div>
             </form>
         </div>
@@ -367,7 +367,7 @@
                 return value.indexOf('T') > -1 ? value.substring(0, 10) : value;
             }
             function productSelectHtml(selected) {
-                var html = '<option value="">Pilih Barang</option>';
+                var html = '<option value="">{{ __('commerce.select_product') }}</option>';
                 PRODUCTS.forEach(function (p) {
                     var sel = String(selected) === String(p.id) ? ' selected' : '';
                     html += '<option value="' + esc(p.id) + '"' + sel + '>' + esc(p.name) + '</option>';
@@ -472,7 +472,7 @@
                 var paid = paidDisplay ? parseMoney(paidDisplay.value) : 0;
                 if (paidHidden) paidHidden.value = paid;
                 document.getElementById('payment-status-display').textContent =
-                    (grand > 0 && paid >= grand) ? 'Lunas' : (paid > 0 ? 'Sebagian' : 'Belum Bayar');
+                    (grand > 0 && paid >= grand) ? '{{ __('commerce.pay_paid') }}' : (paid > 0 ? '{{ __('commerce.pay_partial') }}' : '{{ __('commerce.pay_unpaid') }}');
             }
 
             function findProduct() {
@@ -490,9 +490,9 @@
                     addItem(found);
                     input.value = '';
                 } else if (window.Swal) {
-                    window.Swal.fire({ icon: 'warning', text: 'Barang tidak ditemukan' });
+                    window.Swal.fire({ icon: 'warning', text: '{{ __('commerce.product_not_found') }}' });
                 } else {
-                    alert('Barang tidak ditemukan');
+                    alert('{{ __('commerce.product_not_found') }}');
                 }
             }
 
@@ -616,11 +616,11 @@
 
             document.getElementById('supplier-form').addEventListener('submit', function (e) {
                 e.preventDefault();
-                submitQuickForm(this, '{{ route($routeName . ".supplier") }}', 'supplier-select', 'Gagal menambah supplier');
+                submitQuickForm(this, '{{ route($routeName . ".supplier") }}', 'supplier-select', '{{ __('commerce.add_supplier_failed') }}');
             });
             document.getElementById('gudang-form').addEventListener('submit', function (e) {
                 e.preventDefault();
-                submitQuickForm(this, '{{ route($routeName . ".storage") }}', 'gudang-select', 'Gagal menambah gudang');
+                submitQuickForm(this, '{{ route($routeName . ".storage") }}', 'gudang-select', '{{ __('commerce.add_warehouse_failed') }}');
             });
 
             // Inisialisasi baris.

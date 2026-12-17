@@ -17,30 +17,30 @@
 
             <div class="appointment-report-heading">
                 <h1>{{ $title }}</h1>
-                <p>Periode: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
+                <p>{{ __('commerce.report_period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</p>
             </div>
 
             @if(empty($lines))
-                <div class="appointment-report-empty">Tidak ada data penjualan pada periode ini.</div>
+                <div class="appointment-report-empty">{{ __('commerce.report_no_selling') }}</div>
             @else
                 <div class="appointment-report-table-wrap">
                     <table class="appointment-report-table">
                         <thead>
                             <tr>
-                                <th>No</th>
-                                <th>No. Invoice</th>
-                                <th>Tanggal</th>
-                                <th>Pelanggan</th>
-                                <th>Produk</th>
-                                <th class="text-right">Qty</th>
-                                <th class="text-right">Subtotal</th>
-                                <th class="text-right">Diskon</th>
-                                <th class="text-right">PPN</th>
-                                <th class="text-right">Ongkir</th>
-                                <th class="text-right">Total</th>
-                                <th class="text-right">Harga Beli</th>
-                                <th class="text-right">Total Beli</th>
-                                <th class="text-right">Laba/Rugi</th>
+                                <th>{{ __('commerce.col_no') }}</th>
+                                <th>{{ __('commerce.invoice_number') }}</th>
+                                <th>{{ __('commerce.transaction_date') }}</th>
+                                <th>{{ __('commerce.customer') }}</th>
+                                <th>{{ __('commerce.product') }}</th>
+                                <th class="text-right">{{ __('commerce.qty') }}</th>
+                                <th class="text-right">{{ __('commerce.subtotal') }}</th>
+                                <th class="text-right">{{ __('commerce.discount') }}</th>
+                                <th class="text-right">{{ __('commerce.ppn') }}</th>
+                                <th class="text-right">{{ __('commerce.ongkir') }}</th>
+                                <th class="text-right">{{ __('commerce.total') }}</th>
+                                <th class="text-right">{{ __('commerce.report_harga_beli') }}</th>
+                                <th class="text-right">{{ __('commerce.report_total_beli') }}</th>
+                                <th class="text-right">{{ __('commerce.report_profit') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -67,7 +67,7 @@
                         </tbody>
                         <tfoot>
                             <tr class="appointment-report-subtotal">
-                                <td colspan="5">TOTAL</td>
+                                <td colspan="5">{{ __('commerce.report_total') }}</td>
                                 <td class="text-right font-semibold">{{ $fmtQty($totalQty) }}</td>
                                 <td class="text-right">{{ $fmtMoney($totalSubtotal) }}</td>
                                 <td class="text-right">{{ $fmtMoney($totalDiscount) }}</td>
@@ -86,7 +86,7 @@
             @endif
 
             <footer class="appointment-report-staff">
-                <span>Pembuat Laporan</span>
+                <span>{{ __('commerce.report_created_by') }}</span>
                 <strong>{{ $reportingUserName ? '(' . $reportingUserName . ')' : '—' }}</strong>
             </footer>
         </article>

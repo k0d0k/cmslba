@@ -34,44 +34,47 @@ class BuyingController extends BaseCrudController
     protected bool $hasCabang = false;
 
     /** Pilihan satuan pada kolom Kuantitas. */
-    private const SATUAN_OPTIONS = [
-        'x1'    => 'Satuan (x1)',
-        'pcs'   => 'Pcs',
-        'box'   => 'Box',
-        'pack'  => 'Pack',
-        'lusin' => 'Lusin',
-        'kg'    => 'Kg',
-        'gram'  => 'Gram',
-        'liter' => 'Liter',
-    ];
+    private static function satuanOptions(): array
+    {
+        return [
+            'x1'    => __('commerce.satuan_x1'),
+            'pcs'   => __('commerce.satuan_pcs'),
+            'box'   => __('commerce.satuan_box'),
+            'pack'  => __('commerce.satuan_pack'),
+            'lusin' => __('commerce.satuan_lusin'),
+            'kg'    => __('commerce.satuan_kg'),
+            'gram'  => __('commerce.satuan_gram'),
+            'liter' => __('commerce.satuan_liter'),
+        ];
+    }
 
     protected function title(): string
     {
-        return 'Pembelian';
+        return __('commerce.buyings');
     }
 
     protected function fields(): array
     {
         return [
-            ['name' => 'invoice_number', 'type' => 'string', 'label' => 'No. Invoice', 'nullable' => false, 'unique' => true],
-            ['name' => 'supplier_id', 'type' => 'relation', 'label' => 'Supplier', 'nullable' => true,
+            ['name' => 'invoice_number', 'type' => 'string', 'label' => __('commerce.invoice_number'), 'nullable' => false, 'unique' => true],
+            ['name' => 'supplier_id', 'type' => 'relation', 'label' => __('commerce.supplier'), 'nullable' => true,
                 'relation' => ['model' => Supplier::class, 'label' => 'name']],
-            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => __('commerce.branch'), 'nullable' => true,
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
-            ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
-            ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
-            ['name' => 'gudang', 'type' => 'string', 'label' => 'Gudang', 'nullable' => true],
-            ['name' => 'subtotal', 'type' => 'decimal', 'label' => 'Subtotal', 'nullable' => false, 'default' => 0],
-            ['name' => 'discount', 'type' => 'decimal', 'label' => 'Diskon', 'nullable' => false, 'default' => 0],
-            ['name' => 'tax', 'type' => 'decimal', 'label' => 'PPN', 'nullable' => false, 'default' => 0],
-            ['name' => 'shipping_cost', 'type' => 'decimal', 'label' => 'Biaya Kirim', 'nullable' => false, 'default' => 0],
-            ['name' => 'grand_total', 'type' => 'decimal', 'label' => 'Total', 'nullable' => false, 'default' => 0],
-            ['name' => 'paid_amount', 'type' => 'decimal', 'label' => 'Dibayar', 'nullable' => false, 'default' => 0],
-            ['name' => 'payment_status', 'type' => 'select', 'label' => 'Status Bayar', 'nullable' => false, 'default' => 'unpaid',
-                'options' => ['unpaid' => 'Belum Bayar', 'partial' => 'Sebagian', 'paid' => 'Lunas']],
-            ['name' => 'status', 'type' => 'select', 'label' => 'Status', 'nullable' => false, 'default' => 'draft',
-                'options' => ['draft' => 'Draft', 'posted' => 'Diposting', 'cancelled' => 'Dibatalkan']],
-            ['name' => 'notes', 'type' => 'text', 'label' => 'Catatan', 'nullable' => true],
+            ['name' => 'transaction_date', 'type' => 'date', 'label' => __('commerce.transaction_date'), 'nullable' => false],
+            ['name' => 'due_date', 'type' => 'date', 'label' => __('commerce.due_date'), 'nullable' => true],
+            ['name' => 'gudang', 'type' => 'string', 'label' => __('commerce.warehouse'), 'nullable' => true],
+            ['name' => 'subtotal', 'type' => 'decimal', 'label' => __('commerce.subtotal'), 'nullable' => false, 'default' => 0],
+            ['name' => 'discount', 'type' => 'decimal', 'label' => __('commerce.discount'), 'nullable' => false, 'default' => 0],
+            ['name' => 'tax', 'type' => 'decimal', 'label' => __('commerce.ppn'), 'nullable' => false, 'default' => 0],
+            ['name' => 'shipping_cost', 'type' => 'decimal', 'label' => __('commerce.shipping_cost'), 'nullable' => false, 'default' => 0],
+            ['name' => 'grand_total', 'type' => 'decimal', 'label' => __('commerce.total'), 'nullable' => false, 'default' => 0],
+            ['name' => 'paid_amount', 'type' => 'decimal', 'label' => __('commerce.paid_amount'), 'nullable' => false, 'default' => 0],
+            ['name' => 'payment_status', 'type' => 'select', 'label' => __('commerce.payment_status'), 'nullable' => false, 'default' => 'unpaid',
+                'options' => ['unpaid' => __('commerce.pay_unpaid'), 'partial' => __('commerce.pay_partial'), 'paid' => __('commerce.pay_paid')]],
+            ['name' => 'status', 'type' => 'select', 'label' => __('commerce.status'), 'nullable' => false, 'default' => 'draft',
+                'options' => ['draft' => __('commerce.status_draft'), 'posted' => __('commerce.status_posted'), 'cancelled' => __('commerce.status_cancelled')]],
+            ['name' => 'notes', 'type' => 'text', 'label' => __('commerce.notes'), 'nullable' => true],
         ];
     }
 
@@ -114,7 +117,7 @@ class BuyingController extends BaseCrudController
             'record'        => $record,
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
-            'satuanOptions' => self::SATUAN_OPTIONS,
+            'satuanOptions' => self::satuanOptions(),
             'mitra'         => app()->bound('active_mitra') ? app('active_mitra') : null,
             'cabang'        => $this->currentCabang(),
         ]);
@@ -215,7 +218,7 @@ class BuyingController extends BaseCrudController
             'gudangs'       => $this->gudangOptions(),
             'cabangs'       => $this->cabangOptions(),
             'defaultCabangId' => $this->resolveCabangId(),
-            'satuanOptions' => self::SATUAN_OPTIONS,
+            'satuanOptions' => self::satuanOptions(),
         ];
     }
 

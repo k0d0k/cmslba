@@ -33,27 +33,27 @@ class StockMovementController extends BaseCrudController
 
     protected function title(): string
     {
-        return 'Mutasi Stok';
+        return __('commerce.stock_movements');
     }
 
     protected function fields(): array
     {
         return [
-            ['name' => 'product_id', 'type' => 'relation', 'label' => 'Produk', 'nullable' => false,
+            ['name' => 'product_id', 'type' => 'relation', 'label' => __('commerce.product'), 'nullable' => false,
                 'relation' => ['model' => Product::class, 'label' => 'name']],
-            ['name' => 'stock_batch_id', 'type' => 'relation', 'label' => 'Batch Stok', 'nullable' => true,
+            ['name' => 'stock_batch_id', 'type' => 'relation', 'label' => __('commerce.stock_batch'), 'nullable' => true,
                 'relation' => ['model' => StockBatch::class, 'label' => 'batch_number']],
-            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => __('commerce.branch'), 'nullable' => true,
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
-            ['name' => 'movement_type', 'type' => 'select', 'label' => 'Tipe', 'nullable' => false,
-                'options' => ['in' => 'Masuk', 'out' => 'Keluar']],
-            ['name' => 'qty', 'type' => 'decimal', 'label' => 'Qty', 'nullable' => false, 'default' => 0],
-            ['name' => 'unit_cost', 'type' => 'decimal', 'label' => 'Harga Satuan', 'nullable' => false, 'default' => 0],
-            ['name' => 'balance_after', 'type' => 'decimal', 'label' => 'Saldo Akhir', 'nullable' => false, 'default' => 0],
-            ['name' => 'reference_type', 'type' => 'string', 'label' => 'Referensi', 'nullable' => false],
-            ['name' => 'reference_id', 'type' => 'integer', 'label' => 'ID Referensi', 'nullable' => false],
-            ['name' => 'notes', 'type' => 'text', 'label' => 'Catatan', 'nullable' => true],
-            ['name' => 'created_at', 'type' => 'datetime', 'label' => 'Waktu', 'nullable' => true],
+            ['name' => 'movement_type', 'type' => 'select', 'label' => __('commerce.movement_type'), 'nullable' => false,
+                'options' => ['in' => __('commerce.movement_in'), 'out' => __('commerce.movement_out')]],
+            ['name' => 'qty', 'type' => 'decimal', 'label' => __('commerce.qty'), 'nullable' => false, 'default' => 0],
+            ['name' => 'unit_cost', 'type' => 'decimal', 'label' => __('commerce.unit_price'), 'nullable' => false, 'default' => 0],
+            ['name' => 'balance_after', 'type' => 'decimal', 'label' => __('commerce.balance_after'), 'nullable' => false, 'default' => 0],
+            ['name' => 'reference_type', 'type' => 'string', 'label' => __('commerce.reference_type'), 'nullable' => false],
+            ['name' => 'reference_id', 'type' => 'integer', 'label' => __('commerce.reference_id'), 'nullable' => false],
+            ['name' => 'notes', 'type' => 'text', 'label' => __('commerce.notes'), 'nullable' => true],
+            ['name' => 'created_at', 'type' => 'datetime', 'label' => __('commerce.time'), 'nullable' => true],
         ];
     }
 

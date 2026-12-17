@@ -10,8 +10,8 @@
             @csrf
 
             <div>
-                <label class="form-label">Produk</label>
-                <select name="product_id" class="form-control js-select2" data-placeholder="Cari produk..." required>
+                <label class="form-label">{{ __('commerce.product') }}</label>
+                <select name="product_id" class="form-control js-select2" data-placeholder="{{ __('commerce.search_product') }}" required>
                     <option value="">-</option>
                     @foreach($products as $product)
                         <option value="{{ $product->id }}" @selected((string) old('product_id') === (string) $product->id)>
@@ -23,16 +23,16 @@
             </div>
 
             <div>
-                <label class="form-label">Tipe Mutasi</label>
+                <label class="form-label">{{ __('commerce.movement_type_full') }}</label>
                 <select name="movement_type" class="form-control" required>
-                    <option value="in" @selected(old('movement_type', 'in') === 'in')>Masuk (restock)</option>
-                    <option value="out" @selected(old('movement_type') === 'out')>Keluar (koreksi)</option>
+                    <option value="in" @selected(old('movement_type', 'in') === 'in')>{{ __('commerce.movement_in') }}</option>
+                    <option value="out" @selected(old('movement_type') === 'out')>{{ __('commerce.movement_out') }}</option>
                 </select>
                 @error('movement_type')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
             </div>
 
             <div>
-                <label class="form-label">Cabang</label>
+                <label class="form-label">{{ __('commerce.branch') }}</label>
                 <select name="cabang_id" class="form-control">
                     <option value="">-</option>
                     @foreach($cabangs as $cabangId => $cabangName)
@@ -43,20 +43,20 @@
             </div>
 
             <div>
-                <label class="form-label">Qty</label>
+                <label class="form-label">{{ __('commerce.qty') }}</label>
                 <input type="number" step="0.01" min="0.01" name="qty" value="{{ old('qty') }}" class="form-control" required>
                 @error('qty')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
             </div>
 
             <div>
-                <label class="form-label">Harga Satuan</label>
+                <label class="form-label">{{ __('commerce.unit_price') }}</label>
                 <input type="number" step="0.01" min="0" name="unit_cost" value="{{ old('unit_cost', 0) }}" class="form-control">
-                <p class="text-slate-400 text-xs mt-1">Dipakai untuk tipe Masuk sebagai harga pokok batch baru.</p>
+                <p class="text-slate-400 text-xs mt-1">{{ __('commerce.unit_cost_hint') }}</p>
                 @error('unit_cost')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
             </div>
 
             <div>
-                <label class="form-label">Catatan</label>
+                <label class="form-label">{{ __('commerce.notes') }}</label>
                 <textarea name="notes" rows="3" class="form-control">{{ old('notes') }}</textarea>
                 @error('notes')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
             </div>

@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Kasir')
+@section('title', __('commerce.pos'))
 
 @section('content')
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4">
@@ -10,20 +10,20 @@
             <div class="card-header flex items-center gap-2">
                 <i data-lucide="search"></i>
                 <input type="search" id="pos-search" class="form-control" autocomplete="off"
-                       placeholder="Cari produk / scan barcode...">
+                       placeholder="{{ __('commerce.pos_search_placeholder') }}">
             </div>
             <div class="card-body overflow-auto">
                 <div id="pos-products" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
-                <p id="pos-products-empty" class="hidden text-center text-slate-400 py-10">Produk tidak ditemukan.</p>
+                <p id="pos-products-empty" class="hidden text-center text-slate-400 py-10">{{ __('commerce.pos_product_not_found') }}</p>
             </div>
         </div>
 
         {{-- ==================== Keranjang ==================== --}}
         <div class="card flex flex-col min-h-[70vh]">
             <div class="card-header flex items-center justify-between">
-                <span class="flex items-center gap-2"><i data-lucide="shopping-cart"></i> Keranjang</span>
+                <span class="flex items-center gap-2"><i data-lucide="shopping-cart"></i> {{ __('commerce.cart') }}</span>
                 <button type="button" id="pos-clear" class="btn btn-sm btn-secondary">
-                    <i data-lucide="trash-2"></i> Kosongkan
+                    <i data-lucide="trash-2"></i> {{ __('commerce.clear') }}
                 </button>
             </div>
 
@@ -32,7 +32,7 @@
             <div class="border-t border-slate-200 p-4 space-y-3">
                 @if($canChooseCabang)
                     <div>
-                        <label class="form-label" for="pos-cabang">Cabang</label>
+                        <label class="form-label" for="pos-cabang">{{ __('commerce.branch') }}</label>
                         <select id="pos-cabang" class="form-control">
                             @foreach($cabangs as $cabang)
                                 <option value="{{ $cabang->id }}"
@@ -45,9 +45,9 @@
                 @endif
 
                 <div>
-                    <label class="form-label">Pelanggan</label>
-                    <select id="pos-customer" class="form-control js-select2" data-placeholder="Cari pelanggan...">
-                        <option value="0">Umum</option>
+                    <label class="form-label">{{ __('commerce.customer') }}</label>
+                    <select id="pos-customer" class="form-control js-select2" data-placeholder="{{ __('commerce.customer_search_placeholder') }}">
+                        <option value="0">{{ __('commerce.general') }}</option>
                         @foreach($customers as $customer)
                             <option value="{{ $customer->id }}">
                                 {{ $customer->name }}@if($customer->phone) — {{ $customer->phone }}@endif
@@ -57,48 +57,48 @@
                 </div>
 
                 <div class="flex items-center justify-between text-sm">
-                    <span class="text-slate-500">Subtotal</span>
+                    <span class="text-slate-500">{{ __('commerce.subtotal') }}</span>
                     <span id="pos-subtotal" class="font-semibold">Rp 0</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="form-label">Diskon</label>
+                        <label class="form-label">{{ __('commerce.discount') }}</label>
                         <input type="number" min="0" step="1" id="pos-discount" class="form-control" value="0">
                     </div>
                     <div>
-                        <label class="form-label">Pajak</label>
+                        <label class="form-label">{{ __('commerce.tax') }}</label>
                         <input type="number" min="0" step="1" id="pos-tax" class="form-control" value="0">
                     </div>
                 </div>
 
                 <div class="flex items-center justify-between text-base">
-                    <span class="font-semibold text-slate-700">Total</span>
+                    <span class="font-semibold text-slate-700">{{ __('commerce.total') }}</span>
                     <span id="pos-total" class="font-bold text-teal-600 text-lg">Rp 0</span>
                 </div>
 
                 <div>
-                    <label class="form-label">Metode Bayar</label>
+                    <label class="form-label">{{ __('commerce.payment_method_full') }}</label>
                     <select id="pos-channel" class="form-control">
-                        <option value="cash">Tunai</option>
-                        <option value="transfer">Transfer</option>
-                        <option value="qr">QRIS</option>
+                        <option value="cash">{{ __('commerce.channel_cash') }}</option>
+                        <option value="transfer">{{ __('commerce.channel_transfer') }}</option>
+                        <option value="qr">{{ __('commerce.channel_qr') }}</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="form-label">Jumlah Bayar</label>
+                    <label class="form-label">{{ __('commerce.amount_paid') }}</label>
                     <input type="text" inputmode="numeric" autocomplete="off" id="pos-paid" class="form-control" value="0">
                 </div>
 
                 <div class="flex items-center justify-between text-sm">
-                    <span class="text-slate-500">Kembalian</span>
+                    <span class="text-slate-500">{{ __('commerce.change') }}</span>
                     <span id="pos-change" class="font-semibold">Rp 0</span>
                 </div>
 
                 <button type="button" id="pos-checkout" class="btn btn-success w-full justify-center !py-3"
                         @disabled(!$canCheckout)>
-                    <i data-lucide="check-circle"></i> Bayar
+                    <i data-lucide="check-circle"></i> {{ __('commerce.pay') }}
                 </button>
             </div>
         </div>
@@ -116,12 +116,12 @@
     <div id="rc-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/60 p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[92vh]">
             <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-                <span class="font-semibold flex items-center gap-2"><i data-lucide="receipt-text"></i> Bukti Transaksi</span>
+                <span class="font-semibold flex items-center gap-2"><i data-lucide="receipt-text"></i> {{ __('commerce.receipt') }}</span>
                 <button type="button" data-rc-close class="btn btn-sm btn-secondary"><i data-lucide="x"></i></button>
             </div>
 
             <div class="px-4 py-3 border-b border-slate-100">
-                <div class="text-xs text-slate-500">No. Inventaris</div>
+                <div class="text-xs text-slate-500">{{ __('commerce.inventory_no') }}</div>
                 <div id="rc-invoice" class="font-bold text-lg text-teal-600">-</div>
             </div>
 
@@ -131,13 +131,13 @@
 
             <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap gap-2 justify-end">
                 <button type="button" id="rc-print" class="btn btn-primary btn-sm">
-                    <i data-lucide="printer"></i> Cetak ke Printer Termal
+                    <i data-lucide="printer"></i> {{ __('commerce.print_thermal') }}
                 </button>
                 <button type="button" id="rc-pdf" class="btn btn-secondary btn-sm">
-                    <i data-lucide="file-down"></i> Simpan PDF
+                    <i data-lucide="file-down"></i> {{ __('commerce.save_pdf') }}
                 </button>
                 <button type="button" data-rc-close class="btn btn-secondary btn-sm">
-                    <i data-lucide="x"></i> Tutup
+                    <i data-lucide="x"></i> {{ __('common.close') }}
                 </button>
             </div>
         </div>
@@ -265,7 +265,7 @@
                 if (typeof window.playCling === 'function') {
                     window.playCling();
                 }
-                toast(product.name + ' ditambahkan');
+                toast(product.name + ' {{ __('commerce.added') }}');
                 renderCart();
             }
 
@@ -288,7 +288,7 @@
                 els.cart.innerHTML = '';
 
                 if (!cart.length) {
-                    els.cart.innerHTML = '<p class="text-center text-slate-400 py-10 text-sm">Keranjang masih kosong.</p>';
+                    els.cart.innerHTML = '<p class="text-center text-slate-400 py-10 text-sm">{{ __('commerce.cart_empty') }}</p>';
                 }
 
                 cart.forEach((item) => {
@@ -333,7 +333,7 @@
             async function checkout() {
                 if (!CONFIG.canCheckout) return;
                 if (!cart.length) {
-                    window.Swal?.fire({ icon: 'warning', title: 'Keranjang kosong', text: 'Tambahkan produk terlebih dahulu.' });
+                    window.Swal?.fire({ icon: 'warning', title: '{{ __('commerce.cart_empty_title') }}', text: '{{ __('commerce.cart_empty_text') }}' });
                     return;
                 }
 
@@ -341,7 +341,7 @@
                 const currentSubtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
                 const currentTotal = Math.max(0, currentSubtotal - (Number(els.discount.value) || 0) + (Number(els.tax.value) || 0));
                 if (parseMoney(els.paid.value) < currentTotal) {
-                    window.Swal?.fire({ icon: 'warning', title: 'Pembayaran kurang', text: 'Jumlah bayar belum mencukupi total.' });
+                    window.Swal?.fire({ icon: 'warning', title: '{{ __('commerce.payment_short_title') }}', text: '{{ __('commerce.payment_short_text') }}' });
                     return;
                 }
 
@@ -373,7 +373,7 @@
 
                     if (!res.ok) {
                         const err = await res.json().catch(() => ({}));
-                        throw new Error(err.message || 'Gagal menyimpan transaksi.');
+                        throw new Error(err.message || '{{ __('commerce.save_transaction_failed') }}');
                     }
 
                     const data = await res.json();
@@ -393,7 +393,7 @@
                     // Tampilkan modal bukti transaksi (no inventaris + cetak termal + PDF).
                     openReceipt(data.header_id, data.invoice_number);
                 } catch (e) {
-                    window.Swal?.fire({ icon: 'error', title: 'Gagal', text: e.message });
+                    window.Swal?.fire({ icon: 'error', title: '{{ __('commerce.failed') }}', text: e.message });
                 } finally {
                     // Perbarui status tombol (mis. nonaktif lagi bila keranjang kosong).
                     computeTotals();
@@ -406,7 +406,7 @@
                 currentInvoice = invoice || '';
 
                 els.rcInvoice.textContent = invoice || '-';
-                els.rcPrintArea.innerHTML = '<p class="text-center text-slate-400 py-6 text-sm">Memuat bukti transaksi...</p>';
+                els.rcPrintArea.innerHTML = '<p class="text-center text-slate-400 py-6 text-sm">{{ __('commerce.loading_receipt') }}</p>';
                 els.rcModal.classList.remove('hidden');
                 els.rcModal.classList.add('flex');
                 if (window.initIcons) window.initIcons(els.rcModal);
@@ -417,7 +417,7 @@
                         els.rcPrintArea.innerHTML = html;
                     })
                     .catch(() => {
-                        els.rcPrintArea.innerHTML = '<p class="text-center text-red-500 py-6 text-sm">Gagal memuat bukti transaksi.</p>';
+                        els.rcPrintArea.innerHTML = '<p class="text-center text-red-500 py-6 text-sm">{{ __('commerce.receipt_load_failed') }}</p>';
                     });
             }
 
@@ -433,7 +433,7 @@
 
             function printReceipt() {
                 if (!els.rcPrintArea.innerHTML.trim()) {
-                    window.Swal?.fire({ icon: 'warning', title: 'Bukti transaksi belum siap' });
+                    window.Swal?.fire({ icon: 'warning', title: '{{ __('commerce.receipt_not_ready') }}' });
                     return;
                 }
                 window.ReceiptActions.printReceipt(receiptElement());
@@ -442,13 +442,13 @@
             async function saveReceiptPdf() {
                 const el = receiptElement();
                 if (!el || !el.innerHTML.trim()) {
-                    window.Swal?.fire({ icon: 'warning', title: 'Bukti transaksi belum siap' });
+                    window.Swal?.fire({ icon: 'warning', title: '{{ __('commerce.receipt_not_ready') }}' });
                     return;
                 }
 
                 els.rcPdf.disabled = true;
                 try {
-                    await window.ReceiptActions.savePdf(el, 'Bukti-Transaksi-' + (currentInvoice || 'transaksi') + '.pdf');
+                    await window.ReceiptActions.savePdf(el, '{{ __('commerce.pdf_filename') }}-' + (currentInvoice || 'transaksi') + '.pdf');
                 } catch (e) {
                     // Fallback: dialog cetak (pilih "Save as PDF").
                     window.ReceiptActions.printReceipt(el);

@@ -23,20 +23,20 @@ class SellingFifoController extends BaseCrudController
 
     protected function title(): string
     {
-        return 'FIFO Penjualan';
+        return __('commerce.selling_fifo');
     }
 
     protected function fields(): array
     {
         return [
-            ['name' => 'selling_id', 'type' => 'relation', 'label' => 'Baris Penjualan', 'nullable' => false,
+            ['name' => 'selling_id', 'type' => 'relation', 'label' => __('commerce.selling_line'), 'nullable' => false,
                 'relation' => ['model' => Selling::class, 'label' => 'id']],
-            ['name' => 'stock_batch_id', 'type' => 'relation', 'label' => 'Batch Stok', 'nullable' => false,
+            ['name' => 'stock_batch_id', 'type' => 'relation', 'label' => __('commerce.stock_batch'), 'nullable' => false,
                 'relation' => ['model' => StockBatch::class, 'label' => 'batch_number']],
-            ['name' => 'qty', 'type' => 'decimal', 'label' => 'Qty', 'nullable' => false, 'default' => 0],
-            ['name' => 'unit_cost', 'type' => 'decimal', 'label' => 'Harga Satuan', 'nullable' => false, 'default' => 0],
-            ['name' => 'total_cost', 'type' => 'decimal', 'label' => 'Total HPP', 'nullable' => false, 'default' => 0],
-            ['name' => 'created_at', 'type' => 'datetime', 'label' => 'Dibuat', 'nullable' => true],
+            ['name' => 'qty', 'type' => 'decimal', 'label' => __('commerce.qty'), 'nullable' => false, 'default' => 0],
+            ['name' => 'unit_cost', 'type' => 'decimal', 'label' => __('commerce.unit_price'), 'nullable' => false, 'default' => 0],
+            ['name' => 'total_cost', 'type' => 'decimal', 'label' => __('commerce.total_cogs'), 'nullable' => false, 'default' => 0],
+            ['name' => 'created_at', 'type' => 'datetime', 'label' => __('commerce.created'), 'nullable' => true],
         ];
     }
 }

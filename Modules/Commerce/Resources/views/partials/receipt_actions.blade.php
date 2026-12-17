@@ -22,7 +22,7 @@
                 const script = document.createElement('script');
                 script.src = CDN;
                 script.onload = () => resolve(window.html2pdf);
-                script.onerror = () => reject(new Error('Gagal memuat pustaka PDF.'));
+                script.onerror = () => reject(new Error('{{ __('commerce.js_pdf_library_failed') }}'));
                 document.head.appendChild(script);
             });
         }

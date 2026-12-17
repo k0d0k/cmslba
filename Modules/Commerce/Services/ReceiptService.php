@@ -31,7 +31,7 @@ class ReceiptService
     public static function defaults(): array
     {
         return [
-            'header_title'      => 'BUKTI TRANSAKSI',
+            'header_title'      => __('commerce.rt_default_header'),
             'paper_width'       => 58,   // lebar kertas (mm): 58 / 80 / custom
             'font_size'         => 9,    // ukuran huruf (pt)
             // Bagian header.
@@ -49,7 +49,7 @@ class ReceiptService
             'show_shipping'     => true,
             'show_grand_total'  => true,
             'show_paid'         => true,
-            'footer_note'       => 'Terima kasih atas kunjungan Anda',
+            'footer_note'       => __('commerce.rt_default_footer'),
         ];
     }
 
@@ -59,7 +59,7 @@ class ReceiptService
         return [
             '58'     => '58 mm (2")',
             '80'     => '80 mm (3")',
-            'custom' => 'Custom',
+            'custom' => __('commerce.rt_paper_custom'),
         ];
     }
 

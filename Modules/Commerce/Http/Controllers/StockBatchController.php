@@ -23,25 +23,25 @@ class StockBatchController extends BaseCrudController
 
     protected function title(): string
     {
-        return 'Batch Stok';
+        return __('commerce.stock_batches');
     }
 
     protected function fields(): array
     {
         return [
-            ['name' => 'product_id', 'type' => 'relation', 'label' => 'Produk', 'nullable' => false,
+            ['name' => 'product_id', 'type' => 'relation', 'label' => __('commerce.product'), 'nullable' => false,
                 'relation' => ['model' => Product::class, 'label' => 'name']],
-            ['name' => 'buying_id', 'type' => 'relation', 'label' => 'Baris Pembelian', 'nullable' => false,
+            ['name' => 'buying_id', 'type' => 'relation', 'label' => __('commerce.buying_line'), 'nullable' => false,
                 'relation' => ['model' => Buying::class, 'label' => 'id']],
-            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => __('commerce.branch'), 'nullable' => true,
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
-            ['name' => 'batch_number', 'type' => 'string', 'label' => 'No. Batch', 'nullable' => false, 'unique' => true],
-            ['name' => 'received_at', 'type' => 'datetime', 'label' => 'Diterima', 'nullable' => false],
-            ['name' => 'qty_in', 'type' => 'decimal', 'label' => 'Qty Masuk', 'nullable' => false, 'default' => 0],
-            ['name' => 'qty_remaining', 'type' => 'decimal', 'label' => 'Qty Tersisa', 'nullable' => false, 'default' => 0],
-            ['name' => 'unit_cost', 'type' => 'decimal', 'label' => 'Harga Satuan', 'nullable' => false, 'default' => 0],
-            ['name' => 'status', 'type' => 'select', 'label' => 'Status', 'nullable' => false, 'default' => 'active',
-                'options' => ['active' => 'Aktif', 'depleted' => 'Habis']],
+            ['name' => 'batch_number', 'type' => 'string', 'label' => __('commerce.batch_number'), 'nullable' => false, 'unique' => true],
+            ['name' => 'received_at', 'type' => 'datetime', 'label' => __('commerce.received_at'), 'nullable' => false],
+            ['name' => 'qty_in', 'type' => 'decimal', 'label' => __('commerce.qty_in'), 'nullable' => false, 'default' => 0],
+            ['name' => 'qty_remaining', 'type' => 'decimal', 'label' => __('commerce.qty_remaining'), 'nullable' => false, 'default' => 0],
+            ['name' => 'unit_cost', 'type' => 'decimal', 'label' => __('commerce.unit_price'), 'nullable' => false, 'default' => 0],
+            ['name' => 'status', 'type' => 'select', 'label' => __('commerce.status'), 'nullable' => false, 'default' => 'active',
+                'options' => ['active' => __('commerce.status_active'), 'depleted' => __('commerce.status_depleted')]],
         ];
     }
 }

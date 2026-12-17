@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Template Bukti Transaksi')
+@section('title', __('commerce.receipt_template'))
 
 @section('content')
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4">
@@ -12,20 +12,20 @@
 
             <div class="card-header flex items-center gap-2">
                 <i data-lucide="receipt-text"></i>
-                <span>Template Bukti Transaksi</span>
+                <span>{{ __('commerce.receipt_template') }}</span>
             </div>
 
             <div class="card-body space-y-5">
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="form-label">Judul Struk</label>
+                        <label class="form-label">{{ __('commerce.rt_header_title') }}</label>
                         <input type="text" id="rt-title" name="header_title" class="form-control"
                                value="{{ old('header_title', $config['header_title']) }}" maxlength="60" required>
                     </div>
 
                     <div>
-                        <label class="form-label">Ukuran Kertas (Printer Termal)</label>
+                        <label class="form-label">{{ __('commerce.rt_paper_size') }}</label>
                         <select id="rt-paper-preset" name="paper_preset" class="form-control">
                             @foreach($presets as $value => $label)
                                 <option value="{{ $value }}" @selected(old('paper_preset', $paperPreset) === $value)>{{ $label }}</option>
@@ -34,13 +34,13 @@
                     </div>
 
                     <div id="rt-paper-custom-wrap" class="{{ old('paper_preset', $paperPreset) === 'custom' ? '' : 'hidden' }}">
-                        <label class="form-label">Lebar Custom (mm)</label>
+                        <label class="form-label">{{ __('commerce.rt_paper_custom_width') }}</label>
                         <input type="number" id="rt-paper-width" name="paper_width_custom" class="form-control"
                                value="{{ old('paper_width_custom', $config['paper_width']) }}" min="30" max="120" step="1">
                     </div>
 
                     <div>
-                        <label class="form-label">Ukuran Huruf (pt)</label>
+                        <label class="form-label">{{ __('commerce.rt_font_size') }}</label>
                         <input type="number" id="rt-font-size" name="font_size" class="form-control"
                                value="{{ old('font_size', $config['font_size']) }}" min="6" max="16" step="0.5" required>
                     </div>
@@ -50,17 +50,17 @@
                     {{-- Header --}}
                     <div class="border border-slate-200 rounded-lg p-3">
                         <div class="font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                            <i data-lucide="panel-top"></i> Header
+                            <i data-lucide="panel-top"></i> {{ __('commerce.rt_section_header') }}
                         </div>
                         <div class="space-y-2 text-sm">
                             @foreach([
-                                'show_logo'         => 'Logo',
-                                'show_mitra'        => 'Nama Mitra',
-                                'show_cabang'       => 'Cabang',
-                                'show_cabang_phone' => 'No. Telpon Cabang',
-                                'show_date'         => 'Tanggal Transaksi',
-                                'show_invoice'      => 'No. Invoice',
-                                'show_customer'     => 'Nama Pelanggan',
+                                'show_logo'         => __('commerce.rt_show_logo'),
+                                'show_mitra'        => __('commerce.rt_show_mitra'),
+                                'show_cabang'       => __('commerce.rt_show_cabang'),
+                                'show_cabang_phone' => __('commerce.rt_show_cabang_phone'),
+                                'show_date'         => __('commerce.rt_show_date'),
+                                'show_invoice'      => __('commerce.rt_show_invoice'),
+                                'show_customer'     => __('commerce.rt_show_customer'),
                             ] as $key => $label)
                                 <label class="flex items-center gap-2 cursor-pointer">
                                     <input type="checkbox" class="form-check" data-section="{{ $key }}"
@@ -74,16 +74,16 @@
                     {{-- Footer --}}
                     <div class="border border-slate-200 rounded-lg p-3">
                         <div class="font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                            <i data-lucide="panel-bottom"></i> Footer
+                            <i data-lucide="panel-bottom"></i> {{ __('commerce.rt_section_footer') }}
                         </div>
                         <div class="space-y-2 text-sm">
                             @foreach([
-                                'show_subtotal'    => 'Sub Total',
-                                'show_discount'    => 'Diskon',
-                                'show_tax'         => 'PPN',
-                                'show_shipping'    => 'Biaya Kirim',
-                                'show_grand_total' => 'Grand Total',
-                                'show_paid'        => 'Dibayar & Kembali',
+                                'show_subtotal'    => __('commerce.rt_show_subtotal'),
+                                'show_discount'    => __('commerce.rt_show_discount'),
+                                'show_tax'         => __('commerce.rt_show_tax'),
+                                'show_shipping'    => __('commerce.rt_show_shipping'),
+                                'show_grand_total' => __('commerce.rt_show_grand_total'),
+                                'show_paid'        => __('commerce.rt_show_paid'),
                             ] as $key => $label)
                                 <label class="flex items-center gap-2 cursor-pointer">
                                     <input type="checkbox" class="form-check" data-section="{{ $key }}"
@@ -96,16 +96,16 @@
                 </div>
 
                 <div>
-                    <label class="form-label">Catatan Kaki</label>
+                    <label class="form-label">{{ __('commerce.rt_footer_note') }}</label>
                     <input type="text" id="rt-footer-note" name="footer_note" class="form-control"
                            value="{{ old('footer_note', $config['footer_note']) }}" maxlength="200"
-                           placeholder="mis. Terima kasih atas kunjungan Anda">
+                           placeholder="{{ __('commerce.rt_footer_note_placeholder') }}">
                 </div>
             </div>
 
             <div class="border-t border-slate-200 p-4 flex justify-end gap-2">
                 <button type="submit" class="btn btn-primary" @disabled(!$canUpdate)>
-                    <i data-lucide="save"></i> Simpan
+                    <i data-lucide="save"></i> {{ __('common.save') }}
                 </button>
             </div>
         </form>
@@ -113,13 +113,13 @@
         {{-- ==================== Pratinjau ==================== --}}
         <div class="card">
             <div class="card-header flex items-center justify-between gap-2">
-                <span class="flex items-center gap-2"><i data-lucide="eye"></i> Pratinjau</span>
+                <span class="flex items-center gap-2"><i data-lucide="eye"></i> {{ __('commerce.preview') }}</span>
                 <div class="flex items-center gap-2">
                     <button type="button" id="rt-print" class="btn btn-primary btn-sm">
-                        <i data-lucide="printer"></i> Cetak
+                        <i data-lucide="printer"></i> {{ __('commerce.print') }}
                     </button>
                     <button type="button" id="rt-pdf" class="btn btn-secondary btn-sm">
-                        <i data-lucide="file-down"></i> Simpan PDF
+                        <i data-lucide="file-down"></i> {{ __('commerce.save_pdf') }}
                     </button>
                 </div>
             </div>
@@ -186,7 +186,7 @@
                 pdfBtn.addEventListener('click', async () => {
                     pdfBtn.disabled = true;
                     try {
-                        await window.ReceiptActions.savePdf(currentReceipt(), 'Template-Bukti-Transaksi.pdf');
+                        await window.ReceiptActions.savePdf(currentReceipt(), '{{ __('commerce.rt_pdf_filename') }}.pdf');
                     } catch (e) {
                         window.ReceiptActions.printReceipt(currentReceipt());
                     } finally {

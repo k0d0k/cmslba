@@ -29,31 +29,31 @@ class SellingController extends BaseCrudController
 
     protected function title(): string
     {
-        return 'Penjualan';
+        return __('commerce.sellings');
     }
 
     protected function fields(): array
     {
         return [
-            ['name' => 'invoice_number', 'type' => 'string', 'label' => 'No. Invoice', 'nullable' => false, 'unique' => true],
-            ['name' => 'customer_id', 'type' => 'integer', 'label' => 'ID Pelanggan', 'nullable' => true],
-            ['name' => 'cabang_id', 'type' => 'relation', 'label' => 'Cabang', 'nullable' => true,
+            ['name' => 'invoice_number', 'type' => 'string', 'label' => __('commerce.invoice_number'), 'nullable' => false, 'unique' => true],
+            ['name' => 'customer_id', 'type' => 'integer', 'label' => __('commerce.customer_id'), 'nullable' => true],
+            ['name' => 'cabang_id', 'type' => 'relation', 'label' => __('commerce.branch'), 'nullable' => true,
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
-            ['name' => 'transaction_date', 'type' => 'date', 'label' => 'Tanggal', 'nullable' => false],
-            ['name' => 'due_date', 'type' => 'date', 'label' => 'Jatuh Tempo', 'nullable' => true],
-            ['name' => 'subtotal', 'type' => 'decimal', 'label' => 'Subtotal', 'nullable' => false, 'default' => 0],
-            ['name' => 'discount', 'type' => 'decimal', 'label' => 'Diskon', 'nullable' => false, 'default' => 0],
-            ['name' => 'tax', 'type' => 'decimal', 'label' => 'Pajak', 'nullable' => false, 'default' => 0],
-            ['name' => 'shipping_cost', 'type' => 'decimal', 'label' => 'Biaya Kirim', 'nullable' => false, 'default' => 0],
-            ['name' => 'grand_total', 'type' => 'decimal', 'label' => 'Total', 'nullable' => false, 'default' => 0],
-            ['name' => 'paid_amount', 'type' => 'decimal', 'label' => 'Dibayar', 'nullable' => false, 'default' => 0],
-            ['name' => 'payment_status', 'type' => 'select', 'label' => 'Status Bayar', 'nullable' => false, 'default' => 'unpaid',
-                'options' => ['unpaid' => 'Belum Bayar', 'partial' => 'Sebagian', 'paid' => 'Lunas']],
-            ['name' => 'payment_channel', 'type' => 'select', 'label' => 'Metode', 'nullable' => true,
-                'options' => ['cash' => 'Tunai', 'transfer' => 'Transfer', 'qr' => 'QRIS']],
-            ['name' => 'status', 'type' => 'select', 'label' => 'Status', 'nullable' => false, 'default' => 'draft',
-                'options' => ['draft' => 'Draft', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan']],
-            ['name' => 'notes', 'type' => 'text', 'label' => 'Catatan', 'nullable' => true],
+            ['name' => 'transaction_date', 'type' => 'date', 'label' => __('commerce.transaction_date'), 'nullable' => false],
+            ['name' => 'due_date', 'type' => 'date', 'label' => __('commerce.due_date'), 'nullable' => true],
+            ['name' => 'subtotal', 'type' => 'decimal', 'label' => __('commerce.subtotal'), 'nullable' => false, 'default' => 0],
+            ['name' => 'discount', 'type' => 'decimal', 'label' => __('commerce.discount'), 'nullable' => false, 'default' => 0],
+            ['name' => 'tax', 'type' => 'decimal', 'label' => __('commerce.tax'), 'nullable' => false, 'default' => 0],
+            ['name' => 'shipping_cost', 'type' => 'decimal', 'label' => __('commerce.shipping_cost'), 'nullable' => false, 'default' => 0],
+            ['name' => 'grand_total', 'type' => 'decimal', 'label' => __('commerce.total'), 'nullable' => false, 'default' => 0],
+            ['name' => 'paid_amount', 'type' => 'decimal', 'label' => __('commerce.paid_amount'), 'nullable' => false, 'default' => 0],
+            ['name' => 'payment_status', 'type' => 'select', 'label' => __('commerce.payment_status'), 'nullable' => false, 'default' => 'unpaid',
+                'options' => ['unpaid' => __('commerce.pay_unpaid'), 'partial' => __('commerce.pay_partial'), 'paid' => __('commerce.pay_paid')]],
+            ['name' => 'payment_channel', 'type' => 'select', 'label' => __('commerce.payment_method'), 'nullable' => true,
+                'options' => ['cash' => __('commerce.channel_cash'), 'transfer' => __('commerce.channel_transfer'), 'qr' => __('commerce.channel_qr')]],
+            ['name' => 'status', 'type' => 'select', 'label' => __('commerce.status'), 'nullable' => false, 'default' => 'draft',
+                'options' => ['draft' => __('commerce.status_draft'), 'completed' => __('commerce.status_completed'), 'cancelled' => __('commerce.status_cancelled')]],
+            ['name' => 'notes', 'type' => 'text', 'label' => __('commerce.notes'), 'nullable' => true],
         ];
     }
 
@@ -121,7 +121,7 @@ class SellingController extends BaseCrudController
 
         if (! $this->canEditRow($record)) {
             return redirect()->route($this->routeName . '.index')
-                ->with('error', 'Transaksi selesai & lunas tidak dapat diubah.');
+                ->with('error', __('commerce.msg_locked_completed'));
         }
 
         return view($this->formView ?: $this->view . '.form', [
@@ -139,7 +139,7 @@ class SellingController extends BaseCrudController
 
         if (! $this->canEditRow($record)) {
             return redirect()->route($this->routeName . '.index')
-                ->with('error', 'Transaksi selesai & lunas tidak dapat diubah.');
+                ->with('error', __('commerce.msg_locked_completed'));
         }
 
         $request->validate($this->rules($record->id));
@@ -156,10 +156,10 @@ class SellingController extends BaseCrudController
 
         if (! $this->canDeleteRow($record)) {
             if (request()->wantsJson()) {
-                return response()->json(['ok' => false, 'message' => 'Transaksi ini tidak dapat dihapus.'], 422);
+                return response()->json(['ok' => false, 'message' => __('commerce.msg_cannot_delete')], 422);
             }
 
-            return back()->with('error', 'Transaksi ini tidak dapat dihapus.');
+            return back()->with('error', __('commerce.msg_cannot_delete'));
         }
 
         $record->delete();

@@ -81,10 +81,10 @@
             {{-- Interval Hari (khusus laporan barang kadaluarsa) --}}
             @if(!empty($withExpiredDays))
                 <div>
-                    <label class="form-label" for="report-expired-days">Interval Hari (Kadaluarsa)</label>
+                    <label class="form-label" for="report-expired-days">{{ __('commerce.report_filter_expired_days') }}</label>
                     <input id="report-expired-days" type="number" step="1" min="1" name="expired_days"
                         value="{{ $filters['expired_days'] ?? 30 }}"
-                        placeholder="contoh: 30"
+                        placeholder="{{ __('commerce.report_example_days') }}"
                         class="form-control">
                 </div>
             @endif
@@ -92,10 +92,10 @@
             {{-- Jumlah Minimal Stok (khusus laporan stok habis) --}}
             @if(!empty($withMinStock))
                 <div>
-                    <label class="form-label" for="report-min-stock">Jumlah Minimal Stok</label>
+                    <label class="form-label" for="report-min-stock">{{ __('commerce.report_filter_min_stock') }}</label>
                     <input id="report-min-stock" type="number" step="0.01" min="0" name="min_stock"
                         value="{{ $filters['min_stock'] ?? '' }}"
-                        placeholder="contoh: 5"
+                        placeholder="{{ __('commerce.report_example_qty') }}"
                         class="form-control">
                 </div>
             @endif
@@ -108,7 +108,7 @@
                         class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                         @checked(!empty($filters['with_invoice_detail']))>
                     <label class="form-label mb-0 cursor-pointer" for="report-invoice-detail">
-                        Tampilkan rincian per invoice
+                        {{ __('commerce.report_show_invoice_detail') }}
                     </label>
                 </div>
             @endif
