@@ -10,6 +10,7 @@ use Modules\Setting\Models\Setting;
 use Modules\Sina\Models\AiProviderConfig;
 use Modules\Sina\Models\AiTopup;
 use Modules\Sina\Models\AiUsageRecord;
+use Modules\Sina\Services\SinaAccountService;
 use Modules\Sina\Services\SinaChatService;
 use Modules\Sina\Services\SinaCreditService;
 use Illuminate\Http\Request;
@@ -28,8 +29,11 @@ use Yajra\DataTables\Facades\DataTables;
  */
 class SinaController extends Controller
 {
-    public function __construct(protected SinaCreditService $credits, protected SinaChatService $chat)
-    {
+    public function __construct(
+        protected SinaCreditService $credits,
+        protected SinaChatService $chat,
+        protected SinaAccountService $accounts,
+    ) {
     }
 
     /** Cek hak akses aksi berdasarkan menu `sina_ai` di database pusat. */
@@ -50,6 +54,31 @@ class SinaController extends Controller
     protected function authorizeAbility(string $ability): void
     {
         abort_unless($this->can($ability), 403, __('messages.forbidden'));
+    }
+
+    /**
+     * Daftarkan/ambil akun SINA untuk user yang sedang login (auto-register via
+     * email). Mengembalikan akun bila berhasil, atau null bila tidak (pemanggil
+     * akan memakai API key pada konfigurasi sebagai fallback).
+     */
+    protected function ensureSinaAccount(?Mitra $mitra): ?\Modules\Sina\Models\SinaAccount
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return null;
+        }
+
+        try {
+            return $this->accounts->ensure($user, $mitra);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Token sesi akun SINA milik user aktif (dipakai sebagai Bearer ke SINA). */
+    protected function sinaBearer(?Mitra $mitra): ?string
+    {
+        return $this->ensureSinaAccount($mitra)?->token;
     }
 
     /**
@@ -131,9 +160,10 @@ class SinaController extends Controller
         $mitra = $this->resolveMitra($request);
 
         return view('sina::chat', [
-            'patient'    => $patient,
-            'mitra'      => $mitra,
-            'sinaConfig' => $mitra ? $this->chat->configFor($mitra) : null,
+            'patient'     => $patient,
+            'mitra'       => $mitra,
+            'sinaConfig'  => $mitra ? $this->chat->configFor($mitra) : null,
+            'sinaAccount' => $this->ensureSinaAccount($mitra),
         ]);
     }
 
@@ -143,7 +173,7 @@ class SinaController extends Controller
         $this->authorizeAbility('view');
         $mitra = $this->resolveMitra($request);
 
-        $models = $this->chat->models($mitra);
+        $models = $this->chat->models($mitra, $this->sinaBearer($mitra));
 
         return response()->json([
             'models'   => $models,
@@ -170,7 +200,7 @@ class SinaController extends Controller
             return response()->json($blocked, 422);
         }
 
-        $result = $this->chat->chat($mitra, $data['messages'], $data['model'] ?? null);
+        $result = $this->chat->chat($mitra, $data['messages'], $data['model'] ?? null, $this->sinaBearer($mitra));
 
         if (! $result['ok']) {
             return response()->json([
@@ -211,8 +241,9 @@ class SinaController extends Controller
         ]);
 
         $guard = $this->creditGuard($mitra);
+        $bearer = $this->sinaBearer($mitra);
 
-        return response()->stream(function () use ($mitra, $data, $guard) {
+        return response()->stream(function () use ($mitra, $data, $guard, $bearer) {
             $emit = function (array $payload): void {
                 echo 'data: ' . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
                 if (ob_get_level() > 0) {
@@ -227,7 +258,7 @@ class SinaController extends Controller
                 return;
             }
 
-            $upstream = $this->chat->streamRequest($mitra, $data['messages'], $data['model'] ?? null);
+            $upstream = $this->chat->streamRequest($mitra, $data['messages'], $data['model'] ?? null, $bearer);
             if (! $upstream) {
                 $emit(['done' => true, 'error' => __('sina.chat_upstream_error')]);
                 return;

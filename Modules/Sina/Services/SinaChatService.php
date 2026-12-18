@@ -52,10 +52,16 @@ class SinaChatService
         ];
     }
 
-    /** Header otentikasi berdasarkan konfigurasi mitra (fallback ke config). */
-    protected function authHeaders(array $cfg, string $accept = 'application/json'): array
+    /**
+     * Header otentikasi.
+     *
+     * Bila `$bearer` diberikan (token sesi akun SINA milik user), token itulah
+     * yang dipakai; jika tidak, fallback ke API key pada konfigurasi mitra
+     * maupun config global.
+     */
+    protected function authHeaders(array $cfg, string $accept = 'application/json', ?string $bearer = null): array
     {
-        $key = $cfg['api_key'] ?: config('lbacloud.sina.api_key');
+        $key = $bearer ?: ($cfg['api_key'] ?: config('lbacloud.sina.api_key'));
 
         return array_filter([
             'Accept'        => $accept,
@@ -67,13 +73,13 @@ class SinaChatService
     /**
      * Ambil daftar model dari SINA. Mengembalikan array id model.
      */
-    public function models(?Mitra $mitra): array
+    public function models(?Mitra $mitra, ?string $bearer = null): array
     {
         $cfg = $this->configFor($mitra);
 
         try {
             $res = $this->client->get($cfg['base_url'] . '/api/models', [
-                'headers' => $this->authHeaders($cfg),
+                'headers' => $this->authHeaders($cfg, 'application/json', $bearer),
             ]);
         } catch (\Throwable $e) {
             return [];
@@ -103,13 +109,13 @@ class SinaChatService
      * @param  array<int, array{role:string, content:string}>  $messages
      * @return array{ok:bool, content:?string, usage:?array, model:?string, error:?string, status:int}
      */
-    public function chat(?Mitra $mitra, array $messages, ?string $model = null): array
+    public function chat(?Mitra $mitra, array $messages, ?string $model = null, ?string $bearer = null): array
     {
         $cfg = $this->configFor($mitra);
 
         try {
             $res = $this->client->post($cfg['base_url'] . '/api/chat/completions', [
-                'headers' => $this->authHeaders($cfg),
+                'headers' => $this->authHeaders($cfg, 'application/json', $bearer),
                 'json'    => [
                     'model'    => $model ?: $cfg['model'],
                     'messages' => $messages,
@@ -153,13 +159,13 @@ class SinaChatService
      *
      * @param  array<int, array{role:string, content:string}>  $messages
      */
-    public function streamRequest(?Mitra $mitra, array $messages, ?string $model = null): ?\Psr\Http\Message\ResponseInterface
+    public function streamRequest(?Mitra $mitra, array $messages, ?string $model = null, ?string $bearer = null): ?\Psr\Http\Message\ResponseInterface
     {
         $cfg = $this->configFor($mitra);
 
         try {
             return $this->client->post($cfg['base_url'] . '/api/chat/completions', [
-                'headers' => $this->authHeaders($cfg, 'text/event-stream'),
+                'headers' => $this->authHeaders($cfg, 'text/event-stream', $bearer),
                 'json'    => [
                     'model'          => $model ?: $cfg['model'],
                     'messages'       => $messages,

@@ -80,6 +80,7 @@ return [
     // ----- SINA Chat Console -----
     'chat_console_hint'    => 'Ask SINA AI freely on behalf of tenant :mitra. Each reply consumes the tenant SINA credits.',
     'chat_patient_system'  => 'You are SINA AI, the LBA Cloud medical assistant. Help analyze the patient laboratory (LBA) examination results concisely, accurately, and professionally. Patient context: :patient.',
+    'chat_connected_as'    => 'Connected as :email',
     'chat_role_you'        => 'You',
     'chat_role_sina'       => 'SINA',
     'chat_thinking'        => 'SINA is composing a reply...',

@@ -80,6 +80,7 @@ return [
     // ----- Konsol Chat SINA -----
     'chat_console_hint'    => 'Ajukan pertanyaan bebas kepada SINA AI bagi pihak mitra :mitra. Setiap balasan menggunakan kredit SINA mitra.',
     'chat_patient_system'  => 'Anda ialah SINA AI, pembantu perubatan LBA Cloud. Bantu analisis keputusan pemeriksaan makmal (LBA) pesakit secara ringkas, tepat, dan profesional. Konteks pesakit: :patient.',
+    'chat_connected_as'    => 'Berhubung sebagai :email',
     'chat_role_you'        => 'Anda',
     'chat_role_sina'       => 'SINA',
     'chat_thinking'        => 'SINA sedang menyusun jawapan...',

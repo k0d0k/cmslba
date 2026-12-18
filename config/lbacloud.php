@@ -124,6 +124,9 @@ return [
         'api_key'  => env('SINA_API_KEY'),
         'model'    => env('SINA_MODEL', 'Sina-latest'),
         'timeout'  => (int) env('SINA_TIMEOUT', 120),
+        // Bila aktif, email user yang membuka Chat SINA didaftarkan otomatis
+        // (auto-register) di SINA dan dipakai sebagai akun sesi percakapan.
+        'auto_register' => (bool) env('SINA_AUTO_REGISTER', true),
     ],
     /*|--------------------------------------------------------------------------
     | Koneksi cpanel

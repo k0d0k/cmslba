@@ -13,6 +13,12 @@
                         &middot; {{ __('common.patient_number') }}: {{ $patient->patient_number }}
                     @endif
                 </p>
+                @if(! empty($sinaAccount))
+                    <p class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                        <i data-lucide="mail-check" class="w-3.5 h-3.5"></i>
+                        {{ __('sina.chat_connected_as', ['email' => $sinaAccount->email]) }}
+                    </p>
+                @endif
             </div>
             <a href="{{ url()->previous() }}" class="btn btn-secondary btn-sm">
                 <i data-lucide="arrow-left"></i> {{ __('common.back') }}
