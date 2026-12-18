@@ -20,7 +20,7 @@
 
     <div class="card nw-full">
         <div class="card-header flex items-center justify-between gap-3">
-            <span>{{ $title }} &middot; Q&amp;A</span>
+            <span>{{ $title }} &middot; {{ __('product_knowledge.q_and_a') }}</span>
             <div class="flex items-center gap-2">
                 <a href="{{ route($routeName . '.create') }}" class="btn btn-primary btn-sm">
                     <i data-lucide="plus"></i> {{ __('common.add') }}
@@ -35,12 +35,12 @@
             <div class="relative">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                 <input type="search" id="faq-search" class="form-control pl-9"
-                       placeholder="{{ __('common.search') }} pertanyaan/ jawaban...">
+                       placeholder="{{ __('product_knowledge.search_placeholder') }}">
             </div>
 
             <div id="faq-list" class="space-y-2">
                 @forelse($records as $item)
-                    @php($brandLabel = optional($item->brand)->name ?: 'Informasi Umum')
+                    @php($brandLabel = optional($item->brand)->name ?: __('product_knowledge.general_info'))
                     <details class="faq-item border border-slate-200 rounded-lg overflow-hidden"
                              data-search="{{ \Illuminate\Support\Str::lower(strip_tags($brandLabel . ' ' . $item->question . ' ' . $item->answer)) }}">
                         <summary class="flex items-center gap-3 px-4 py-3 cursor-pointer bg-slate-50 hover:bg-slate-100">
