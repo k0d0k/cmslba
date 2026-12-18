@@ -27,6 +27,7 @@
             <table class="js-datatable w-full display"
                    data-dt-url="{{ route($routeName . '.data') }}"
                    data-dt-columns='@json($columns)'
+                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
                    data-dt-actions="{{ $hasActions ? '1' : '0' }}">
                 <thead>
                     <tr>

@@ -48,6 +48,7 @@
             <table class="js-datatable w-full display"
                    data-dt-url="{{ route('admin.audit.data', $filters) }}"
                    data-dt-columns='@json($columns)'
+                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
                    data-dt-actions="0">
                 <thead>
                     <tr>

@@ -247,14 +247,21 @@ function dataTableColumnTitle(dt, table, index, column) {
     return fallback || `Kolom ${index}`;
 }
 
-function initColumnToggle(dt, table, columns) {
+function initColumnToggle(dt, table, columns, hiddenColumns = []) {
     if (!columns.length) return;
 
     const t = (window.LB && window.LB.dt) || {};
     const label = t.columns ?? 'Kolom';
+    // Kolom yang disembunyikan default (ditentukan per modul via $hiddenColumns).
+    const hidden = new Set(hiddenColumns);
     const items = [];
     for (let i = 1; i <= columns.length; i++) {
-        items.push({ idx: i, title: dataTableColumnTitle(dt, table, i, columns[i - 1]) });
+        const column = columns[i - 1] || {};
+        items.push({
+            idx: i,
+            title: dataTableColumnTitle(dt, table, i, column),
+            hidden: hidden.has(column.name) || hidden.has(column.data),
+        });
     }
 
     const ddId = 'dt-colvis-' + Math.random().toString(36).slice(2, 8);
@@ -272,23 +279,36 @@ function initColumnToggle(dt, table, columns) {
             </div>
             ${items.map((it) => `
                 <label class="flex items-center gap-2 px-2 py-1.5 rounded text-sm text-slate-600 hover:bg-slate-100 cursor-pointer">
-                    <input type="checkbox" class="form-check js-colvis-toggle" data-col="${it.idx}" checked>
+                    <input type="checkbox" class="form-check js-colvis-toggle" data-col="${it.idx}"${it.hidden ? '' : ' checked'}>
                     <span class="truncate">${it.title}</span>
                 </label>`).join('')}
         </div>`;
 
+    // Terapkan kolom yang disembunyikan default: checkbox tidak tercentang harus
+    // benar-benar menyembunyikan kolomnya (tanpa memicu request server baru).
+    const anyHidden = items.some((it) => it.hidden);
+    items.forEach((it) => {
+        if (it.hidden) dt.column(it.idx).visible(false, false);
+    });
+    if (anyHidden) dt.columns.adjust();
+
     const checkboxes = Array.from(wrap.querySelectorAll('.js-colvis-toggle'));
+
+    const setVisibility = (idx, visible) => {
+        dt.column(idx).visible(visible, false);
+        dt.columns.adjust();
+    };
 
     const setAll = (visible) => {
         checkboxes.forEach((cb) => {
             cb.checked = visible;
-            dt.column(parseInt(cb.dataset.col, 10)).visible(visible);
+            setVisibility(parseInt(cb.dataset.col, 10), visible);
         });
     };
 
     checkboxes.forEach((cb) => {
         cb.addEventListener('change', () => {
-            dt.column(parseInt(cb.dataset.col, 10)).visible(cb.checked);
+            setVisibility(parseInt(cb.dataset.col, 10), cb.checked);
         });
     });
 
@@ -368,6 +388,17 @@ async function initDataTables() {
 
         const hasActions = table.dataset.dtActions === '1';
 
+        // Kolom yang disembunyikan default (per modul), dipisah koma atau JSON.
+        let hiddenColumns = [];
+        try {
+            hiddenColumns = JSON.parse(table.dataset.dtHiddenColumns || '[]');
+        } catch (e) {
+            hiddenColumns = String(table.dataset.dtHiddenColumns || '')
+                .split(',')
+                .map((name) => name.trim())
+                .filter(Boolean);
+        }
+
         const cols = [
             { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, width: '40px' },
             ...columns,
@@ -403,7 +434,7 @@ async function initDataTables() {
         });
 
         // Tombol pemilih kolom di kanan atas (semua menu yang memakai DataTables).
-        initColumnToggle(dt, table, columns);
+        initColumnToggle(dt, table, columns, hiddenColumns);
     });
 }
 

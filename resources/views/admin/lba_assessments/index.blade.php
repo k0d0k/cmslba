@@ -87,6 +87,7 @@
             <table class="js-datatable w-full display"
                    data-dt-url="{{ route($routeName . '.data', $activeFilters) }}"
                    data-dt-columns='@json($columns)'
+                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
                    data-dt-actions="1">
                 <thead>
                     <tr>

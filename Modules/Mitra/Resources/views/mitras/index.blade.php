@@ -32,6 +32,7 @@
             <table class="js-datatable w-full display"
                    data-dt-url="{{ route('admin.mitras.data') }}"
                    data-dt-columns='@json($columns)'
+                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
                    data-dt-actions="{{ $hasActions ? '1' : '0' }}">
                 <thead>
                     <tr>

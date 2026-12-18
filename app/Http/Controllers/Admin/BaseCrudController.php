@@ -24,6 +24,11 @@ abstract class BaseCrudController extends Controller
     protected string $title = 'Data';
     protected string $menuKey = '';
     protected array $fields = [];
+    /**
+     * Nama kolom yang disembunyikan secara default pada tabel index.
+     * Dapat diatur per modul (subclass cukup mengisi property ini).
+     */
+    protected array $hiddenColumns = [];
     protected bool $hasCabang = false;
 
     protected function menuService(): MenuService
@@ -243,6 +248,7 @@ abstract class BaseCrudController extends Controller
             'canDelete' => $this->can('delete'),
             'canViewActions' => $this->rowActionsVisibleToView(),
             'indexActions' => $this->indexActions(),
+            'hiddenColumns' => $this->hiddenColumns,
         ]);
     }
 
