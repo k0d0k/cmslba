@@ -74,6 +74,11 @@ class AssessmentController extends BaseCrudController
     {
         $this->authorizeAbility('view');
 
+        // Tombol Kelola Template hanya untuk role principal (admin_principal &
+        // user_principal); mitra tidak melihat tombol ini.
+        $user = $this->user();
+        $canManageTemplates = $user && $user->isPrincipal();
+
         return view($this->view . '.index', [
             'title' => $this->title(),
             'routeName' => $this->routeName,
@@ -81,7 +86,7 @@ class AssessmentController extends BaseCrudController
             'filterCabangs' => Cabang::orderBy('name')->get(),
             'hiddenColumns' => $this->hiddenColumns,
             'canCreate' => $this->can('create'),
-            'canManageTemplates' => $this->can('create') || $this->can('update'),
+            'canManageTemplates' => $canManageTemplates,
         ]);
     }
 
