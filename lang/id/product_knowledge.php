@@ -11,6 +11,8 @@ return [
     'attachment'  => 'Lampiran',
     'is_active'   => 'Aktif',
     'created_by'  => 'Dibuat Oleh',
+    'language'    => 'Bahasa',
+    'content_multilingual_hint' => 'Isi konten untuk ketiga bahasa. Tampilan Q&A mengikuti bahasa aktif yang dipilih di top bar.',
 
     // ==================== Tampilan Q&A ====================
     'faq_button'         => 'Lihat Q&A',

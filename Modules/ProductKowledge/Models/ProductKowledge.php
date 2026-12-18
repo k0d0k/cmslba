@@ -14,7 +14,7 @@ class ProductKowledge extends Model
 
     protected $table = 'product_kowledges';
 
-    protected $fillable = ['slug', 'brand_id', 'question', 'answer', 'attachment', 'is_active', 'created_by'];
+    protected $fillable = ['slug', 'lang_id', 'group_key', 'brand_id', 'question', 'answer', 'attachment', 'is_active', 'created_by'];
 
     protected $casts = [
         'is_active' => 'boolean',

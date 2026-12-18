@@ -11,6 +11,8 @@ return [
     'attachment'  => 'Attachment',
     'is_active'   => 'Active',
     'created_by'  => 'Created By',
+    'language'    => 'Language',
+    'content_multilingual_hint' => 'Fill in the content for all three languages. The Q&A view follows the active language selected in the top bar.',
 
     // ==================== Q&A view ====================
     'faq_button'         => 'View Q&A',
