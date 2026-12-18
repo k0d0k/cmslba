@@ -26,7 +26,7 @@ use Modules\Pelanggan\Models\Pelanggan;
 class AppointmentController extends BaseCrudController
 {
     /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
-    protected array $hiddenColumns = [];
+    protected array $hiddenColumns = ['starts_at','ends_at'];
     protected string $model = Appointment::class;
     protected string $view = 'admin.appointments';
     protected string $routeName = 'admin.appointments';

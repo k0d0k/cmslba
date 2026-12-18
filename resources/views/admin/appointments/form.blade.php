@@ -37,7 +37,7 @@
         };
     @endphp
 
-    <div class="card max-w-3xl">
+    <div class="card w-full">
         <div class="card-header">{{ $record ? __('common.edit') : __('common.add') }} {{ $title }}</div>
 
         <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="card-body space-y-4">

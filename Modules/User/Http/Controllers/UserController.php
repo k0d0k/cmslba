@@ -15,7 +15,7 @@ use Spatie\Permission\Models\Role;
 class UserController extends BaseCrudController
 {
     /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
-    protected array $hiddenColumns = [];
+    protected array $hiddenColumns = ['is_active'];
     protected string $model = User::class;
     protected string $routeName = 'admin.users';
     protected string $menuKey = 'users';
