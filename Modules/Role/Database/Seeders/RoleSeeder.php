@@ -5,7 +5,7 @@ namespace Modules\Role\Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-class MenuSeeder extends Seeder
+class RoleSeeder extends Seeder
 {
     public function run(): void
     {
