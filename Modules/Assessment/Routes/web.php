@@ -10,6 +10,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         $controller = AssessmentController::class;
 
         Route::get('assessments', [$controller, 'index'])->name('assessments.index');
+        Route::get('assessments/data', [$controller, 'data'])->name('assessments.data');
         Route::get('assessments/create', [$controller, 'create'])->name('assessments.create');
         Route::post('assessments', [$controller, 'store'])->name('assessments.store');
         Route::post('assessments/microscope', [$controller, 'microscope'])->name('assessments.microscope');

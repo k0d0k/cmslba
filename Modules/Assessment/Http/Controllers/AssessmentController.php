@@ -4,6 +4,7 @@ namespace Modules\Assessment\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -16,9 +17,11 @@ use Modules\Assessment\Entities\AssessmentTemplate;
 use Modules\Assessment\Entities\AssessmentTemplateVersion;
 use Modules\Assessment\Entities\PatientAssessment;
 use Modules\Appointments\Models\Appointment;
+use Modules\Cabang\Models\Cabang;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
+use Yajra\DataTables\Facades\DataTables;
 
 class AssessmentController extends BaseCrudController
 {
@@ -36,20 +39,76 @@ class AssessmentController extends BaseCrudController
         return __('assessment.title');
     }
 
+    /** Filter index: cabang + periode tanggal (default hari ini). */
+    protected function filters(Request $request): array
+    {
+        $today = now()->toDateString();
+
+        return [
+            'branch_id'  => $request->input('branch_id'),
+            'start_date' => $request->input('start_date', $today),
+            'end_date'   => $request->input('end_date', $today),
+        ];
+    }
+
+    /** Query daftar assessment dengan filter cabang + periode tanggal. */
+    protected function query()
+    {
+        $filters = $this->filters(request());
+
+        $query = PatientAssessment::query()
+            ->with(['pelanggan', 'template.category', 'branch'])
+            ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
+
+        if (! empty($filters['start_date'])) {
+            $query->where('assessment_date', '>=', Carbon::parse($filters['start_date'])->startOfDay());
+        }
+        if (! empty($filters['end_date'])) {
+            $query->where('assessment_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
+        }
+
+        return $query->orderByDesc('assessment_date');
+    }
+
     public function index()
     {
         $this->authorizeAbility('view');
 
-        $assessments = PatientAssessment::with(['pelanggan', 'template.category', 'appointment'])
-            ->orderByDesc('assessment_date')
-            ->paginate(20);
-
         return view($this->view . '.index', [
             'title' => $this->title(),
-            'assessments' => $assessments,
+            'routeName' => $this->routeName,
+            'filters' => $this->filters(request()),
+            'filterCabangs' => Cabang::orderBy('name')->get(),
+            'hiddenColumns' => $this->hiddenColumns,
             'canCreate' => $this->can('create'),
             'canManageTemplates' => $this->can('create') || $this->can('update'),
         ]);
+    }
+
+    /** DataTables daftar assessment (filter mengikuti form index). */
+    public function data()
+    {
+        $this->authorizeAbility('view');
+
+        $dt = DataTables::eloquent($this->query())->addIndexColumn();
+
+        $dt->addColumn('patient_name', fn ($row) => optional($row->pelanggan)->name ?: '-');
+        $dt->addColumn('template_name', fn ($row) => optional($row->template)->name ?: '-');
+        $dt->addColumn('branch_name', fn ($row) => optional($row->branch)->name ?: '-');
+        $dt->editColumn('assessment_date', fn ($row) => optional($row->assessment_date)->format('d/m/Y H:i'));
+        $dt->editColumn('status', fn ($row) => '<span class="badge badge-secondary">' . e($row->status) . '</span>');
+
+        $dt->filterColumn('patient_name', fn ($q, $kw) => $q->whereHas('pelanggan', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        $dt->filterColumn('template_name', fn ($q, $kw) => $q->whereHas('template', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        $dt->filterColumn('branch_name', fn ($q, $kw) => $q->whereHas('branch', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+
+        $dt->addColumn('actions', fn ($row) => '<a class="btn btn-secondary btn-sm" href="'
+            . route($this->routeName . '.show', $row->getRouteKey()) . '">'
+            . '<i data-lucide="eye"></i> ' . __('common.view') . '</a>');
+
+        $dt->rawColumns(['status', 'actions']);
+
+        return $dt->toJson();
     }
 
     public function create()

@@ -3,6 +3,81 @@
 @section('title', $title)
 
 @section('content')
+    @php
+        $columns = [
+            ['data' => 'assessment_number', 'name' => 'assessment_number'],
+            ['data' => 'patient_name', 'name' => 'patient_name'],
+            ['data' => 'template_name', 'name' => 'template_name'],
+            ['data' => 'branch_name', 'name' => 'branch_name'],
+            ['data' => 'assessment_date', 'name' => 'assessment_date'],
+            ['data' => 'status', 'name' => 'status'],
+        ];
+        $headers = [
+            __('assessment.number'),
+            __('assessment.patient'),
+            __('assessment.template'),
+            __('common.branch'),
+            __('assessment.date'),
+            __('common.status'),
+        ];
+        $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+        $toPickerDate = function ($value): string {
+            if (blank($value)) {
+                return '';
+            }
+
+            try {
+                return \Illuminate\Support\Carbon::parse($value)->format('Y-m-d');
+            } catch (\Throwable) {
+                return '';
+            }
+        };
+    @endphp
+
+    {{-- Filter daftar assessment --}}
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ route($routeName . '.index') }}"
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                <div>
+                    <label class="form-label">{{ __('common.branch') }}</label>
+                    <select name="branch_id" class="form-control">
+                        <option value="">{{ __('common.all_branches') }}</option>
+                        @foreach($filterCabangs as $c)
+                            <option value="{{ $c->id }}" @selected((string) ($filters['branch_id'] ?? '') === (string) $c->id)>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="assessment-start-date">{{ __('appointments.date_from') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="assessment-start-date" type="date" name="start_date" lang="{{ app()->getLocale() }}"
+                               value="{{ $toPickerDate($filters['start_date'] ?? null) }}" class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="assessment-end-date">{{ __('appointments.date_to') }}</label>
+                    <div class="appointment-date-picker">
+                        <input id="assessment-end-date" type="date" name="end_date" lang="{{ app()->getLocale() }}"
+                               value="{{ $toPickerDate($filters['end_date'] ?? null) }}" class="form-control appointment-date-input">
+                        <button type="button" class="appointment-date-trigger" data-open-date-picker
+                                aria-label="{{ __('appointments.open_date_picker') }}">
+                            <i data-lucide="calendar-days" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>
+                    <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary btn-sm"><i data-lucide="rotate-ccw"></i> {{ __('common.reset') }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header flex flex-wrap items-center justify-between gap-3">
             <span>{{ $title }}</span>
@@ -15,36 +90,24 @@
                 @endif
             </div>
         </div>
+
         <div class="card-body !p-0">
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b bg-slate-50 text-left text-slate-600">
-                            <th class="p-3">{{ __('assessment.number') }}</th>
-                            <th class="p-3">{{ __('assessment.patient') }}</th>
-                            <th class="p-3">{{ __('assessment.template') }}</th>
-                            <th class="p-3">{{ __('assessment.date') }}</th>
-                            <th class="p-3">{{ __('common.status') }}</th>
-                            <th class="p-3">{{ __('common.actions') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($assessments as $assessment)
-                            <tr class="border-b">
-                                <td class="p-3 font-medium">{{ $assessment->assessment_number }}</td>
-                                <td class="p-3">{{ optional($assessment->pelanggan)->name ?: optional($assessment->template)->name ?: '-' }}</td>
-                                <td class="p-3">{{ optional($assessment->template)->name ?: '-' }}</td>
-                                <td class="p-3">{{ optional($assessment->assessment_date)->format('d/m/Y H:i') ?: '-' }}</td>
-                                <td class="p-3"><span class="badge badge-secondary">{{ $assessment->status }}</span></td>
-                                <td class="p-3"><a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.show', $assessment->getRouteKey()) }}"><i data-lucide="eye"></i> {{ __('common.view') }}</a></td>
-                            </tr>
-                        @empty
-                            <tr><td class="p-8 text-center text-slate-400" colspan="6">{{ __('assessment.empty_assessments') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div class="p-4">{{ $assessments->links() }}</div>
+            <table class="js-datatable w-full display"
+                   data-dt-url="{{ route($routeName . '.data', $activeFilters) }}"
+                   data-dt-columns='@json($columns)'
+                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
+                   data-dt-actions="1">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        @foreach($headers as $h)
+                            <th>{{ $h }}</th>
+                        @endforeach
+                        <th>{{ __('common.actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
         </div>
     </div>
 @endsection

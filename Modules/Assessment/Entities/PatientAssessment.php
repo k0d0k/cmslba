@@ -34,6 +34,11 @@ class PatientAssessment extends AssessmentModel
         return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'pelanggan_id');
     }
 
+    public function branch()
+    {
+        return $this->belongsTo(\Modules\Cabang\Models\Cabang::class, 'branch_id');
+    }
+
     public function appointment()
     {
         return $this->belongsTo(\Modules\Appointments\Models\Appointment::class, 'appointment_id');
