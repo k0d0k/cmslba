@@ -29,6 +29,8 @@ use Yajra\DataTables\Facades\DataTables;
  */
 class SinaController extends Controller
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     public function __construct(
         protected SinaCreditService $credits,
         protected SinaChatService $chat,
@@ -144,6 +146,7 @@ class SinaController extends Controller
             'canManagePrice' => $isPrincipal && $this->can('update'),
             'providers'      => $this->providerOptions(),
             'sinaConfig'     => $mitra ? $this->chat->configFor($mitra) : null,
+            'hiddenColumns'  => $this->hiddenColumns,
         ]);
     }
 

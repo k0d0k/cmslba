@@ -26,6 +26,9 @@ use Modules\Commerce\Services\InventoryService;
  */
 class BuyingController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = BuyingHeader::class;
     protected string $view = 'admin.crud';
     protected string $formView = 'commerce::form';

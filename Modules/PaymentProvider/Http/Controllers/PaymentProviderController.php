@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
  */
 class PaymentProviderController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = \Modules\PaymentProvider\Models\PaymentProvider::class;
     protected string $view = 'admin.crud';
     protected string $routeName = 'admin.payment_providers';

@@ -28,6 +28,9 @@ use Modules\Pelanggan\Models\Pelanggan;
  */
 class ReturnController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = CommerceReturnHeader::class;
     protected string $view = 'admin.crud';
     protected string $formView = 'commerce::return_form';

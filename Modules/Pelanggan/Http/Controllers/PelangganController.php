@@ -22,6 +22,8 @@ use Spatie\Permission\Models\Role;
 
 class PelangganController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     protected string $model = Pelanggan::class;
     protected string $view = 'admin.crud';
     /** Form khusus modul Pelanggan (layouts berkelompok: identitas, kontak, alamat, status, akun). */

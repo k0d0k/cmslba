@@ -13,6 +13,8 @@ use Modules\Lba\Models\LbaReportVersion;
  */
 class LbaReportVersionController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     protected string $model = LbaReportVersion::class;
     protected string $view = 'admin.lba';
     protected string $routeName = 'admin.lba_report_versions';

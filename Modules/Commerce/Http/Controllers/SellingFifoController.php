@@ -15,6 +15,9 @@ use Modules\Commerce\Models\StockBatch;
  */
 class SellingFifoController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = SellingFifo::class;
     protected string $view = 'admin.crud';
     protected string $routeName = 'admin.selling_fifo';

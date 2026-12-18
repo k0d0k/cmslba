@@ -9,6 +9,9 @@ use App\Http\Controllers\Admin\BaseCrudController;
  */
 class ModuleController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = \Modules\ModuleRegistry\Models\Module::class;
     protected string $routeName = 'admin.modules';
     protected string $menuKey = 'modules';

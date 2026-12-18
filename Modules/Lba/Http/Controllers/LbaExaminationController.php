@@ -37,6 +37,8 @@ use Yajra\DataTables\Facades\DataTables;
  */
 class LbaExaminationController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     protected string $model = Appointment::class;
     protected string $view = 'admin.lba_examinations';
     protected string $routeName = 'admin.lba_examinations';

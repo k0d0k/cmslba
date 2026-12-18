@@ -22,6 +22,9 @@ use Modules\Pelanggan\Models\Pelanggan;
 
 class AssessmentController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = PatientAssessment::class;
     protected string $view = 'admin.assessments';
     protected string $routeName = 'admin.assessments';

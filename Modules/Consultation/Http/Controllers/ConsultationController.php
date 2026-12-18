@@ -30,6 +30,9 @@ use Yajra\DataTables\Facades\DataTables;
  */
 class ConsultationController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = Appointment::class;
     protected string $view = 'admin.consultations';
     protected string $routeName = 'admin.consultations';

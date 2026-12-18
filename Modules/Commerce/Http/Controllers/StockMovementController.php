@@ -24,6 +24,9 @@ use Modules\Commerce\Services\InventoryService;
  */
 class StockMovementController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = StockMovement::class;
     protected string $view = 'admin.crud';
     protected string $formView = 'commerce::stock_movement_form';

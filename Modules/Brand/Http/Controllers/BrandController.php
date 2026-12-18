@@ -6,6 +6,9 @@ use App\Http\Controllers\Admin\BaseCrudController;
 
 class BrandController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = \Modules\Brand\Models\Brand::class;
     protected string $view = 'admin.crud';
     protected string $routeName = 'admin.brand';

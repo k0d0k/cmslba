@@ -13,6 +13,8 @@ use Modules\Lba\Models\LbaReview;
  */
 class LbaReviewController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     protected string $model = LbaReview::class;
     protected string $view = 'admin.lba';
     protected string $routeName = 'admin.lba_reviews';

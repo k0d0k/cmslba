@@ -17,6 +17,9 @@ use Yajra\DataTables\Facades\DataTables;
 
 class MitraController extends Controller
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     public function __construct(protected TenantService $tenant)
     {
     }
@@ -49,6 +52,7 @@ class MitraController extends Controller
             'canCreate' => $this->can('create'),
             'canUpdate' => $this->can('update'),
             'canDelete' => $this->can('delete'),
+            'hiddenColumns' => $this->hiddenColumns,
         ]);
     }
 

@@ -10,6 +10,9 @@ use Modules\User\Models\User;
 
 class ProductKowledgeController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = \Modules\ProductKowledge\Models\ProductKowledge::class;
     protected string $view = 'admin.crud';
     protected string $formView = 'product_knowledge::form';

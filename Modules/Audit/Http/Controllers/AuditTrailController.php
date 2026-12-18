@@ -18,6 +18,8 @@ use Yajra\DataTables\Facades\DataTables;
  */
 class AuditTrailController extends Controller
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     /** Cek hak akses berdasarkan menu `audit_trail`. */
     protected function can(string $ability): bool
     {
@@ -50,6 +52,7 @@ class AuditTrailController extends Controller
                 'to'    => $request->query('to'),
             ],
             'events' => $this->eventOptions(),
+            'hiddenColumns' => $this->hiddenColumns,
         ]);
     }
 

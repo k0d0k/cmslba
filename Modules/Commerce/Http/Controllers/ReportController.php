@@ -31,6 +31,9 @@ use Modules\User\Models\User;
  */
 class ReportController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $menuKey = 'commerce_reports';
 
     /* ------------------------------------------------------------------ */

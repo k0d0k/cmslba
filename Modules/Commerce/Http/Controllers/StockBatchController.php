@@ -15,6 +15,9 @@ use Modules\Commerce\Models\StockBatch;
  */
 class StockBatchController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = StockBatch::class;
     protected string $view = 'admin.crud';
     protected string $routeName = 'admin.stock_batches';

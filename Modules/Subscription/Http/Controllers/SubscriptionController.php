@@ -13,6 +13,8 @@ use Illuminate\Validation\Rule;
  */
 class SubscriptionController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     protected string $model = Subscription::class;
     protected string $routeName = 'admin.subscriptions';
     protected string $menuKey = 'subscriptions';

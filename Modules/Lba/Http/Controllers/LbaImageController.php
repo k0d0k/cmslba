@@ -13,6 +13,8 @@ use Modules\Lba\Models\LbaImage;
  */
 class LbaImageController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
     protected string $model = LbaImage::class;
     protected string $view = 'admin.lba';
     protected string $routeName = 'admin.lba_images';

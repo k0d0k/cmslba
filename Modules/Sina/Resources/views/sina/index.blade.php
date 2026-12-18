@@ -245,7 +245,7 @@
                             <table class="js-datatable w-full display"
                                    data-dt-url="{{ route('admin.sina.data', ['mitra' => $mitra->slug]) }}"
                                    data-dt-columns='@json($usageColumns)'
-                                   data-dt-hidden-columns='@json($hiddenUsageColumns ?? [])'
+                                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
                                    data-dt-actions="0">
                                 <thead>
                                     <tr>
@@ -316,7 +316,7 @@
                             <table class="js-datatable w-full display"
                                    data-dt-url="{{ route('admin.sina.topups', ['mitra' => $mitra->slug]) }}"
                                    data-dt-columns='@json($topupColumns)'
-                                   data-dt-hidden-columns='@json($hiddenTopupColumns ?? [])'
+                                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
                                    data-dt-actions="0">
                                 <thead>
                                     <tr>

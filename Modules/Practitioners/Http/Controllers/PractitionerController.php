@@ -15,6 +15,9 @@ use Modules\Practitioners\Models\PractitionerAuditLog;
  */
 class PractitionerController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = Practitioner::class;
     protected string $view = 'admin.crud';
     protected string $routeName = 'admin.practitioners';

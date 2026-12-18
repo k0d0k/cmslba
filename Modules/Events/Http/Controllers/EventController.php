@@ -17,6 +17,9 @@ use Modules\Mitra\Models\Mitra;
  */
 class EventController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = Event::class;
     protected string $view = 'events::crud';
     protected string $routeName = 'admin.events';

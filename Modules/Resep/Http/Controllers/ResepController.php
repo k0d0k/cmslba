@@ -22,6 +22,9 @@ use Modules\Resep\Models\PatientResepDetail;
  */
 class ResepController extends BaseCrudController
 {
+    /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
+    protected array $hiddenColumns = [];
+
     protected string $model = \Modules\Resep\Models\PatientResep::class;
     protected string $view = 'admin.crud';
     protected string $formView = 'admin.resep.form';
