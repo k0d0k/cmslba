@@ -21,6 +21,6 @@ Route::middleware(['web', 'auth', 'tenant'])
             Route::get('roles', [$controller, 'index'])->name('roles.index');
             Route::post('roles', [$controller, 'store'])->name('roles.store');
             Route::get('roles/{role}/assign', [$controller, 'assign'])->name('roles.assign');
-            Route::post('roles/{role}/assign', [$controller, 'assign.save'])->name('roles.assign.save');
+            Route::post('roles/{role}/assign', [$controller, 'saveAssign'])->name('roles.assign.save');
         });
     });
