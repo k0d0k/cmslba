@@ -5,6 +5,8 @@ return [
     'create_title' => 'Create Patient Assessment',
     'detail_title' => 'Assessment Details',
     'saved' => 'Patient assessment saved successfully.',
+    'duplicate_title' => 'Duplicate Assessment',
+    'duplicate_assessment' => 'Assessment :patient is already registered with :number.',
     'patient_dashboard' => 'Patient Dashboard',
     'appointments_tab' => 'Appointments',
     'assessments_tab' => 'Assessment',

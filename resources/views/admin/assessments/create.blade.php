@@ -30,7 +30,8 @@
                     <div class="grid gap-4 md:grid-cols-3">
                         <div>
                             <label class="form-label" for="patient_id">{{ __('assessment.patient') }}</label>
-                            <select class="form-control" id="patient_id" name="patient_id" required>
+                            <select class="form-control js-select2" id="patient_id" name="patient_id" required
+                                    data-placeholder="{{ __('assessment.select_patient') }}" data-allow-clear="1">
                                 <option value="">{{ __('assessment.select_patient') }}</option>
                                 @foreach($patients as $patient)
                                     <option value="{{ $patient->id }}" @selected((string) old('patient_id', $selectedPatientId) === (string) $patient->id)>{{ $patient->name }} · {{ $patient->patient_number ?: $patient->phone ?: $patient->id }}</option>
@@ -43,7 +44,7 @@
                                 <option value="">{{ __('assessment.select_appointment') }}</option>
                                 @foreach($appointments as $appointment)
                                     <option value="{{ $appointment->id }}" data-patient-id="{{ $appointment->pelanggan_id ?: $appointment->patient_id }}" @selected((string) old('appointment_id', $selectedAppointmentId) === (string) $appointment->id)>
-                                        {{ optional($appointment->starts_at)->format('d/m/Y H:i') }} · {{ optional($appointment->patient)->name ?: optional($appointment->pelanggan)->name ?: '-' }} · {{ optional($appointment->serviceType)->name ?: '' }}
+                                        {{ optional($appointment->booking_date)->format('d/m/Y') ?: '-' }} · {{ $appointment->no_urut ?: '-' }} · {{ optional($appointment->patient)->patient_number ?: '-' }} · {{ optional($appointment->patient)->name ?: '-' }}
                                     </option>
                                 @endforeach
                             </select>
@@ -413,4 +414,16 @@
             }
         })();
     </script>
+
+    @if(session('swal_error'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                window.Swal?.fire({
+                    icon: 'warning',
+                    title: @json(__('assessment.duplicate_title')),
+                    text: @json(session('swal_error')),
+                });
+            });
+        </script>
+    @endif
 @endsection

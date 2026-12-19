@@ -5,6 +5,8 @@ return [
     'create_title' => 'Buat Penilaian Pesakit',
     'detail_title' => 'Butiran Penilaian',
     'saved' => 'Penilaian pesakit berjaya disimpan.',
+    'duplicate_title' => 'Penilaian Berganda',
+    'duplicate_assessment' => 'Penilaian :patient sudah didaftarkan dengan :number.',
     'patient_dashboard' => 'Papan Pemuka Pesakit',
     'appointments_tab' => 'Temu Janji',
     'assessments_tab' => 'Penilaian',

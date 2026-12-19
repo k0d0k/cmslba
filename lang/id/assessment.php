@@ -5,6 +5,8 @@ return [
     'create_title' => 'Buat Assessment Pasien',
     'detail_title' => 'Detail Assessment',
     'saved' => 'Assessment pasien berhasil disimpan.',
+    'duplicate_title' => 'Assessment Ganda',
+    'duplicate_assessment' => 'Assessment :patient sudah terdaftar dengan :number.',
     'patient_dashboard' => 'Dashboard Pasien',
     'appointments_tab' => 'Janji Temu',
     'assessments_tab' => 'Assessment',

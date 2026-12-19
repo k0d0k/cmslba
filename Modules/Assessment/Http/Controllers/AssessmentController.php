@@ -107,9 +107,20 @@ class AssessmentController extends BaseCrudController
         $dt->filterColumn('template_name', fn ($q, $kw) => $q->whereHas('template', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         $dt->filterColumn('branch_name', fn ($q, $kw) => $q->whereHas('branch', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
 
-        $dt->addColumn('actions', fn ($row) => '<a class="btn btn-secondary btn-sm" href="'
-            . route($this->routeName . '.show', $row->getRouteKey()) . '">'
-            . '<i data-lucide="eye"></i> ' . __('common.view') . '</a>');
+        $dt->addColumn('actions', function ($row) {
+            $show = '<a class="btn btn-secondary btn-sm" href="'
+                . route($this->routeName . '.show', $row->getRouteKey()) . '">'
+                . '<i data-lucide="eye"></i> ' . e(__('common.view')) . '</a>';
+
+            $edit = '';
+            if ($this->can('update')) {
+                $edit = '<a class="btn btn-primary btn-sm" href="'
+                    . route($this->routeName . '.edit', $row->getRouteKey()) . '">'
+                    . '<i data-lucide="pencil"></i> ' . e(__('common.edit')) . '</a>';
+            }
+
+            return '<div class="flex items-center gap-2">' . $show . $edit . '</div>';
+        });
 
         $dt->rawColumns(['status', 'actions']);
 
@@ -129,7 +140,7 @@ class AssessmentController extends BaseCrudController
             ->get();
 
         $appointments = Appointment::with(['patient', 'branch', 'serviceType', 'status'])
-            ->orderByDesc('starts_at')
+            ->orderByDesc('booking_date')
             ->limit(500)
             ->get();
 
@@ -204,6 +215,14 @@ class AssessmentController extends BaseCrudController
         ]);
 
         $patient = $this->patientsQuery()->findOrFail($data['patient_id']);
+
+        // Cegah assessment ganda: pasien (pelanggan_id/patient_id) yang sama sudah ada.
+        if ($existing = $this->findExistingAssessmentForPatient($patient)) {
+            return back()
+                ->withInput()
+                ->with('swal_error', $this->duplicateAssessmentMessage($patient, $existing));
+        }
+
         $version = AssessmentTemplateVersion::with(['template', 'sections.questions.options'])
             ->where('status', 'published')
             ->whereHas('template', fn ($q) => $q->where('status', 'published'))
@@ -480,7 +499,7 @@ class AssessmentController extends BaseCrudController
             ->get();
 
         $appointments = Appointment::with(['patient', 'branch', 'serviceType', 'status'])
-            ->orderByDesc('starts_at')
+            ->orderByDesc('booking_date')
             ->limit(500)
             ->get();
 
@@ -779,6 +798,32 @@ class AssessmentController extends BaseCrudController
         $uuid = $this->activeMitraUuid();
 
         return $uuid ? $query->where('mitra_uuid', $uuid) : $query;
+    }
+
+    /**
+     * Assessment yang sudah ada untuk pasien (pelanggan_id/patient_id) yang sama;
+     * null bila belum ada.
+     */
+    private function findExistingAssessmentForPatient(Pelanggan $patient): ?PatientAssessment
+    {
+        return PatientAssessment::query()
+            ->where(function ($q) use ($patient) {
+                $q->where('pelanggan_id', $patient->id)
+                    ->orWhere('patient_id', (string) $patient->id);
+            })
+            ->orderByDesc('assessment_date')
+            ->first();
+    }
+
+    /** Pesan SweetAlert saat assessment pasien sudah terdaftar. */
+    private function duplicateAssessmentMessage(Pelanggan $patient, PatientAssessment $existing): string
+    {
+        $label = trim(($patient->patient_number ?: $patient->id) . ' ' . $patient->name);
+
+        return __('assessment.duplicate_assessment', [
+            'patient' => $label,
+            'number'  => $existing->assessment_number ?: $existing->id,
+        ]);
     }
 
     private function activeMitraUuid(): ?string
