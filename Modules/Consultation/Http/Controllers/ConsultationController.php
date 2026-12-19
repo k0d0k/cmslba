@@ -46,17 +46,14 @@ class ConsultationController extends BaseCrudController
     /** id jenis layanan "Konsultasi" pada master appointments_service_type (= 1). */
     protected const CONSULTATION_SERVICE_ID = 1;
 
-    /** Nama status konsultasi "Terjadwal" pada master consultation_status. */
-    protected const STATUS_SCHEDULED = 'Terjadwal';
-
-    /** id status konsultasi "Terjadwal" (= 1) pada master consultation_status. */
-    protected const STATUS_SCHEDULED_ID = 1;
-
     /** Nama status konsultasi "Sedang Berlangsung" pada master consultation_status. */
     protected const STATUS_IN_PROGRESS = 'Sedang Berlangsung';
 
     /** id status konsultasi "Sedang Berlangsung" (= 2) pada master consultation_status. */
     protected const STATUS_IN_PROGRESS_ID = 2;
+
+    /** Nama status konsultasi "Selesai" pada master consultation_status. */
+    protected const STATUS_DONE = 'Selesai';
 
     /** id status konsultasi "Selesai" (= 3) pada master consultation_status. */
     protected const STATUS_DONE_ID = 3;
@@ -298,6 +295,14 @@ class ConsultationController extends BaseCrudController
             ->orderBy('name')
             ->get();
 
+        // Status default pada form: konsultasi yang baru dimulai (Sedang
+        // Berlangsung) diarahkan ke "Selesai" agar saat disimpan sesi langsung
+        // ditutup. Status final yang sudah tersimpan (mis. Dibatalkan) tetap dipakai.
+        $existingStatusId = (int) optional($existing)->status;
+        $statusDefaultId = ($existingStatusId && $existingStatusId !== self::STATUS_IN_PROGRESS_ID)
+            ? $existingStatusId
+            : self::STATUS_DONE_ID;
+
         return view($this->view . '.form', [
             'title'           => __('consultation.start_title'),
             'routeName'       => $this->routeName,
@@ -312,7 +317,7 @@ class ConsultationController extends BaseCrudController
             'statuses'        => ConsultationStatus::orderBy('id')->get(),
             'histories'       => $histories,
             'startedAt'       => $startedAt,
-            'defaultStatusId' => self::STATUS_SCHEDULED_ID,
+            'defaultStatusId' => $statusDefaultId,
             'defaultBranch'   => session('active_cabang_id') ?: $appointment->branch_id,
             'redirectTo'      => request()->query('redirect'),
         ]);
@@ -489,9 +494,10 @@ class ConsultationController extends BaseCrudController
             ? Carbon::parse($data['started_at'])
             : ($existing?->started_at ?: ($appointment->starts_at ?: now()));
 
-        // Status konsultasi: pakai pilihan pada form, default "Terjadwal".
+        // Status konsultasi: pakai pilihan pada form, default "Selesai" agar
+        // sesi yang disimpan langsung ditutup.
         $status = ConsultationStatus::find($data['status'] ?? null)
-            ?? ConsultationStatus::firstOrCreate(['name' => self::STATUS_SCHEDULED]);
+            ?? ConsultationStatus::firstOrCreate(['name' => self::STATUS_DONE]);
 
         $consultation = Consultation::updateOrCreate(
             ['appointment_id' => $appointment->id],

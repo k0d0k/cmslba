@@ -12,7 +12,7 @@
         $typeDefault = old('type', optional($existing)->type ?? $appointment->service_type_id);
         $branchDefault = old('branch_id', optional($existing)->branch_id ?? $defaultBranch);
         $eventDefault = old('events_id', optional($existing)->events_id ?? $appointment->events_id);
-        $statusDefault = old('status', optional($existing)->status ?? ($defaultStatusId ?? 1));
+        $statusDefault = old('status', $defaultStatusId ?? 1);
         $channelDefault = old('channel_id', optional($existing)->channel_id);
         $reasonDefault = old('reason', optional($existing)->reason);
         $summaryDefault = old('summary', optional($existing)->summary);
