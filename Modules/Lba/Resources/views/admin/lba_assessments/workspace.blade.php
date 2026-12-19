@@ -69,6 +69,10 @@
         .lba-ws__field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.625rem; }
         .lba-ws__label { font-size: 0.75rem; font-weight: 600; color: var(--lba-ws-muted); }
         .lba-ws__input, .lba-ws__textarea { width: 100%; padding: 0.5rem 0.625rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: #08111c; color: #fff; font-size: 0.8125rem; }
+        .lba-ws__input[readonly] { color: var(--lba-ws-muted); }
+        .lba-ws__inputgroup { display: flex; align-items: stretch; gap: 0.375rem; }
+        .lba-ws__inputgroup .lba-ws__input { flex: 1 1 auto; min-width: 0; }
+        .lba-ws__inputgroup .lba-ws__btn { flex: 0 0 auto; }
         .lba-ws__textarea { resize: vertical; min-height: 3.5rem; }
         .lba-ws__list { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0; list-style: none; max-height: 16rem; overflow-y: auto; }
         .lba-ws__item { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.5rem 0.625rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: rgba(255,255,255,0.03); color: var(--lba-ws-fg); font-size: 0.8125rem; text-align: left; cursor: pointer; }
@@ -437,12 +441,27 @@
                     </div>
                     <div class="lba-ws__field">
                         <label class="lba-ws__label" for="lba-ws-sample-site">{{ __('lba.ws_sample_site') }}</label>
-                        <input class="lba-ws__input" id="lba-ws-sample-site" type="text" data-ws-sample="collection_site" readonly>
-                        <span class="lba-ws__hint">{{ __('lba.ws_sample_site_hint') }}</span>
+                        @if(($sampleBranches ?? collect())->isNotEmpty())
+                            <select class="lba-ws__input" id="lba-ws-sample-site" data-ws-sample="collection_site">
+                                <option value="">{{ __('lba.ws_sample_site_select') }}</option>
+                                @foreach($sampleBranches as $branch)
+                                    <option value="{{ $branch->name }}">{{ $branch->name }}</option>
+                                @endforeach
+                            </select>
+                            <span class="lba-ws__hint">{{ __('lba.ws_sample_site_pick_hint') }}</span>
+                        @else
+                            <input class="lba-ws__input" id="lba-ws-sample-site" type="text" data-ws-sample="collection_site" readonly>
+                            <span class="lba-ws__hint">{{ __('lba.ws_sample_site_hint') }}</span>
+                        @endif
                     </div>
                     <div class="lba-ws__field">
                         <label class="lba-ws__label" for="lba-ws-sample-time">{{ __('lba.ws_sample_time') }}</label>
-                        <input class="lba-ws__input" id="lba-ws-sample-time" type="date" data-ws-sample="collected_at">
+                        <div class="lba-ws__inputgroup">
+                            <input class="lba-ws__input" id="lba-ws-sample-time" type="date" data-ws-sample="collected_at">
+                            <button class="lba-ws__btn" type="button" data-ws-sample-date-pick aria-label="{{ __('lba.ws_sample_time') }}" title="{{ __('lba.ws_sample_time') }}">
+                                <i data-lucide="calendar"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="lba-ws__field">
                         <label class="lba-ws__label" for="lba-ws-sample-prep">{{ __('lba.ws_sample_prep') }}</label>
@@ -1692,8 +1711,33 @@
                 smpTimer = setTimeout(saveSample, 800);
             }
 
-            smp.fields.forEach((f) => f.addEventListener('input', scheduleSaveSample));
+            smp.fields.forEach((f) => {
+                f.addEventListener('input', scheduleSaveSample);
+                f.addEventListener('change', scheduleSaveSample);
+            });
             if (smp.saveBtn) smp.saveBtn.addEventListener('click', saveSample);
+
+            // Pemilih tanggal pengambilan: gunakan tombol (tanpa isi manual).
+            const smpDateInput = $('[data-ws-sample="collected_at"]');
+            const smpDateBtn = $('[data-ws-sample-date-pick]');
+            if (smpDateInput) {
+                smpDateInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Tab' || e.key === 'Enter' || e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey) return;
+                    e.preventDefault();
+                });
+            }
+            if (smpDateBtn && smpDateInput) {
+                smpDateBtn.addEventListener('click', () => {
+                    if (typeof smpDateInput.showPicker === 'function') {
+                        try {
+                            smpDateInput.showPicker();
+                            return;
+                        } catch (e) { /* fallback di bawah */ }
+                    }
+                    smpDateInput.focus();
+                    smpDateInput.click();
+                });
+            }
 
             // ------------------------------------------------------------------
             // Ikat event

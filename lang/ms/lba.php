@@ -179,6 +179,8 @@ return [
     'ws_sample_type'             => 'Jenis Sampel',
     'ws_sample_site'             => 'Lokasi Pengambilan',
     'ws_sample_site_hint'        => 'Automatik mengikut mitra & cawangan yang sedang log masuk.',
+    'ws_sample_site_select'      => 'Pilih cawangan…',
+    'ws_sample_site_pick_hint'   => 'Pilih cawangan lokasi pengambilan sampel.',
     'ws_sample_time'             => 'Tarikh Pengambilan',
     'ws_sample_prep'             => 'Kaedah Preparasi',
     'ws_sample_notes'            => 'Catatan Sampel',

@@ -299,8 +299,17 @@ class LbaAssessmentController extends BaseCrudController
         foreach (['sample_type', 'preparation_method', 'notes'] as $field) {
             $sample->{$field} = $data[$field] ?? null;
         }
-        // Lokasi pengambilan mengikuti mitra & cabang yang sedang login.
-        $sample->collection_site = $this->resolveSampleSite() ?: ($data['collection_site'] ?? null);
+        // Lokasi pengambilan: admin_mitra/pemilik_mitra bebas memilih salah satu
+        // cabang; role lain mengikuti cabang yang sedang login.
+        if ($this->canPickSampleBranch()) {
+            $options = $this->sampleBranchOptions()->pluck('name')->all();
+            $site = $data['collection_site'] ?? null;
+            $sample->collection_site = in_array($site, $options, true)
+                ? $site
+                : ($options[0] ?? $this->resolveSampleSite());
+        } else {
+            $sample->collection_site = $this->resolveSampleSite() ?: ($data['collection_site'] ?? null);
+        }
         $sample->collected_at = $data['collected_at'] ?? null;
         $sample->collected_by = auth()->id();
 
@@ -719,9 +728,13 @@ class LbaAssessmentController extends BaseCrudController
         // Data pengambilan sampel (lba_examinations_sample).
         $sample = LbaExaminationSample::where('examination_id', $examination->id)->first();
 
-        // Lokasi pengambilan mengikuti mitra & cabang yang sedang login
-        // (fallback: cabang pada pemeriksaan).
-        $sampleSite = $this->resolveSampleSite() ?: optional($examination->branch)->name;
+        // Lokasi pengambilan: admin_mitra/pemilik_mitra dapat memilih salah satu
+        // cabang yang tersedia; role lain hanya mengikuti cabang yang login.
+        $sampleBranches = $this->sampleBranchOptions();
+        $sampleDefaultSite = $this->resolveSampleSite() ?: optional($examination->branch)->name;
+        $sampleSite = $sampleBranches->isNotEmpty()
+            ? (optional($sample)->collection_site ?: $sampleDefaultSite)
+            : $sampleDefaultSite;
 
         // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
         $config = [
@@ -882,6 +895,7 @@ class LbaAssessmentController extends BaseCrudController
             'currentAssessment' => $currentAssessment,
             'phasePrograms'    => $phasePrograms,
             'mitraBrands'      => $mitraBrands,
+            'sampleBranches'   => $sampleBranches,
         ]);
     }
 
@@ -1068,6 +1082,31 @@ class LbaAssessmentController extends BaseCrudController
         $user = $this->user();
 
         return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
+    }
+
+    /** Apakah user boleh memilih cabang untuk lokasi pengambilan sampel. */
+    protected function canPickSampleBranch(): bool
+    {
+        $user = $this->user();
+
+        return $user && $user->hasAnyRole(['admin_mitra', 'pemilik_mitra']);
+    }
+
+    /** Daftar cabang yang boleh dipilih untuk lokasi pengambilan sampel. */
+    protected function sampleBranchOptions()
+    {
+        if (! $this->canPickSampleBranch()) {
+            return collect();
+        }
+
+        $query = Cabang::query()->orderBy('name');
+
+        $user = $this->user();
+        if ($user && ! $user->isPrincipal() && ($uuid = $this->currentMitra()?->uuid)) {
+            $query->where('mitra_uuid', $uuid);
+        }
+
+        return $query->get();
     }
 
     /** Lokasi pengambilan sampel: nama cabang aktif (cabang yang sedang login). */

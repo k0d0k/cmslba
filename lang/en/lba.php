@@ -179,6 +179,8 @@ return [
     'ws_sample_type'             => 'Sample Type',
     'ws_sample_site'             => 'Collection Site',
     'ws_sample_site_hint'        => 'Automatically follows the logged-in mitra & branch.',
+    'ws_sample_site_select'      => 'Select branch…',
+    'ws_sample_site_pick_hint'   => 'Select the branch where the sample is collected.',
     'ws_sample_time'             => 'Collection Date',
     'ws_sample_prep'             => 'Preparation Method',
     'ws_sample_notes'            => 'Sample Notes',
