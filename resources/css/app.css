@@ -148,6 +148,24 @@ body {
 .appointment-report-heading { margin: 1rem 0 1.5rem; }
 .appointment-report-heading h1 { margin: 0 0 .25rem; font-size: 1.2rem; font-weight: 700; }
 .appointment-report-heading p { margin: 0; font-size: .85rem; }
+/* Tabel info pasien & detail asesmen pada halaman cetak assessment */
+.assessment-print-info { margin: 1rem 0 1.5rem; }
+.assessment-print-info table {
+    width: 100%;
+    max-width: 34rem;
+    border-collapse: collapse;
+    font-size: .8rem;
+}
+.assessment-print-info th,
+.assessment-print-info td {
+    border: 1px solid #111827;
+    padding: .3rem .5rem;
+    vertical-align: middle;
+}
+.assessment-print-info .assessment-print-label { width: 10rem; text-align: left; font-weight: 600; }
+.assessment-print-info .assessment-print-colon { width: 1.25rem; text-align: center; }
+.assessment-print-info .assessment-print-section { text-align: left; font-weight: 700; }
+.assessment-print-info .assessment-print-value { text-align: right; }
 .appointment-report-branch { margin-top: 1.5rem; }
 .appointment-report-branch-title {
     display: flex;
