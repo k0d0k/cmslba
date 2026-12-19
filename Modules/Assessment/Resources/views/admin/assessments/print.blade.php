@@ -20,6 +20,13 @@
         }
     @endphp
 
+    {{-- Saat mencetak: sembunyikan footer layout (copyright). --}}
+    <style>
+        @media print {
+            footer { display: none !important; }
+        }
+    </style>
+
     {{-- Tombol aksi (tidak ikut tercetak) --}}
     <div class="card mb-4 appointment-report-no-print">
         <div class="card-body flex flex-wrap items-center gap-2">
