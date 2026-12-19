@@ -42,21 +42,22 @@ class Appointment extends Model
             }
         });
 
-        // Saat status menjadi "Hadir", isi no_urut bila belum ada.
+        // Isi no_urut otomatis bila belum ada (saat data dibuat).
         static::saving(function (Appointment $appointment) {
-            if ((int) $appointment->status_id === self::STATUS_HADIR && blank($appointment->no_urut)) {
-                $appointment->no_urut = static::generateNoUrut();
+            if (blank($appointment->no_urut)) {
+                $appointment->no_urut = static::generateNoUrut($appointment->booking_date);
             }
         });
     }
 
     /**
-     * Nomor urut kehadiran dengan format `yymmdd-nnn` (mis. 261130-001).
-     * Nomor urut dimulai dari 1 dan direset setiap hari sesuai tanggal kehadiran.
+     * Nomor urut pendaftaran dengan format `yymmdd-nnn` (mis. 261130-001).
+     * Nomor urut dimulai dari 1 dan direset setiap hari mengikuti tanggal
+     * `$date` (default: tanggal booking, bila kosong memakai tanggal hari ini).
      */
-    public static function generateNoUrut(): string
+    public static function generateNoUrut($date = null): string
     {
-        $prefix = now()->format('ymd');
+        $prefix = ($date ? \Illuminate\Support\Carbon::parse($date) : now())->format('ymd');
 
         $last = static::query()
             ->where('no_urut', 'like', $prefix . '-%')

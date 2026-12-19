@@ -53,7 +53,7 @@ class AppointmentController extends BaseCrudController
             ['name' => 'mitra_uuid', 'type' => 'relation', 'label' => __('common.mitra'), 'nullable' => true,
                 'hide_in_form' => true, 'hide_in_table' => true,
                 'relation' => ['name' => 'mitra', 'model' => Mitra::class, 'label' => 'name']],
-            // Nomor urut kehadiran (diisi otomatis saat status jadi "Hadir").
+            // Nomor urut pendaftaran (dibuat otomatis oleh model saat data dibuat).
             ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut'), 'nullable' => true,
                 'hide_in_form' => true],
             // Pasien: select2 dengan pencarian nama; label "Nama, (Nomor Tanggal lahir)".
@@ -137,7 +137,7 @@ class AppointmentController extends BaseCrudController
         // mitra_uuid selalu mengikuti mitra yang sedang aktif (tidak dari input form).
         $data['mitra_uuid'] = $this->currentMitra()?->uuid;
 
-// no_urut dikelola otomatis oleh model (saat status menjadi "Hadir").
+        // no_urut dikelola otomatis oleh model (dibuat saat data disimpan).
         unset($data['no_urut']);
 
         // `patient_id` lama tetap dipertahankan (char(26)); `pelanggan_id`
