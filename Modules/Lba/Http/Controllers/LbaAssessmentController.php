@@ -14,6 +14,7 @@ use Modules\Lba\Models\LbaAssessment;
 use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
+use Modules\Lba\Models\LbaExaminationAi;
 use Modules\Lba\Models\LbaExaminationEvent;
 use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
@@ -510,12 +511,29 @@ class LbaAssessmentController extends BaseCrudController
             );
         }
 
+        // Simpan hasil generate AI agar tetap tampil di tab Analisis AI.
+        $record = LbaExaminationAi::create([
+            'examination_id' => $examination->id,
+            'patient_id'     => $examination->patient_id,
+            'provider'       => 'sina',
+            'model_name'     => $result['model'],
+            'prompt'         => collect($messages)->pluck('content')->implode("\n\n"),
+            'content'        => $result['content'],
+            'usage'          => $result['usage'],
+            'credits'        => $result['billing']['credits'] ?? null,
+            'balance_after'  => $result['billing']['balance'] ?? null,
+            'requested_by'   => auth()->id(),
+        ]);
+
         return response()->json([
             'ok'      => true,
+            'id'      => $record->id,
             'content' => $result['content'],
             'usage'   => $result['usage'],
             'model'   => $result['model'],
             'billing' => $result['billing'],
+            'created_at' => optional($record->created_at)->format('d/m/Y H:i'),
+            'requested_by_name' => optional(auth()->user())->name,
         ]);
     }
 
@@ -605,6 +623,11 @@ class LbaAssessmentController extends BaseCrudController
             ->orderByDesc('created_at')
             ->get();
 
+        // Hasil analisis AI (SINA) yang tersimpan untuk pemeriksaan ini.
+        $aiResults = LbaExaminationAi::with('requester')
+            ->where('examination_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
         // Asesmen LBA untuk pemeriksaan ini (beserta relasi examination & brand).
         $assessments = LbaAssessment::with(['examination', 'brand'])
             ->where('examination_id', $examination->id)
@@ -767,6 +790,15 @@ class LbaAssessmentController extends BaseCrudController
                 'status'     => $j->status,
                 'provider'   => $j->provider,
                 'model_name' => $j->model_name,
+            ])->values(),
+            'aiResults' => $aiResults->map(fn (LbaExaminationAi $a) => [
+                'id'                => $a->id,
+                'model_name'        => $a->model_name,
+                'content'           => $a->content,
+                'credits'           => $a->credits,
+                'balance_after'     => $a->balance_after,
+                'created_at'        => optional($a->created_at)->format('d/m/Y H:i'),
+                'requested_by_name' => optional($a->requester)->name,
             ])->values(),
         ];
 

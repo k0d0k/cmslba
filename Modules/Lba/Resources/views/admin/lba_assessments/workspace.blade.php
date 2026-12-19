@@ -95,6 +95,11 @@
         .lba-ws__statusrow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
         .lba-ws__ai-result { margin-top: 0.75rem; }
         .lba-ws__ai-output { margin-bottom: 0.5rem; padding: 0.75rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: #08111c; font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 26rem; overflow-y: auto; }
+        .lba-ws__list--ai { max-height: 44rem; }
+        .lba-ws__ai-entry { padding: 0.625rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: rgba(232, 121, 249, 0.06); }
+        .lba-ws__ai-entry-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.75rem; font-weight: 600; color: var(--lba-ws-bright); }
+        .lba-ws__ai-entry-meta { font-weight: 400; color: var(--lba-ws-muted); }
+        .lba-ws__ai-entry .lba-ws__ai-output { margin-bottom: 0; }
 
         /* Kelas .hidden harus menang atas .lba-ws__* yang menetapkan display. */
         .lba-ws .hidden { display: none !important; }
@@ -629,7 +634,7 @@
                     <div class="lba-ws__ai-output" data-ws-ai-output></div>
                     <p class="lba-ws__hint" data-ws-ai-meta></p>
                 </div>
-                <ul class="lba-ws__list" data-ws-jobs></ul>
+                <ul class="lba-ws__list lba-ws__list--ai" data-ws-jobs></ul>
                 <ul class="lba-ws__list" data-ws-detections></ul>
                 <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
             </div>
@@ -687,6 +692,7 @@
                 annotations: cfg.annotations || [],
                 detections: cfg.detections || [],
                 jobs: cfg.jobs || [],
+                aiResults: cfg.aiResults || [],
                 currentImageId: (cfg.images && cfg.images.length) ? cfg.images[0].id : null,
                 tool: 'select',
                 selectedId: null,
@@ -990,13 +996,38 @@
                 els.jobsList.innerHTML = '';
                 els.detectionsList.innerHTML = '';
 
+                const saved = state.aiResults || [];
                 const jobs = currentJobs();
-                if (!jobs.length) {
+                if (!saved.length && !jobs.length) {
                     const li = document.createElement('li');
                     li.className = 'lba-ws__empty';
                     li.textContent = labels.aiJobsEmpty || '-';
                     els.jobsList.appendChild(li);
                 } else {
+                    // Hasil generate AI yang tersimpan (dari tab Analisis AI).
+                    saved.forEach((r) => {
+                        const li = document.createElement('li');
+                        li.className = 'lba-ws__ai-entry';
+
+                        const head = document.createElement('div');
+                        head.className = 'lba-ws__ai-entry-head';
+                        const title = document.createElement('span');
+                        title.textContent = r.model_name || 'AI';
+                        const meta = document.createElement('span');
+                        meta.className = 'lba-ws__ai-entry-meta';
+                        meta.textContent = [r.requested_by_name, r.created_at].filter(Boolean).join(' · ');
+                        head.appendChild(title);
+                        head.appendChild(meta);
+
+                        const body = document.createElement('div');
+                        body.className = 'lba-ws__ai-output';
+                        body.textContent = r.content || '';
+
+                        li.appendChild(head);
+                        li.appendChild(body);
+                        els.jobsList.appendChild(li);
+                    });
+
                     jobs.forEach((j) => {
                         const li = document.createElement('li');
                         li.className = 'lba-ws__item';
@@ -2144,6 +2175,19 @@
                             els.aiMeta.textContent = parts.length ? ((labels.aiMeta || '') + ': ' + parts.join(' · ')) : '';
                         }
                         if (els.aiResult) els.aiResult.classList.remove('hidden');
+
+                        // Tampilkan hasil yang tersimpan pada daftar Analisis AI.
+                        state.aiResults.unshift({
+                            id: json.id,
+                            model_name: json.model,
+                            content: json.content,
+                            credits: json.billing ? json.billing.credits : null,
+                            balance_after: json.billing ? json.billing.balance : null,
+                            created_at: json.created_at,
+                            requested_by_name: json.requested_by_name,
+                        });
+                        renderAi();
+
                         setAiStatus('', false);
                     } catch (err) {
                         setAiStatus(err.message || labels.aiError || 'error', true);
