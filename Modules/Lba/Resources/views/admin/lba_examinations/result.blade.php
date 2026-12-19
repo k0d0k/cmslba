@@ -32,6 +32,43 @@
             }
             return $val ?? ($a->answer_text ?: '-');
         };
+
+        // --- Parsing hasil Analisis AI (markdown dari lba_examinations_ai.content) ---
+        // Render markdown aman; bila commonmark tidak tersedia, fallback ke teks polos.
+        $aiMd = function (string $text): string {
+            if (trim($text) === '') return '';
+            try {
+                return \Illuminate\Support\Str::markdown($text);
+            } catch (\Throwable $e) {
+                return '<p>' . nl2br(e($text)) . '</p>';
+            }
+        };
+
+        // Pecah dokumen menjadi: intro (judul + ringkasan awal) dan kartu per
+        // bagian heading '###'. Sub-heading '####' tetap di dalam kartu.
+        $aiIntroHtml = '';
+        $aiCards = [];
+        if ($latestAi && filled($latestAi->content)) {
+            $normalized = str_replace(["\r\n", "\r"], "\n", (string) $latestAi->content);
+
+            // Pecah per heading '###'; jika tidak ada, fallback ke heading '##'.
+            $chunks = preg_split('/^###[ \t]+/m', $normalized) ?: [];
+            if (count($chunks) <= 1) {
+                $chunks = preg_split('/^##[ \t]+/m', $normalized) ?: [];
+            }
+
+            $intro = trim((string) array_shift($chunks));
+            if ($intro !== '') {
+                $aiIntroHtml = $aiMd(preg_replace('/^[ \t]*-{3,}[ \t]*$/m', '', $intro) ?: $intro);
+            }
+            foreach ($chunks as $chunk) {
+                $lines = explode("\n", $chunk);
+                // Bersihkan penanda markdown pada judul kartu (**tebal**, dsb.).
+                $heading = trim(str_replace(['**', '*', '`', '#'], '', trim((string) array_shift($lines))));
+                $body = preg_replace('/^[ \t]*-{3,}[ \t]*$/m', '', implode("\n", $lines));
+                $aiCards[] = ['heading' => $heading, 'html' => $aiMd(trim((string) $body))];
+            }
+        }
     @endphp
 
     <style>
@@ -39,6 +76,27 @@
         .lba-result-steps .step-circle { width: 28px; height: 28px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; }
         .lba-result-steps .step-line { flex: 1; height: 2px; background: #e2e8f0; }
         .ai-ring { transform: rotate(-90deg); }
+
+        /* Hasil Analisis AI: markdown yang dirapikan per kartu bagian. */
+        .lba-ai-md { font-size: 0.8125rem; line-height: 1.7; color: #334155; overflow-wrap: anywhere; }
+        .lba-ai-md > *:first-child { margin-top: 0; }
+        .lba-ai-md > *:last-child { margin-bottom: 0; }
+        .lba-ai-md p { margin: 0.4rem 0; }
+        .lba-ai-md h1, .lba-ai-md h2 { margin: 0.6rem 0 0.35rem; font-size: 0.9rem; font-weight: 700; color: #0f172a; }
+        .lba-ai-md h3 { margin: 0.6rem 0 0.35rem; font-size: 0.85rem; font-weight: 700; color: #0f172a; }
+        .lba-ai-md h4 { margin: 0.7rem 0 0.3rem; font-size: 0.8125rem; font-weight: 700; color: #1e293b; }
+        .lba-ai-md ul, .lba-ai-md ol { margin: 0.35rem 0; padding-left: 1.15rem; }
+        .lba-ai-md ul { list-style: disc; }
+        .lba-ai-md ol { list-style: decimal; }
+        .lba-ai-md li { margin: 0.2rem 0; }
+        .lba-ai-md li > ul, .lba-ai-md li > ol { margin: 0.2rem 0; }
+        .lba-ai-md strong { color: #0f172a; font-weight: 600; }
+        .lba-ai-md em { color: #475569; }
+        .lba-ai-md a { color: #4f46e5; text-decoration: underline; }
+        .lba-ai-md code { background: #f1f5f9; padding: 0.05rem 0.3rem; border-radius: 0.25rem; font-size: 0.75rem; }
+        .lba-ai-md hr { display: none; }
+        .lba-ai-md blockquote { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border-left: 3px solid #c7d2fe; background: #f8fafc; color: #475569; }
+        .lba-ai-card__title { display: flex; align-items: center; gap: 0.4rem; }
 
         /* Header laporan hanya tampil saat dicetak. */
         .lba-print-only { display: none; }
@@ -71,6 +129,8 @@
                 print-color-adjust: exact;
             }
             .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .lba-ai-card { break-inside: avoid; page-break-inside: avoid; }
+            .lba-ai-card > div:first-child { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             a[href]:after { content: none !important; }
             table { width: 100% !important; }
             img { max-width: 100% !important; }
@@ -466,7 +526,24 @@
                                 @endif
                             </div>
                             @if($latestAi && $latestAi->content)
-                                <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ $latestAi->content }}</div>
+                                @if($aiIntroHtml !== '')
+                                    <div class="lba-ai-md mb-3">{!! $aiIntroHtml !!}</div>
+                                @endif
+                                @if(! empty($aiCards))
+                                    <div class="space-y-2.5">
+                                        @foreach($aiCards as $card)
+                                            <div class="lba-ai-card rounded-lg border border-slate-200 overflow-hidden">
+                                                @if($card['heading'] !== '')
+                                                    <div class="flex items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                                                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+                                                        <span>{{ $card['heading'] }}</span>
+                                                    </div>
+                                                @endif
+                                                <div class="lba-ai-md p-3">{!! $card['html'] !!}</div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
                                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                                     <span>Model: {{ $latestAi->model_name ?: '-' }}</span>
                                     <span>Waktu: {{ $fmtDt($latestAi->created_at) }}</span>
