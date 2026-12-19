@@ -33,6 +33,9 @@ return [
     'no_staff' => 'Tiada Petugas',
     'no_service_type' => 'Tiada Jenis Perkhidmatan',
 
+    'duplicate_title'    => 'Jadual Bertindan',
+    'duplicate_schedule' => 'Jadual :patient pada :date sudah didaftarkan dengan :number',
+
     'status_scheduled'   => 'Dijadualkan',
     'status_confirmed'   => 'Disahkan',
     'status_in_progress' => 'Sedang Berlangsung',

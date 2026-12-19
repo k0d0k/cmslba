@@ -163,7 +163,48 @@ class AppointmentController extends BaseCrudController
             $request->merge(['status_id' => (string) self::STATUS_SCHEDULED_ID]);
         }
 
+        // Cegah jadwal ganda: booking_date (tanggal saja) + jenis layanan sama.
+        if ($existing = $this->findDuplicateSchedule($request)) {
+            return back()
+                ->withInput()
+                ->with('swal_error', $this->duplicateScheduleMessage($request, $existing));
+        }
+
         return parent::store($request);
+    }
+
+    /**
+     * Janji temu yang sudah terdaftar dengan tanggal (booking_date) & jenis
+     * layanan (service_type_id) yang sama; null bila tidak ada.
+     */
+    protected function findDuplicateSchedule(Request $request): ?Appointment
+    {
+        $bookingDate = $request->input('booking_date');
+        $serviceTypeId = $request->input('service_type_id');
+
+        if (blank($bookingDate) || blank($serviceTypeId)) {
+            return null;
+        }
+
+        return Appointment::query()
+            ->whereDate('booking_date', Carbon::parse($bookingDate)->toDateString())
+            ->where('service_type_id', $serviceTypeId)
+            ->first();
+    }
+
+    /** Pesan SweetAlert saat jadwal ganda terdeteksi. */
+    protected function duplicateScheduleMessage(Request $request, Appointment $existing): string
+    {
+        $patient = $request->filled('patient_id') ? Pelanggan::find($request->input('patient_id')) : null;
+        $patientLabel = $patient
+            ? trim(($patient->patient_number ?: $patient->id) . ' ' . $patient->name)
+            : '-';
+
+        return __('appointments.duplicate_schedule', [
+            'patient' => $patientLabel,
+            'date'    => Carbon::parse($request->input('booking_date'))->format('d/m/Y'),
+            'number'  => $existing->no_urut ?: $existing->id,
+        ]);
     }
 
     /**

@@ -33,6 +33,9 @@ return [
     'no_staff' => 'Tanpa Petugas',
     'no_service_type' => 'Tanpa Jenis Layanan',
 
+    'duplicate_title'    => 'Jadwal Ganda',
+    'duplicate_schedule' => 'Jadwal :patient pada :date sudah terdaftar dengan :number',
+
     'status_scheduled'   => 'Terjadwal',
     'status_confirmed'   => 'Dikonfirmasi',
     'status_in_progress' => 'Berlangsung',

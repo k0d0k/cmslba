@@ -211,4 +211,16 @@
             </div>
         </form>
     </div>
+
+    @if(session('swal_error'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                window.Swal?.fire({
+                    icon: 'warning',
+                    title: @json(__('appointments.duplicate_title')),
+                    text: @json(session('swal_error')),
+                });
+            });
+        </script>
+    @endif
 @endsection

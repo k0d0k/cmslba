@@ -33,6 +33,9 @@ return [
     'no_staff' => 'No Staff',
     'no_service_type' => 'No Service Type',
 
+    'duplicate_title'    => 'Duplicate Schedule',
+    'duplicate_schedule' => 'Schedule :patient on :date is already registered with :number',
+
     'status_scheduled'   => 'Scheduled',
     'status_confirmed'   => 'Confirmed',
     'status_in_progress' => 'In Progress',
