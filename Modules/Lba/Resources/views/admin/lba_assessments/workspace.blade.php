@@ -381,6 +381,9 @@
                 <button class="lba-ws__tab is-active" type="button" role="tab" data-ws-tab="program">
                     <i data-lucide="git-branch"></i> {{ __('lba.ws_tab_program') }}
                 </button>
+                <button class="lba-ws__tab" type="button" role="tab" data-ws-tab="sample">
+                    <i data-lucide="test-tube-2"></i> {{ __('lba.ws_tab_sample') }}
+                </button>
                 <button class="lba-ws__tab" type="button" role="tab" data-ws-tab="observation">
                     <i data-lucide="microscope"></i> {{ __('lba.ws_tab_observation') }}
                 </button>
@@ -421,6 +424,40 @@
                     </div>
                 </form>
                 <p class="lba-ws__hint">{{ __('lba.ws_program_hint') }}</p>
+            </div>
+
+            {{-- Panel: Pengambilan Sampel (lba_examinations_sample) --}}
+            <div class="lba-ws__tabpanel" data-ws-panel="sample" data-ws-sample>
+                <p class="lba-ws__block-title">{{ __('lba.ws_sample_title') }}</p>
+                <p class="lba-ws__hint mb-3">{{ __('lba.ws_sample_hint') }}</p>
+                <form data-ws-sample-form>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-sample-type">{{ __('lba.ws_sample_type') }}</label>
+                        <input class="lba-ws__input" id="lba-ws-sample-type" type="text" data-ws-sample="sample_type">
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-sample-site">{{ __('lba.ws_sample_site') }}</label>
+                        <input class="lba-ws__input" id="lba-ws-sample-site" type="text" data-ws-sample="collection_site">
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-sample-time">{{ __('lba.ws_sample_time') }}</label>
+                        <input class="lba-ws__input" id="lba-ws-sample-time" type="datetime-local" data-ws-sample="collected_at">
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-sample-prep">{{ __('lba.ws_sample_prep') }}</label>
+                        <input class="lba-ws__input" id="lba-ws-sample-prep" type="text" data-ws-sample="preparation_method">
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-sample-notes">{{ __('lba.ws_sample_notes') }}</label>
+                        <textarea class="lba-ws__textarea" id="lba-ws-sample-notes" data-ws-sample="notes"></textarea>
+                    </div>
+                    <div class="lba-ws__statusrow">
+                        <span class="lba-ws__hint" data-ws-sample-status></span>
+                        <button class="lba-ws__btn lba-ws__btn--primary" type="button" data-ws-sample-save>
+                            <i data-lucide="save"></i> {{ __('lba.ws_sample_save') }}
+                        </button>
+                    </div>
+                </form>
             </div>
 
             {{-- Panel: Observasi Mikroskopis oleh Operator --}}
@@ -1604,6 +1641,58 @@
 
             obs.fields.forEach((f) => f.addEventListener('input', scheduleSaveObservation));
             if (obs.saveBtn) obs.saveBtn.addEventListener('click', saveObservation);
+
+            // ------------------------------------------------------------------
+            // Pengambilan Sampel (lba_examinations_sample, diisi di workspace)
+            // ------------------------------------------------------------------
+            const smp = {
+                form: $('[data-ws-sample-form]'),
+                fields: $$('[data-ws-sample]'),
+                saveBtn: $('[data-ws-sample-save]'),
+                status: $('[data-ws-sample-status]'),
+            };
+            const smpLabels = (labels.sample) || {};
+
+            // Isi field sampel dari data yang sudah ada.
+            const smpData = cfg.sample || {};
+            smp.fields.forEach((f) => {
+                const key = f.dataset.wsSample;
+                if (smpData[key] != null) f.value = smpData[key];
+            });
+
+            let smpTimer = null;
+            function setSampleStatus(text, isError) {
+                if (smp.status) {
+                    smp.status.textContent = text || '';
+                    smp.status.style.color = isError ? '#ffb4c6' : '';
+                }
+            }
+
+            async function saveSample() {
+                if (!smp.form || !cfg.urls.sampleStore) return;
+                const payload = {};
+                smp.fields.forEach((f) => { payload[f.dataset.wsSample] = f.value || null; });
+                try {
+                    const res = await fetch(cfg.urls.sampleStore, {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify(payload),
+                    });
+                    if (!res.ok) throw new Error('save');
+                    setSampleStatus(smpLabels.saved || 'Tersimpan', false);
+                    setTimeout(() => setSampleStatus('', false), 2000);
+                } catch (e) {
+                    setSampleStatus(smpLabels.saveError || 'Gagal menyimpan.', true);
+                }
+            }
+
+            function scheduleSaveSample() {
+                clearTimeout(smpTimer);
+                smpTimer = setTimeout(saveSample, 800);
+            }
+
+            smp.fields.forEach((f) => f.addEventListener('input', scheduleSaveSample));
+            if (smp.saveBtn) smp.saveBtn.addEventListener('click', saveSample);
 
             // ------------------------------------------------------------------
             // Ikat event

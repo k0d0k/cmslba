@@ -17,6 +17,7 @@ return [
     'review_title'        => 'Penilaian LBA',
     'save'                => 'Simpan',
     'print'               => 'Cetak',
+    'printed_at'          => 'Dicetak pada',
     'chat_sina'           => 'Sembang SINA',
     'confirm_start'       => 'Adakah anda ingin memulakan Pemeriksaan?',
     'confirm_start_title' => 'Pengesahan',
@@ -170,6 +171,19 @@ return [
     'ws_observation_save' => 'Simpan Pemerhatian',
     'ws_observation_saved' => 'Pemerhatian disimpan.',
     'ws_observation_save_error' => 'Gagal menyimpan pemerhatian.',
+
+    // Pengambilan Sampel
+    'ws_tab_sample'              => 'Pengambilan Sampel',
+    'ws_sample_title'            => 'Data Pengambilan Sampel',
+    'ws_sample_hint'             => 'Diisi terus dalam ruang kerja ini. Hasilnya dipaparkan pada laporan/result.',
+    'ws_sample_type'             => 'Jenis Sampel',
+    'ws_sample_site'             => 'Lokasi Pengambilan',
+    'ws_sample_time'             => 'Waktu Pengambilan',
+    'ws_sample_prep'             => 'Kaedah Preparasi',
+    'ws_sample_notes'            => 'Catatan Sampel',
+    'ws_sample_save'             => 'Simpan Sampel',
+    'ws_sample_saved'            => 'Data sampel disimpan.',
+    'ws_sample_save_error'       => 'Gagal menyimpan data sampel.',
 
     // ==================== Kad Keputusan Penilaian Indikator ====================
     'ws_results_title'              => 'Keputusan Penilaian Indikator',

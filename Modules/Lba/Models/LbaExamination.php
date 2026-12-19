@@ -152,4 +152,16 @@ class LbaExamination extends Model
     {
         return $this->hasMany(LbaAnalysisJob::class, 'examination_id');
     }
+
+    /** Data pengambilan sampel (satu per pemeriksaan). */
+    public function sample(): HasOne
+    {
+        return $this->hasOne(LbaExaminationSample::class, 'examination_id');
+    }
+
+    /** Hasil analisis AI (SINA) yang tersimpan untuk pemeriksaan ini. */
+    public function aiAnalyses(): HasMany
+    {
+        return $this->hasMany(LbaExaminationAi::class, 'examination_id')->orderByDesc('created_at');
+    }
 }

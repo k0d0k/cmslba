@@ -17,6 +17,7 @@ return [
     'review_title'        => 'Penilaian LBA',
     'save'                => 'Simpan',
     'print'               => 'Cetak',
+    'printed_at'          => 'Dicetak pada',
     'chat_sina'           => 'Chat SINA',
     'confirm_start'       => 'Apakah anda ingin memulai Pemeriksaan?',
     'confirm_start_title' => 'Konfirmasi',
@@ -170,6 +171,19 @@ return [
     'ws_observation_save' => 'Simpan Observasi',
     'ws_observation_saved' => 'Observasi tersimpan.',
     'ws_observation_save_error' => 'Gagal menyimpan observasi.',
+
+    // Pengambilan Sampel
+    'ws_tab_sample'              => 'Pengambilan Sampel',
+    'ws_sample_title'            => 'Data Pengambilan Sampel',
+    'ws_sample_hint'             => 'Diisi langsung pada ruang kerja ini. Hasilnya ditampilkan pada laporan/result.',
+    'ws_sample_type'             => 'Jenis Sampel',
+    'ws_sample_site'             => 'Lokasi Pengambilan',
+    'ws_sample_time'             => 'Waktu Pengambilan',
+    'ws_sample_prep'             => 'Metode Preparasi',
+    'ws_sample_notes'            => 'Catatan Sampel',
+    'ws_sample_save'             => 'Simpan Sampel',
+    'ws_sample_saved'            => 'Data sampel tersimpan.',
+    'ws_sample_save_error'       => 'Gagal menyimpan data sampel.',
 
     // ==================== Kartu Hasil Asesmen Indikator ====================
     'ws_results_title'              => 'Hasil Asesmen Indikator',

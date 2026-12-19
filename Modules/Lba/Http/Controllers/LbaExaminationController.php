@@ -15,7 +15,9 @@ use Modules\Lba\Models\LbaAnalysisJob;
 use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
+use Modules\Lba\Models\LbaExaminationAi;
 use Modules\Lba\Models\LbaExaminationEvent;
+use Modules\Lba\Models\LbaExaminationSample;
 use Modules\Lba\Models\LbaExaminationStatus;
 use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
@@ -503,11 +505,34 @@ class LbaExaminationController extends BaseCrudController
             ->orderByDesc('created_at')
             ->get();
 
-        // Assessment klinis yang terhubung dengan pemeriksaan ini (bila ada).
+        // Assessment klinis (riwayat kesehatan) yang terhubung dengan pemeriksaan
+        // ini — dicocokkan lewat appointment, patient_id, atau pelanggan_id.
+        $patientId = $examination->patient_id;
+        $pelangganId = ($patientId !== null && is_numeric($patientId)) ? (int) $patientId : null;
+
         $patientAssessment = PatientAssessment::with(['templateVersion.sections.questions.options', 'answers.question'])
-            ->where('appointment_id', $examination->appointment_id)
+            ->where(function ($q) use ($examination, $patientId, $pelangganId) {
+                if ($examination->appointment_id) {
+                    $q->orWhere('appointment_id', $examination->appointment_id);
+                }
+                if ($patientId) {
+                    $q->orWhere('patient_id', $patientId);
+                }
+                if ($pelangganId) {
+                    $q->orWhere('pelanggan_id', $pelangganId);
+                }
+            })
             ->orderByDesc('assessment_date')
             ->first();
+
+        // Data pengambilan sampel (lba_examinations_sample).
+        $sample = LbaExaminationSample::where('examination_id', $examination->id)->first();
+
+        // Hasil analisis AI (SINA) tersimpan (lba_examinations_ai).
+        $aiAnalyses = LbaExaminationAi::where('examination_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+        $latestAi = $aiAnalyses->first();
 
         $events = LbaExaminationEvent::where('examination_id', $examination->id)
             ->orderByDesc('occurred_at')
@@ -542,6 +567,9 @@ class LbaExaminationController extends BaseCrudController
             'detections' => $detections,
             'jobs' => $jobs,
             'assessmentResults' => $assessmentResults,
+            'sample' => $sample,
+            'aiAnalyses' => $aiAnalyses,
+            'latestAi' => $latestAi,
             'events' => $events,
             'sexLabels' => $sexLabels,
             'modeLabels' => $modeLabels,

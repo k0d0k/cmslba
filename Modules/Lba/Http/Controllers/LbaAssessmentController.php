@@ -16,6 +16,7 @@ use Modules\Lba\Models\LbaDetection;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationAi;
 use Modules\Lba\Models\LbaExaminationEvent;
+use Modules\Lba\Models\LbaExaminationSample;
 use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
 use Modules\PhaseProgram\Models\PhaseProgram;
@@ -273,6 +274,47 @@ class LbaAssessmentController extends BaseCrudController
         $examination->fill($data)->save();
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Simpan data pengambilan sampel (lba_examinations_sample) untuk sebuah
+     * pemeriksaan. Satu pemeriksaan memiliki satu baris sampel.
+     */
+    public function saveSample(Request $request, $examination)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'sample_type'        => ['nullable', 'string', 'max:255'],
+            'collection_site'    => ['nullable', 'string', 'max:255'],
+            'collected_at'       => ['nullable', 'date'],
+            'preparation_method' => ['nullable', 'string', 'max:255'],
+            'notes'              => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $sample = LbaExaminationSample::firstOrNew(['examination_id' => $examination->id]);
+
+        foreach (['sample_type', 'collection_site', 'preparation_method', 'notes'] as $field) {
+            $sample->{$field} = $data[$field] ?? null;
+        }
+        $sample->collected_at = $data['collected_at'] ?? null;
+        $sample->collected_by = auth()->id();
+
+        $sample->save();
+
+        return response()->json([
+            'ok'     => true,
+            'sample' => [
+                'sample_type'        => $sample->sample_type,
+                'collection_site'    => $sample->collection_site,
+                'collected_at'       => optional($sample->collected_at)->format('Y-m-d\TH:i'),
+                'collected_at_label' => optional($sample->collected_at)->format('d/m/Y H:i'),
+                'preparation_method' => $sample->preparation_method,
+                'notes'              => $sample->notes,
+            ],
+        ]);
     }
 
     /**
@@ -672,6 +714,9 @@ class LbaAssessmentController extends BaseCrudController
                 ->get();
         }
 
+        // Data pengambilan sampel (lba_examinations_sample).
+        $sample = LbaExaminationSample::where('examination_id', $examination->id)->first();
+
         // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
         $config = [
             'examinationId'   => $examination->id,
@@ -684,6 +729,7 @@ class LbaAssessmentController extends BaseCrudController
                 'annotationDestroy' => route($this->routeName . '.annotations.destroy', [$examination->getRouteKey(), '__ID__']),
                 'imageStore'        => route($this->routeName . '.images.store', $examination->getRouteKey()),
                 'observationStore'  => route($this->routeName . '.observation.save', $examination->getRouteKey()),
+                'sampleStore'       => route($this->routeName . '.sample.save', $examination->getRouteKey()),
                 'resultStore'       => route($this->routeName . '.results.store', $examination->getRouteKey()),
                 'resultDestroy'     => route($this->routeName . '.results.destroy', [$examination->getRouteKey(), '__ID__']),
                 'resultRate'        => route($this->routeName . '.results.rate', [$examination->getRouteKey(), '__ID__']),
@@ -697,6 +743,13 @@ class LbaAssessmentController extends BaseCrudController
                 'visible_structure_description' => $examination->visible_structure_description,
                 'motion_observation'            => $examination->motion_observation,
                 'operator_observation'          => $examination->operator_observation,
+            ],
+            'sample' => [
+                'sample_type'        => optional($sample)->sample_type ?? '',
+                'collection_site'    => optional($sample)->collection_site ?? '',
+                'collected_at'       => optional(optional($sample)->collected_at)->format('Y-m-d\TH:i') ?? '',
+                'preparation_method' => optional($sample)->preparation_method ?? '',
+                'notes'              => optional($sample)->notes ?? '',
             ],
             'labels' => [
                 'sourceManual' => __('lba.source_manual_import'),
@@ -734,6 +787,13 @@ class LbaAssessmentController extends BaseCrudController
                     'save'         => __('lba.ws_observation_save'),
                     'saved'        => __('lba.ws_observation_saved'),
                     'saveError'    => __('lba.ws_observation_save_error'),
+                ],
+                'sample' => [
+                    'title'     => __('lba.ws_sample_title'),
+                    'hint'      => __('lba.ws_sample_hint'),
+                    'save'      => __('lba.ws_sample_save'),
+                    'saved'     => __('lba.ws_sample_saved'),
+                    'saveError' => __('lba.ws_sample_save_error'),
                 ],
                 'resultIndicatorRequired' => __('lba.ws_results_indicator_required'),
                 'resultColorRequired'     => __('lba.ws_results_color_required'),

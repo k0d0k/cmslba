@@ -39,11 +39,62 @@
         .lba-result-steps .step-circle { width: 28px; height: 28px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; }
         .lba-result-steps .step-line { flex: 1; height: 2px; background: #e2e8f0; }
         .ai-ring { transform: rotate(-90deg); }
+
+        /* Header laporan hanya tampil saat dicetak. */
+        .lba-print-only { display: none; }
+        .lba-print-header { border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
+        .lba-print-header h1 { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
+        .lba-print-header p { font-size: 11px; color: #475569; margin: 2px 0 0; }
+        .lba-print-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 11px; color: #334155; }
+        .lba-print-meta strong { color: #0f172a; }
+
+        /* Format ramah cetak: satu kolom, kontras jelas, kartu tidak terpotong. */
+        @media print {
+            @page { margin: 12mm; }
+            .lba-no-print { display: none !important; }
+            .lba-print-only { display: block !important; }
+            body { background: #fff !important; }
+            .grid { display: block !important; }
+            .space-y-4 > * + * { margin-top: 10px !important; }
+            .sticky { position: static !important; }
+            .card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                margin-bottom: 10px !important;
+            }
+            .card-header {
+                background: #f1f5f9 !important;
+                color: #0f172a !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            a[href]:after { content: none !important; }
+            table { width: 100% !important; }
+            img { max-width: 100% !important; }
+            footer, .admin-footer { display: none !important; }
+        }
     </style>
 
     <div class="space-y-4">
+        {{-- Header laporan (hanya tampil saat dicetak) --}}
+        <div class="lba-print-only lba-print-header">
+            <h1>{{ __('lba.title') }} &mdash; {{ __('assessment.result_title') }}</h1>
+            <p>{{ $title }}</p>
+            <div class="lba-print-meta">
+                <span>{{ __('lba.patient') }}: <strong>{{ $patientName }}</strong></span>
+                <span>{{ __('common.patient_number') }}: <strong>{{ $patientNumber }}</strong></span>
+                <span>{{ __('lba.no_urut') }}: <strong>{{ $examination->no_urut ?: '-' }}</strong></span>
+                <span>{{ __('lba.captured_at') }}: <strong>{{ $fmtDt($examination->captured_at) }}</strong></span>
+                <span>{{ __('lba.operator') }}: <strong>{{ optional($examination->operator)->name ?: '-' }}</strong></span>
+                <span>{{ __('lba.printed_at') }}: <strong>{{ now()->format('d/m/Y H:i') }}</strong></span>
+            </div>
+        </div>
+
         {{-- Header --}}
-        <div class="flex items-center justify-between">
+        <div class="lba-no-print flex items-center justify-between">
             <div>
                 <nav class="text-xs text-slate-400 mb-1">
                     <a href="{{ route($routeName . '.index') }}" class="hover:text-indigo-600">{{ __('lba.examinations') }}</a>
@@ -89,7 +140,7 @@
                 </div>
 
                 {{-- Steps --}}
-                <div class="card">
+                <div class="lba-no-print card">
                     <div class="card-body">
                         <div class="lba-result-steps flex items-center gap-2 overflow-x-auto">
                             <div class="step"><span class="step-circle bg-indigo-600 text-white">1</span><span class="text-xs text-slate-600 whitespace-nowrap">{{ __('lba.registrant') }}</span></div>
@@ -162,26 +213,32 @@
                     </div>
                 </div>
 
-                {{-- 3. Pengambilan Sampel --}}
+                {{-- 3. Pengambilan Sampel (lba_examinations_sample) --}}
                 <div class="card">
-                    <div class="card-header">3. Pengambilan Sampel</div>
+                    <div class="card-header">3. {{ __('lba.ws_sample_title') }}</div>
                     <div class="card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
-                            <label class="form-label text-xs">Jenis Sampel</label>
-                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $answerText('SAMPLE_TYPE') }}</div>
+                            <label class="form-label text-xs">{{ __('lba.ws_sample_type') }}</label>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ optional($sample)->sample_type ?: '-' }}</div>
                         </div>
                         <div>
-                            <label class="form-label text-xs">Lokasi Pengambilan</label>
-                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $answerText('COLLECTION_SITE') }}</div>
+                            <label class="form-label text-xs">{{ __('lba.ws_sample_site') }}</label>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ optional($sample)->collection_site ?: '-' }}</div>
                         </div>
                         <div>
-                            <label class="form-label text-xs">Waktu Pengambilan</label>
-                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $fmtDt($examination->captured_at) }}</div>
+                            <label class="form-label text-xs">{{ __('lba.ws_sample_time') }}</label>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $sample && $sample->collected_at ? $fmtDt($sample->collected_at) : '-' }}</div>
                         </div>
                         <div>
-                            <label class="form-label text-xs">Metode Preparasi</label>
-                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $answerText('SLIDE_PREPARATION') }}</div>
+                            <label class="form-label text-xs">{{ __('lba.ws_sample_prep') }}</label>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ optional($sample)->preparation_method ?: '-' }}</div>
                         </div>
+                        @if(optional($sample)->notes)
+                            <div class="sm:col-span-2 lg:col-span-4">
+                                <label class="form-label text-xs">{{ __('lba.ws_sample_notes') }}</label>
+                                <div class="form-control bg-slate-50 text-slate-600 text-sm whitespace-pre-line">{{ $sample->notes }}</div>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
@@ -344,7 +401,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="lba-no-print flex items-center gap-2">
                     <a href="{{ route('admin.lba_assessments.workspace', $examination->getRouteKey()) }}" class="btn btn-primary">
                         <i data-lucide="sparkles"></i> Lanjut ke Analisis AI
                     </a>
@@ -400,33 +457,23 @@
                             </div>
                         </div>
 
-                        {{-- Analisis AI --}}
+                        {{-- Hasil Analisis AI (lba_examinations_ai) --}}
                         <div class="rounded-lg border border-slate-200 p-3">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="flex items-center gap-1.5 text-sm font-semibold text-slate-700"><i data-lucide="bot" class="w-4 h-4 text-indigo-500"></i> {{ __('assessment.result_ai') }}</span>
-                                @if($aiConfidence)
-                                    <span class="badge badge-success">Confidence: {{ number_format($aiConfidence * 100, 1) }}%</span>
+                                @if($latestAi)
+                                    <span class="badge badge-success">{{ optional($latestAi->created_at)->format('d/m/Y H:i') }}</span>
                                 @endif
                             </div>
-                            <div class="flex items-center gap-3">
-                                <div class="relative h-16 w-16">
-                                    <svg class="ai-ring h-16 w-16" viewBox="0 0 36 36">
-                                        <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="3"/>
-                                        <circle cx="18" cy="18" r="15.9" fill="none" stroke="#10b981" stroke-width="3" stroke-dasharray="{{ $aiConfidence ? ($aiConfidence * 100) : 0 }}, 100" stroke-linecap="round"/>
-                                    </svg>
-                                    <div class="absolute inset-0 flex items-center justify-center text-sm font-bold text-slate-700">{{ $aiConfidence ? number_format($aiConfidence * 100, 0) . '%' : '-' }}</div>
+                            @if($latestAi && $latestAi->content)
+                                <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{{ $latestAi->content }}</div>
+                                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                                    <span>Model: {{ $latestAi->model_name ?: '-' }}</span>
+                                    <span>Waktu: {{ $fmtDt($latestAi->created_at) }}</span>
                                 </div>
-                                <div class="flex-1">
-                                    <p class="font-semibold text-slate-800">{{ $aiVerdict }}</p>
-                                    <p class="text-xs text-slate-400">
-                                        @if($detections->isNotEmpty())
-                                            {{ $detections->count() }} {{ __('lba.ws_ai_analysis') }}
-                                        @else
-                                            Tidak ditemukan indikasi abnormalitas signifikan
-                                        @endif
-                                    </p>
-                                </div>
-                            </div>
+                            @else
+                                <p class="text-xs text-slate-400">{{ __('lba.ws_ai_jobs_empty') }}</p>
+                            @endif
                             @if($detections->isNotEmpty())
                                 <div class="mt-2 max-h-32 overflow-y-auto space-y-1">
                                     @foreach($detections->take(8) as $det)
@@ -437,10 +484,6 @@
                                     @endforeach
                                 </div>
                             @endif
-                            <div class="mt-2 grid grid-cols-2 gap-1 text-xs text-slate-500">
-                                <span>Model: {{ $latestJob?->model_name ?: 'LBA-AI v1.0.0' }}</span>
-                                <span>Waktu: {{ $fmtDt($latestJob?->completed_at) }}</span>
-                            </div>
                             <p class="text-xs text-slate-400 mt-2">{{ __('lba.ws_ai_hint') }}</p>
                         </div>
 
@@ -500,7 +543,7 @@
                             <p class="text-xs text-blue-700">{{ __('assessment.result_note') }}</p>
                         </div>
 
-                        <p class="text-right text-xs text-slate-400">Dicetak pada: {{ now()->format('d/m/Y H:i') }}</p>
+                        <p class="lba-no-print text-right text-xs text-slate-400">{{ __('lba.printed_at') }}: {{ now()->format('d/m/Y H:i') }}</p>
                     </div>
                 </div>
             </div>

@@ -17,6 +17,7 @@ return [
     'review_title'        => 'LBA Assessment',
     'save'                => 'Save',
     'print'               => 'Print',
+    'printed_at'          => 'Printed at',
     'chat_sina'           => 'SINA Chat',
     'confirm_start'       => 'Do you want to start the Examination?',
     'confirm_start_title' => 'Confirmation',
@@ -170,6 +171,19 @@ return [
     'ws_observation_save' => 'Save Observation',
     'ws_observation_saved' => 'Observation saved.',
     'ws_observation_save_error' => 'Failed to save observation.',
+
+    // Sample Collection
+    'ws_tab_sample'              => 'Sample Collection',
+    'ws_sample_title'            => 'Sample Collection Data',
+    'ws_sample_hint'             => 'Entered directly in this workspace. The result is shown on the report/result.',
+    'ws_sample_type'             => 'Sample Type',
+    'ws_sample_site'             => 'Collection Site',
+    'ws_sample_time'             => 'Collection Time',
+    'ws_sample_prep'             => 'Preparation Method',
+    'ws_sample_notes'            => 'Sample Notes',
+    'ws_sample_save'             => 'Save Sample',
+    'ws_sample_saved'            => 'Sample data saved.',
+    'ws_sample_save_error'       => 'Failed to save sample data.',
 
     // ==================== Indicator Assessment Result Card ====================
     'ws_results_title'              => 'Indicator Assessment Results',
