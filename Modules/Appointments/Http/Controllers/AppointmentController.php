@@ -121,15 +121,6 @@ class AppointmentController extends BaseCrudController
             unset($field);
         }
 
-        // Status disembunyikan pada form create; default "Terjadwal".
-        foreach ($fields as &$field) {
-            if (($field['name'] ?? null) === 'status_id') {
-                $field['hide_in_form'] = true;
-                $field['default'] = self::STATUS_SCHEDULED_ID;
-            }
-        }
-        unset($field);
-
         return view($this->formView ?: $this->view . '.form', [
             'fields' => $fields,
             'routeName' => $this->routeName,
@@ -153,6 +144,12 @@ class AppointmentController extends BaseCrudController
         // menjadi FK bertipe bigint ke pelanggans.id untuk relasi yang konsisten.
         $data['pelanggan_id'] = $data['patient_id'] ?? null;
 
+        // Status disembunyikan pada form (create & edit), jadi tidak dikirim dari
+        // form edit. Jangan hapus status lama saat field ini kosong.
+        if (blank($request->input('status_id'))) {
+            unset($data['status_id']);
+        }
+
         return $data;
     }
 
@@ -161,8 +158,9 @@ class AppointmentController extends BaseCrudController
         $this->normalizeDates($request);
 
         // Status tidak dikirim dari form create (disembunyikan); default "Terjadwal".
+        // Dikirim sebagai string agar lolos aturan validasi relasi (`string`).
         if (! $request->filled('status_id')) {
-            $request->merge(['status_id' => self::STATUS_SCHEDULED_ID]);
+            $request->merge(['status_id' => (string) self::STATUS_SCHEDULED_ID]);
         }
 
         return parent::store($request);
@@ -235,7 +233,7 @@ class AppointmentController extends BaseCrudController
     {
         $this->authorizeAbility('update');
         $data = $request->validate([
-           // 'status_id' => ['required', 'integer'],
+            'status_id' => ['required', 'integer'],
             'note' => ['nullable', 'string', 'max:5000'],
         ]);
 
