@@ -163,7 +163,7 @@ class AppointmentController extends BaseCrudController
             $request->merge(['status_id' => (string) self::STATUS_SCHEDULED_ID]);
         }
 
-        // Cegah jadwal ganda: booking_date (tanggal saja) + jenis layanan sama.
+        // Cegah jadwal ganda: pasien + booking_date (tanggal saja) + jenis layanan sama.
         if ($existing = $this->findDuplicateSchedule($request)) {
             return back()
                 ->withInput()
@@ -174,19 +174,25 @@ class AppointmentController extends BaseCrudController
     }
 
     /**
-     * Janji temu yang sudah terdaftar dengan tanggal (booking_date) & jenis
-     * layanan (service_type_id) yang sama; null bila tidak ada.
+     * Janji temu yang sudah terdaftar untuk pasien yang sama (pelanggan_id/
+     * patient_id) dengan tanggal (booking_date) & jenis layanan (service_type_id)
+     * yang sama; null bila tidak ada.
      */
     protected function findDuplicateSchedule(Request $request): ?Appointment
     {
         $bookingDate = $request->input('booking_date');
         $serviceTypeId = $request->input('service_type_id');
+        $patientId = $request->input('pelanggan_id') ?: $request->input('patient_id');
 
-        if (blank($bookingDate) || blank($serviceTypeId)) {
+        if (blank($bookingDate) || blank($serviceTypeId) || blank($patientId)) {
             return null;
         }
 
         return Appointment::query()
+            ->where(function ($q) use ($patientId) {
+                $q->where('pelanggan_id', $patientId)
+                    ->orWhere('patient_id', $patientId);
+            })
             ->whereDate('booking_date', Carbon::parse($bookingDate)->toDateString())
             ->where('service_type_id', $serviceTypeId)
             ->first();

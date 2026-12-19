@@ -51,13 +51,13 @@ class Appointment extends Model
     }
 
     /**
-     * Nomor urut pendaftaran dengan format `yymmdd-nnn` (mis. 261130-001).
+     * Nomor pendaftaran dengan format `APP-yymmdd-nnn` (mis. APP-261219-001).
      * Nomor urut dimulai dari 1 dan direset setiap hari mengikuti tanggal
      * `$date` (default: tanggal booking, bila kosong memakai tanggal hari ini).
      */
     public static function generateNoUrut($date = null): string
     {
-        $prefix = ($date ? \Illuminate\Support\Carbon::parse($date) : now())->format('ymd');
+        $prefix = 'APP-' . ($date ? \Illuminate\Support\Carbon::parse($date) : now())->format('ymd');
 
         $last = static::query()
             ->where('no_urut', 'like', $prefix . '-%')
