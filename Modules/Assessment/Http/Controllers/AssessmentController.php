@@ -472,7 +472,7 @@ class AssessmentController extends BaseCrudController
     }
 
     /**
-     * Form edit assessment (hanya untuk status belum completed).
+     * Form edit assessment (termasuk untuk status completed).
      * Merender halaman create dengan data assessment yang sudah ada.
      */
     public function edit($assessment)
@@ -483,12 +483,6 @@ class AssessmentController extends BaseCrudController
             'pelanggan', 'template.category', 'templateVersion.sections.questions.options',
             'answers.question',
         ])->findOrFail($assessment);
-
-        if ($record->status === 'completed') {
-            return redirect()
-                ->route($this->routeName . '.show', $record->getRouteKey())
-                ->with('error', __('assessment.cannot_edit_completed'));
-        }
 
         $versions = AssessmentTemplateVersion::query()
             ->with(['template.category', 'sections.questions.options'])
@@ -548,7 +542,7 @@ class AssessmentController extends BaseCrudController
     }
 
     /**
-     * Update assessment yang sudah ada (status belum completed).
+     * Update assessment yang sudah ada (termasuk untuk status completed).
      */
     public function update(Request $request, $assessment)
     {
@@ -566,11 +560,6 @@ class AssessmentController extends BaseCrudController
         ]);
 
         $record = PatientAssessment::findOrFail($assessment);
-        if ($record->status === 'completed') {
-            return redirect()
-                ->route($this->routeName . '.show', $record->getRouteKey())
-                ->with('error', __('assessment.cannot_edit_completed'));
-        }
 
         $patient = $this->patientsQuery()->findOrFail($data['patient_id']);
         $version = AssessmentTemplateVersion::with(['template', 'sections.questions.options'])
