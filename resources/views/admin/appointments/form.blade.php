@@ -103,6 +103,8 @@
                             $relModel = $f['relation']['model'];
                             $relLabel = $f['relation']['label'] ?? 'name';
                             $relWith = $f['relation']['with'] ?? [];
+                            $relOptionLabel = $f['relation']['option_label'] ?? null;
+                            $useSelect2 = ($f['select2'] ?? ($f['relation']['select2'] ?? false)) && ! ($f['disabled'] ?? false);
                             $relQuery = class_exists($relModel) ? $relModel::query() : null;
                             if ($relQuery && !empty($relWith)) {
                                 $relQuery->with($relWith);
@@ -114,11 +116,17 @@
                             }
                             $relRows = $relQuery ? $relQuery->get() : collect();
                         @endphp
-                        <select name="{{ $name }}" class="form-control" @disabled($f['disabled'] ?? false)>
+                        <select name="{{ $name }}"
+                                class="form-control {{ $useSelect2 ? 'js-select2' : '' }}"
+                                @if($useSelect2) data-placeholder="{{ $f['label'] ?? $name }}" @endif
+                                @disabled($f['disabled'] ?? false)>
                             <option value="">-</option>
                             @foreach($relRows as $row)
+                                @php
+                                    $optionText = is_callable($relOptionLabel) ? $relOptionLabel($row) : $row->{$relLabel};
+                                @endphp
                                 <option value="{{ $row->id }}" @selected((string) $value === (string) $row->id)>
-                                    {{ $row->{$relLabel} }}
+                                    {{ $optionText }}
                                 </option>
                             @endforeach
                         </select>

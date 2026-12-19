@@ -53,12 +53,15 @@ class AppointmentController extends BaseCrudController
             // Nomor urut kehadiran (diisi otomatis saat status jadi "Hadir").
             ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut'), 'nullable' => true,
                 'hide_in_form' => true],
+            // Pasien: select2 dengan pencarian nama; label "Nama, (Nomor Tanggal lahir)".
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'), 'nullable' => false,
-                'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
-            // Pilihan cabang dibatasi cabang milik mitra yang login.
+                'select2' => true,
+                'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name',
+                    'option_label' => fn ($row) => $this->patientOptionLabel($row)]],
+            // Pilihan cabang dibatasi sesuai role pengguna yang login.
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'), 'nullable' => false,
                 'relation' => ['model' => Cabang::class, 'label' => 'name',
-                    'query' => fn (Builder $query) => $this->scopeCabang($query)]],
+                    'query' => fn (Builder $query) => $this->scopeCabangForUser($query)]],
             ['name' => 'events_id', 'type' => 'relation', 'label' => __('events.title'), 'nullable' => true,
                 'relation' => ['name' => 'event', 'model' => Event::class, 'label' => 'name']],
             // Staf: akun role `operator` pada mitra & cabang yang login.
@@ -171,7 +174,7 @@ class AppointmentController extends BaseCrudController
             'rangeEnd'    => $summary['end'],
             // Mitra hanya menampilkan mitra yang sedang login.
             'filterMitras'  => $mitra ? collect([$mitra]) : collect(),
-            'filterCabangs' => $this->scopeCabang(Cabang::query())->orderBy('name')->get(),
+            'filterCabangs' => $this->scopeCabangForUser(Cabang::query())->orderBy('name')->get(),
             // Event mengikuti mitra & cabang yang dipilih.
             'filterEvents'  => Event::query()
                 ->when($mitra?->uuid, fn ($q, $uuid) => $q->where('mitra_uuid', $uuid))
@@ -240,7 +243,44 @@ class AppointmentController extends BaseCrudController
             $query->where('mitra_uuid', $uuid);
         }
 
-        return $query;
+        return $this->applyAccessScope($query);
+    }
+
+    /**
+     * Batasi query janji temu sesuai role pengguna:
+     * - admin_principal / user_principal : semua mitra & cabang.
+     * - pemilik_mitra / admin_mitra      : seluruh cabang pada mitranya.
+     * - staff_admin / operator / keuangan_penjualan : hanya cabangnya.
+     * - user_mitra                        : hanya data miliknya sendiri.
+     */
+    protected function applyAccessScope($query)
+    {
+        $user = $this->user();
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isPrincipal()) {
+            return $query;
+        }
+
+        if ($user->hasAnyRole(['pemilik_mitra', 'admin_mitra'])) {
+            return $query; // sudah dibatasi per mitra oleh applyFilters/accessibleAppointments.
+        }
+
+        if ($user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $user->cabang_id
+                ? $query->where('branch_id', $user->cabang_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        // user_mitra: hanya janji temu milik pasien yang terhubung ke user ini.
+        $patientIds = Pelanggan::where('user_id', $user->id)->pluck('id')->all();
+
+        return $query->where(function ($q) use ($patientIds) {
+            $q->whereIn('pelanggan_id', $patientIds)
+                ->orWhereIn('patient_id', $patientIds);
+        });
     }
 
     /** Filter yang dikirim dari form/querystring index. */
@@ -281,7 +321,7 @@ class AppointmentController extends BaseCrudController
     protected function query()
     {
         $filters = $this->filters(request());
-        $query = $this->applyFilters(parent::query(), $filters);
+        $query = $this->applyFilters($this->applyAccessScope(parent::query()), $filters);
 
         // Filter status (dipakai saat kartu status pada dashboard diklik).
         if (! empty($filters['status_id'])) {
@@ -300,7 +340,7 @@ class AppointmentController extends BaseCrudController
         $start = $this->parseRangeDate($filters['start_date'] ?? null, false) ?? now()->startOfDay();
         $end   = $this->parseRangeDate($filters['end_date'] ?? null, true) ?? now()->endOfDay();
 
-        $counts = $this->applyFilters(Appointment::query(), $filters)
+        $counts = $this->applyFilters($this->applyAccessScope(Appointment::query()), $filters)
             ->whereBetween('starts_at', [$start, $end])
             ->select('status_id', DB::raw('count(*) as total'))
             ->groupBy('status_id')
@@ -326,7 +366,7 @@ class AppointmentController extends BaseCrudController
     public function update(Request $request, $slug)
     {
         $this->authorizeAbility('update');
-        $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
+        $record = $this->accessibleAppointments()->where($this->routeKeyName(), $slug)->firstOrFail();
         $oldStatusId = $record->status_id;
 
         $this->normalizeDates($request);
@@ -379,6 +419,35 @@ class AppointmentController extends BaseCrudController
         }
 
         return $query;
+    }
+
+    /**
+     * Batasi pilihan cabang sesuai role pengguna:
+     * - principal / pemilik mitra / admin mitra / user mitra : semua cabang mitra.
+     * - staff admin / operator / keuangan : hanya cabangnya.
+     */
+    protected function scopeCabangForUser(Builder $query): Builder
+    {
+        $user = $this->user();
+
+        if ($user && ! $user->isPrincipal()
+            && $user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $user->cabang_id
+                ? $query->where('id', $user->cabang_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        return $this->scopeCabang($query);
+    }
+
+    /** Label pilihan pasien pada select2: "Nama, (Nomor Tanggal lahir)". */
+    protected function patientOptionLabel(Pelanggan $row): string
+    {
+        $number = $row->patient_number ?: $row->id;
+        $birth = $row->date_of_birth ?: $row->birth_date;
+        $birthText = $birth ? Carbon::parse($birth)->format('d/m/Y') : '-';
+
+        return $row->name . ', (' . $number . ' ' . $birthText . ')';
     }
 
     /** Batasi pilihan staf: role operator + mitra & cabang yang login. */
