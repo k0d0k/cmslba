@@ -12,6 +12,8 @@
         $modeDefault = old('mode', $examination->mode ?? 'manual');
         $statusDefault = old('status', $examination->status ?? \Modules\Lba\Models\LbaExamination::STATUS_IN_PROGRESS_ID);
         $capturedValue = old('captured_at', $startedAt ? \Illuminate\Support\Carbon::parse($startedAt)->format('Y-m-d\TH:i') : '');
+        // Peta id status pemeriksaan -> nama, untuk menampilkan riwayat (disimpan sebagai id).
+        $statusNames = collect($statuses ?? [])->pluck('name', 'id');
     @endphp
 
     <div class="space-y-4 max-w-4xl">
@@ -204,7 +206,7 @@
                             @forelse($events as $event)
                                 <tr class="border-b border-slate-50 align-top">
                                     <td class="px-4 py-2 whitespace-nowrap">{{ optional($event->occurred_at)->format('d/m/Y H:i') ?: '-' }}</td>
-                                    <td class="px-4 py-2 whitespace-nowrap">{{ $event->from_status ?: '-' }} &rarr; {{ $event->to_status ?: '-' }}</td>
+                                    <td class="px-4 py-2 whitespace-nowrap">{{ $statusNames[$event->from_status] ?? ($event->from_status ?: '-') }} &rarr; {{ $statusNames[$event->to_status] ?? ($event->to_status ?: '-') }}</td>
                                     <td class="px-4 py-2">{{ $event->note ?: '-' }}</td>
                                 </tr>
                             @empty

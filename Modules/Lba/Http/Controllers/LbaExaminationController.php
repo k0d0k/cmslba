@@ -3,11 +3,13 @@
 namespace Modules\Lba\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Appointments\Models\AppointmentStatus;
+use Modules\Appointments\Models\AppointmentStatusHistory;
 use Modules\Cabang\Models\Cabang;
 use Modules\Lba\Models\LbaAnalysisJob;
 use Modules\Lba\Models\LbaAssessmentResult;
@@ -68,7 +70,7 @@ class LbaExaminationController extends BaseCrudController
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
-            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('lba.schedule')],
+            ['name' => 'booking_date', 'type' => 'datetime', 'label' => __('lba.schedule')],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('lba.service_type'),
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
             ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'),
@@ -93,28 +95,91 @@ class LbaExaminationController extends BaseCrudController
     }
 
     /**
-     * Query janji temu jenis layanan "Pemeriksaan LBA". Hanya pasien yang sudah
-     * Hadir (status = 3) dan sudah memiliki nomor urut, diurutkan menaik.
+     * Query janji temu jenis layanan "Pemeriksaan LBA" (service_type_id = 2)
+     * dengan semua status, dibatasi sesuai role pengguna + filter index.
      */
     protected function query()
     {
         $filters = $this->filters(request());
 
-        $query = Appointment::query()
-            ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'examination.examinationStatus'])
-            ->where('status_id', self::APPOINTMENT_STATUS_HADIR)
-            ->whereNotNull('no_urut')
+        $query = $this->applyAccessScope(
+            Appointment::query()
+                ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'examination.examinationStatus'])
+        )
             ->where('service_type_id', self::EXAM_SERVICE_TYPE_ID)
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
 
         if (! empty($filters['start_date'])) {
-            $query->where('starts_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
+            $query->where('booking_date', '>=', Carbon::parse($filters['start_date'])->startOfDay());
         }
         if (! empty($filters['end_date'])) {
-            $query->where('starts_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
+            $query->where('booking_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
-        return $query->orderBy('no_urut');
+        return $query->orderBy('booking_date');
+    }
+
+    /**
+     * Batasi query janji temu sesuai role pengguna:
+     * - admin_principal / user_principal : semua mitra & cabang.
+     * - pemilik_mitra / admin_mitra      : seluruh cabang pada mitranya.
+     * - staff_admin / operator / keuangan_penjualan : hanya cabangnya.
+     * - user_mitra                        : hanya data milik pasiennya sendiri.
+     */
+    protected function applyAccessScope($query)
+    {
+        $user = $this->user();
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isPrincipal()) {
+            return $query;
+        }
+
+        if ($user->hasAnyRole(['pemilik_mitra', 'admin_mitra'])) {
+            $uuid = $this->currentMitra()?->uuid;
+
+            return $uuid ? $query->where('mitra_uuid', $uuid) : $query->whereRaw('1 = 0');
+        }
+
+        if ($user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $user->cabang_id
+                ? $query->where('branch_id', $user->cabang_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        // user_mitra: hanya janji temu milik pasien yang terhubung ke user ini.
+        $patientIds = Pelanggan::where('user_id', $user->id)->pluck('id')->all();
+
+        return $query->where(function ($q) use ($patientIds) {
+            $q->whereIn('pelanggan_id', $patientIds)
+                ->orWhereIn('patient_id', $patientIds);
+        });
+    }
+
+    /**
+     * Batasi pilihan cabang pada filter index sesuai role pengguna:
+     * - principal : semua cabang.
+     * - pemilik_mitra / admin_mitra / user_mitra : seluruh cabang mitranya.
+     * - staff_admin / operator / keuangan_penjualan : hanya cabangnya.
+     */
+    protected function scopeCabangForUser(Builder $query): Builder
+    {
+        $user = $this->user();
+
+        if ($user && ! $user->isPrincipal()
+            && $user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $user->cabang_id
+                ? $query->where('id', $user->cabang_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        if ($user && ! $user->isPrincipal() && ($uuid = $this->currentMitra()?->uuid)) {
+            return $query->where('mitra_uuid', $uuid);
+        }
+
+        return $query;
     }
 
     public function index()
@@ -126,7 +191,7 @@ class LbaExaminationController extends BaseCrudController
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
             'filters'       => $this->filters(request()),
-            'filterCabangs' => Cabang::orderBy('name')->get(),
+            'filterCabangs' => $this->scopeCabangForUser(Cabang::query())->orderBy('name')->get(),
             'hiddenColumns' => $this->hiddenColumns,
         ]);
     }
@@ -139,7 +204,7 @@ class LbaExaminationController extends BaseCrudController
 
         $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
-        $dt->editColumn('starts_at', fn ($row) => optional($row->starts_at)->format('d/m/Y H:i'));
+        $dt->editColumn('booking_date', fn ($row) => optional($row->booking_date)->format('d/m/Y H:i'));
         $dt->editColumn('service_type_id', fn ($row) => optional($row->serviceType)->name);
         $dt->editColumn('staff_user_id', fn ($row) => optional($row->staffUser)->name);
         $dt->editColumn('status_id', fn ($row) => optional($row->status)->name);
@@ -327,8 +392,8 @@ class LbaExaminationController extends BaseCrudController
         // Audit perubahan status pemeriksaan.
         $this->recordEvent($examination, $existing, $status, null);
 
-        // Pastikan janji temu ditandai Hadir.
-        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+        // Tandai janji temu Hadir (status_id = 3) beserta riwayat statusnya.
+        $this->markAppointmentHadir($appointment);
 
         return redirect()
             ->route($this->routeName . '.start', array_filter([
@@ -389,8 +454,8 @@ class LbaExaminationController extends BaseCrudController
 
         $this->recordEvent($examination, $existing, $status, $data['notes'] ?? null);
 
-        // Pastikan janji temu ditandai Hadir.
-        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+        // Tandai janji temu Hadir (status_id = 3) beserta riwayat statusnya.
+        $this->markAppointmentHadir($appointment);
 
         // Dari dashboard pasien: kembali ke dashboard setelah tersimpan.
         if ($target = $this->safeRedirectTarget($request)) {
@@ -490,20 +555,44 @@ class LbaExaminationController extends BaseCrudController
 
     /**
      * Catat audit perubahan status pemeriksaan ke `lba_examination_events`.
+     * Status disimpan sebagai id master (`lba_examinations_status`); pemeriksaan
+     * baru dianggap berasal dari status "Terjadwal" (1).
      */
     protected function recordEvent(LbaExamination $examination, ?LbaExamination $existing, LbaExaminationStatus $status, ?string $note): void
     {
-        $fromName = $existing?->status
-            ? optional(LbaExaminationStatus::find($existing->status))->name
-            : null;
+        $fromId = $existing?->status ?: LbaExamination::STATUS_SCHEDULED_ID;
 
         LbaExaminationEvent::create([
             'examination_id' => $examination->id,
-            'from_status'    => $fromName,
-            'to_status'      => $status->name,
+            'from_status'    => (string) $fromId,
+            'to_status'      => (string) $status->id,
             'actor_id'       => auth()->id(),
             'note'           => $note,
             'occurred_at'    => now(),
+        ]);
+    }
+
+    /**
+     * Tandai janji temu sebagai Hadir (status_id = 3) dan catat perubahannya ke
+     * `appointment_status_histories` (audit). Riwayat hanya dibuat bila status
+     * memang berubah, agar tidak tercatat ganda.
+     */
+    protected function markAppointmentHadir(Appointment $appointment): void
+    {
+        if ((int) $appointment->status_id === self::APPOINTMENT_STATUS_HADIR) {
+            return;
+        }
+
+        $oldStatusId = $appointment->status_id;
+        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+
+        AppointmentStatusHistory::create([
+            'appointment_id' => $appointment->id,
+            'from_status_id' => $oldStatusId,
+            'to_status_id'   => self::APPOINTMENT_STATUS_HADIR,
+            'changed_by'     => (string) auth()->id(),
+            'note'           => null,
+            'changed_at'     => now(),
         ]);
     }
 
