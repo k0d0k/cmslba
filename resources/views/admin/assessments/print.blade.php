@@ -60,50 +60,67 @@
         <div class="assessment-print-info">
             <table>
                 <tbody>
-                    <tr><th colspan="3" class="assessment-print-section">{{ __('assessment.patient_data') }}</th></tr>
                     <tr>
-                        <th class="assessment-print-label">{{ __('assessment.patient_number') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td>{{ $patient?->patient_number ?: $patient?->id ?: '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th class="assessment-print-label">{{ __('assessment.patient_name') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td>{{ $patient?->name ?: '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th class="assessment-print-label">{{ __('common.sex') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td>{{ $sexLabels[$patient?->sex] ?? ($patient?->sex ?: '-') }}</td>
-                    </tr>
-                    <tr>
-                        <th class="assessment-print-label">{{ __('common.birthday') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td class="assessment-print-value">{{ $birthDate ? \Illuminate\Support\Carbon::parse($birthDate)->format('d/m/Y') : '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th class="assessment-print-label">{{ __('assessment.age') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td>{{ $ageText }}</td>
-                    </tr>
-                    <tr><th colspan="3" class="assessment-print-section">{{ __('assessment.assessment_detail') }}</th></tr>
-                    <tr>
-                        <th class="assessment-print-label">{{ __('assessment.assessment_date') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td class="assessment-print-value">{{ optional($assessment->assessment_date)->format('d/m/Y H:i') ?: '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th class="assessment-print-label">{{ __('assessment.assessment_number') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td>{{ $assessment->assessment_number ?: '-' }}</td>
-                    </tr>
-                    <tr>
-                        <th class="assessment-print-label">{{ __('assessment.template') }}</th>
-                        <td class="assessment-print-colon">:</td>
-                        <td>{{ optional($assessment->template)->name ?: '-' }} &middot; v{{ optional($assessment->templateVersion)->version ?: '-' }}</td>
+                        <td >
+                            <table>
+                                <tbody>
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('assessment.patient_data') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('assessment.patient_number') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $patient?->patient_number ?: $patient?->id ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('assessment.patient_name') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $patient?->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.sex') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $sexLabels[$patient?->sex] ?? ($patient?->sex ?: '-') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.birthday') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td class="assessment-print-value">{{ $birthDate ? \Illuminate\Support\Carbon::parse($birthDate)->format('d/m/Y') : '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('assessment.age') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $ageText }}</td>
+                                    </tr>
+                                   
+                                </tbody>
+                            </table>
+                        </td>
+                        <td >
+                            <table>
+                                <tbody>
+                                   
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('assessment.assessment_detail') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('assessment.assessment_date') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td class="assessment-print-value">{{ optional($assessment->assessment_date)->format('d/m/Y H:i') ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('assessment.assessment_number') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $assessment->assessment_number ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('assessment.template') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($assessment->template)->name ?: '-' }} &middot; v{{ optional($assessment->templateVersion)->version ?: '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
                     </tr>
                 </tbody>
             </table>
+            
         </div>
 
         @if($assessment->chief_complaint)
