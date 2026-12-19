@@ -36,10 +36,10 @@
                                         <div class="space-y-3">
                                             @foreach($version->sections as $section)
                                                 <div>
-                                                    <div class="text-sm font-semibold">{{ $section->sort_order }}. {{ $section->name }}</div>
+                                                    <div class="text-sm font-semibold">{{ $section->sort_order }}. {{ $section->translatedName() }}</div>
                                                     <ul class="ml-4 mt-1 list-disc text-sm text-slate-600">
                                                         @foreach($section->questions as $question)
-                                                            <li>{{ $question->label }} <span class="text-xs text-slate-400">({{ $question->input_type }}{{ $question->is_required ? ', wajib' : '' }})</span></li>
+                                                            <li>{{ $question->translatedLabel() }} <span class="text-xs text-slate-400">({{ $question->input_type }}{{ $question->is_required ? ', wajib' : '' }})</span></li>
                                                         @endforeach
                                                     </ul>
                                                 </div>

@@ -33,4 +33,20 @@ class AssessmentQuestion extends AssessmentModel
     {
         return $this->hasMany(AssessmentAnswer::class, 'question_id');
     }
+
+    /**
+     * Label pertanyaan sesuai locale aktif (id/en/ms) dengan fallback ke
+     * terjemahan Indonesia lalu kolom `label` lama.
+     */
+    public function translatedLabel(?string $locale = null): string
+    {
+        $locale = $locale ?: app()->getLocale();
+        $localized = $this->{'label_' . $locale} ?? null;
+
+        return $localized
+            ?: ($this->label_id
+                ?: ($this->label
+                    ?: ($this->label_en
+                        ?: ($this->label_ms ?: (string) $this->code))));
+    }
 }

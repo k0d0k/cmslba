@@ -140,7 +140,7 @@
                                     }
                                 @endphp
                                 <tr>
-                                    <td>{{ $question->label }}</td>
+                                    <td>{{ $question->translatedLabel() }}</td>
                                     <td class="appointment-report-note">{{ $value ?: '-' }}{{ $value && $question->unit ? ' ' . $question->unit : '' }}</td>
                                 </tr>
                             @empty

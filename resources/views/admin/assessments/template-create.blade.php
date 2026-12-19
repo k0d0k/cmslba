@@ -178,10 +178,14 @@
         }
 
         function makeQuestion(type) {
+            const label = PALETTE_LABELS[type] || 'Field';
             return {
                 id: uid(),
                 code: slug(PALETTE_LABELS[type] || 'FIELD') + '_' + state.sections.flatMap(s => s.questions).length,
-                label: PALETTE_LABELS[type] || 'Field',
+                label: label,
+                label_id: label,
+                label_en: '',
+                label_ms: '',
                 description: '',
                 placeholder: '',
                 input_type: type,
@@ -239,7 +243,7 @@
                                 ${q.required ? '<span class="text-red-500 text-xs">*</span>' : ''}
                                 <span class="text-[10px] uppercase tracking-wide text-slate-400">${escapeHtml(q.input_type)}</span>
                             </div>
-                            <p class="text-sm font-medium text-slate-700 truncate">${escapeHtml(q.label)}</p>
+                            <p class="text-sm font-medium text-slate-700 truncate">${escapeHtml(q.label_id || q.label || '')}</p>
                             ${q.description ? `<p class="text-xs text-slate-400 truncate">${escapeHtml(q.description)}</p>` : ''}
                         </div>
                         <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
@@ -296,8 +300,16 @@
                     <input class="form-control text-sm" data-prop="code" value="${escapeAttr(q.code)}" maxlength="100">
                 </div>
                 <div>
-                    <label class="form-label text-xs">{{ __('assessment.q_label') }} <span class="text-red-500">*</span></label>
-                    <input class="form-control text-sm" data-prop="label" value="${escapeAttr(q.label)}" maxlength="255">
+                    <label class="form-label text-xs">{{ __('assessment.q_label_id') }} <span class="text-red-500">*</span></label>
+                    <input class="form-control text-sm" data-prop="label_id" value="${escapeAttr(q.label_id || q.label || '')}" maxlength="255">
+                </div>
+                <div>
+                    <label class="form-label text-xs">{{ __('assessment.q_label_en') }}</label>
+                    <input class="form-control text-sm" data-prop="label_en" value="${escapeAttr(q.label_en || '')}" maxlength="255">
+                </div>
+                <div>
+                    <label class="form-label text-xs">{{ __('assessment.q_label_ms') }}</label>
+                    <input class="form-control text-sm" data-prop="label_ms" value="${escapeAttr(q.label_ms || '')}" maxlength="255">
                 </div>
                 <div>
                     <label class="form-label text-xs">{{ __('assessment.q_desc') }}</label>
@@ -351,7 +363,7 @@
 
         function previewField(q) {
             const req = q.required ? '<span class="text-red-500">*</span>' : '';
-            const label = `<label class="block text-sm font-medium text-slate-700">${escapeHtml(q.label)} ${req}</label>`;
+            const label = `<label class="block text-sm font-medium text-slate-700">${escapeHtml(q.label_id || q.label || '')} ${req}</label>`;
             const desc = q.description ? `<p class="text-xs text-slate-400">${escapeHtml(q.description)}</p>` : '';
             let input = '';
             switch (q.input_type) {
@@ -536,7 +548,10 @@
                     questions: s.questions.map(q => {
                         const out = {
                             code: q.code || 'FIELD',
-                            label: q.label || 'Field',
+                            label: q.label_id || q.label || 'Field',
+                            label_id: q.label_id || q.label || null,
+                            label_en: q.label_en || null,
+                            label_ms: q.label_ms || null,
                             input_type: q.input_type,
                             required: !!q.required,
                         };

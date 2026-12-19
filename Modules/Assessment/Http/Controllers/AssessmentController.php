@@ -177,11 +177,11 @@ class AssessmentController extends BaseCrudController
                 $version->id => [
                     'sections' => $version->sections->map(fn ($section) => [
                         'code' => $section->code,
-                        'name' => $section->name,
+                        'name' => $section->translatedName(),
                         'description' => $section->description,
                         'questions' => $section->questions->map(fn ($question) => [
                             'id' => $question->id,
-                            'label' => $question->label,
+                            'label' => $question->translatedLabel(),
                             'description' => $question->description,
                             'input_type' => $question->input_type,
                             'default_value' => $question->default_value,
@@ -568,11 +568,11 @@ class AssessmentController extends BaseCrudController
                 $version->id => [
                     'sections' => $version->sections->map(fn ($section) => [
                         'code' => $section->code,
-                        'name' => $section->name,
+                        'name' => $section->translatedName(),
                         'description' => $section->description,
                         'questions' => $section->questions->map(fn ($question) => [
                             'id' => $question->id,
-                            'label' => $question->label,
+                            'label' => $question->translatedLabel(),
                             'description' => $question->description,
                             'input_type' => $question->input_type,
                             'default_value' => $question->default_value,
@@ -755,6 +755,9 @@ class AssessmentController extends BaseCrudController
             'sections.*.questions' => ['required', 'array', 'min:1'],
             'sections.*.questions.*.code' => ['required', 'string', 'max:100'],
             'sections.*.questions.*.label' => ['required', 'string', 'max:255'],
+            'sections.*.questions.*.label_id' => ['nullable', 'string', 'max:255'],
+            'sections.*.questions.*.label_en' => ['nullable', 'string', 'max:255'],
+            'sections.*.questions.*.label_ms' => ['nullable', 'string', 'max:255'],
             'sections.*.questions.*.input_type' => ['required', 'in:text,textarea,number,date,datetime-local,select,radio,checkbox,boolean'],
             'sections.*.questions.*.options' => ['nullable', 'array'],
             'sections.*.questions.*.options.*.label' => ['required_with:sections.*.questions.*.options', 'string', 'max:150'],
@@ -807,10 +810,14 @@ class AssessmentController extends BaseCrudController
                     'is_repeatable' => (bool) ($sectionData['is_repeatable'] ?? false),
                 ]);
                 foreach ($sectionData['questions'] as $questionIndex => $questionData) {
+                    $questionLabelId = $questionData['label_id'] ?? $questionData['label'] ?? null;
                     $question = AssessmentQuestion::create([
                         'section_id' => $section->id,
                         'code' => strtoupper($questionData['code']),
-                        'label' => $questionData['label'],
+                        'label' => $questionData['label'] ?? $questionLabelId,
+                        'label_id' => $questionLabelId,
+                        'label_en' => $questionData['label_en'] ?? null,
+                        'label_ms' => $questionData['label_ms'] ?? null,
                         'description' => $questionData['description'] ?? null,
                         'input_type' => $questionData['input_type'],
                         'data_type' => $questionData['data_type'] ?? 'string',

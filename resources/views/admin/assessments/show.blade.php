@@ -43,7 +43,7 @@
 
         @foreach($assessment->templateVersion->sections as $section)
             <section class="card">
-                <div class="card-header">{{ $section->name }}</div>
+                <div class="card-header">{{ $section->translatedName() }}</div>
                 <div class="card-body grid gap-4 sm:grid-cols-2">
                     @foreach($section->questions as $question)
                         @php
@@ -52,7 +52,7 @@
                             if (is_array($value)) $value = implode(', ', $value);
                         @endphp
                         <div>
-                            <label class="form-label">{{ $question->label }}</label>
+                            <label class="form-label">{{ $question->translatedLabel() }}</label>
                             <div class="form-control min-h-10 bg-slate-50 whitespace-pre-line">{{ $value ?: '-' }}{{ $value && $question->unit ? ' ' . $question->unit : '' }}</div>
                         </div>
                     @endforeach

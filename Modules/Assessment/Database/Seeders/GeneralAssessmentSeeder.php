@@ -42,10 +42,10 @@ class GeneralAssessmentSeeder extends Seeder
                     'name_en' => 'Anamnesis',
                     'name_ms' => 'Anamnesis',
                     'questions' => [
-                        ['code' => 'CHIEF_COMPLAINT', 'label' => 'Keluhan utama', 'input_type' => 'textarea', 'data_type' => 'string', 'required' => true],
-                        ['code' => 'MEDICAL_HISTORY', 'label' => 'Riwayat penyakit', 'input_type' => 'textarea', 'data_type' => 'string'],
-                        ['code' => 'ALLERGY_HISTORY', 'label' => 'Riwayat alergi', 'input_type' => 'textarea', 'data_type' => 'string'],
-                        ['code' => 'SMOKING', 'label' => 'Apakah pasien merokok?', 'input_type' => 'radio', 'data_type' => 'string',
+                        ['code' => 'CHIEF_COMPLAINT', 'label' => 'Keluhan utama', 'label_en' => 'Chief complaint', 'label_ms' => 'Aduan utama', 'input_type' => 'textarea', 'data_type' => 'string', 'required' => true],
+                        ['code' => 'MEDICAL_HISTORY', 'label' => 'Riwayat penyakit', 'label_en' => 'Medical history', 'label_ms' => 'Sejarah penyakit', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'ALLERGY_HISTORY', 'label' => 'Riwayat alergi', 'label_en' => 'Allergy history', 'label_ms' => 'Sejarah alahan', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'SMOKING', 'label' => 'Apakah pasien merokok?', 'label_en' => 'Does the patient smoke?', 'label_ms' => 'Adakah pesakit merokok?', 'input_type' => 'radio', 'data_type' => 'string',
                             'options' => [['label' => 'Ya', 'value' => 'yes'], ['label' => 'Tidak', 'value' => 'no']]],
                     ],
                 ],
@@ -55,12 +55,12 @@ class GeneralAssessmentSeeder extends Seeder
                     'name_en' => 'Physical Examination',
                     'name_ms' => 'Pemeriksaan Fizikal',
                     'questions' => [
-                        ['code' => 'GENERAL_CONDITION', 'label' => 'Keadaan umum', 'input_type' => 'select', 'data_type' => 'string',
+                        ['code' => 'GENERAL_CONDITION', 'label' => 'Keadaan umum', 'label_en' => 'General condition', 'label_ms' => 'Keadaan umum', 'input_type' => 'select', 'data_type' => 'string',
                             'options' => [['label' => 'Baik', 'value' => 'good'], ['label' => 'Sedang', 'value' => 'moderate'], ['label' => 'Lemah', 'value' => 'poor']]],
-                        ['code' => 'HEAD_NECK', 'label' => 'Kepala dan leher', 'input_type' => 'textarea', 'data_type' => 'string'],
-                        ['code' => 'HEART', 'label' => 'Pemeriksaan jantung', 'input_type' => 'textarea', 'data_type' => 'string'],
-                        ['code' => 'LUNGS', 'label' => 'Pemeriksaan paru', 'input_type' => 'textarea', 'data_type' => 'string'],
-                        ['code' => 'ABDOMEN', 'label' => 'Pemeriksaan abdomen', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'HEAD_NECK', 'label' => 'Kepala dan leher', 'label_en' => 'Head and neck', 'label_ms' => 'Kepala dan leher', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'HEART', 'label' => 'Pemeriksaan jantung', 'label_en' => 'Cardiac examination', 'label_ms' => 'Pemeriksaan jantung', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'LUNGS', 'label' => 'Pemeriksaan paru', 'label_en' => 'Lung examination', 'label_ms' => 'Pemeriksaan paru', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'ABDOMEN', 'label' => 'Pemeriksaan abdomen', 'label_en' => 'Abdominal examination', 'label_ms' => 'Pemeriksaan abdomen', 'input_type' => 'textarea', 'data_type' => 'string'],
                     ],
                 ],
                 [
@@ -69,8 +69,8 @@ class GeneralAssessmentSeeder extends Seeder
                     'name_en' => 'Conclusion and Plan',
                     'name_ms' => 'Kesimpulan dan Rancangan',
                     'questions' => [
-                        ['code' => 'CLINICAL_IMPRESSION', 'label' => 'Kesan klinis', 'input_type' => 'textarea', 'data_type' => 'string'],
-                        ['code' => 'RECOMMENDATION', 'label' => 'Rekomendasi', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'CLINICAL_IMPRESSION', 'label' => 'Kesan klinis', 'label_en' => 'Clinical impression', 'label_ms' => 'Kesan klinikal', 'input_type' => 'textarea', 'data_type' => 'string'],
+                        ['code' => 'RECOMMENDATION', 'label' => 'Rekomendasi', 'label_en' => 'Recommendation', 'label_ms' => 'Cadangan', 'input_type' => 'textarea', 'data_type' => 'string'],
                     ],
                 ],
             ];
@@ -88,10 +88,13 @@ class GeneralAssessmentSeeder extends Seeder
                 );
 
                 foreach ($sectionData['questions'] as $questionIndex => $questionData) {
-                    $question = AssessmentQuestion::firstOrCreate(
+                    $question = AssessmentQuestion::updateOrCreate(
                         ['section_id' => $section->id, 'code' => $questionData['code']],
                         [
                             'label' => $questionData['label'],
+                            'label_id' => $questionData['label'],
+                            'label_en' => $questionData['label_en'] ?? null,
+                            'label_ms' => $questionData['label_ms'] ?? null,
                             'input_type' => $questionData['input_type'],
                             'data_type' => $questionData['data_type'],
                             'is_required' => $questionData['required'] ?? false,
