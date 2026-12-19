@@ -632,8 +632,9 @@
                 <div class="lba-ws__ai-result hidden" data-ws-ai-result>
                     <p class="lba-ws__block-title">{{ __('lba.ws_ai_result_title') }}</p>
                     <div class="lba-ws__ai-output" data-ws-ai-output></div>
-                    <p class="lba-ws__hint" data-ws-ai-meta></p>
                 </div>
+                {{-- Info penggunaan kredit tetap tampil walau form hasil disembunyikan. --}}
+                <p class="lba-ws__hint hidden" data-ws-ai-meta></p>
                 <ul class="lba-ws__list lba-ws__list--ai" data-ws-jobs></ul>
                 <ul class="lba-ws__list" data-ws-detections></ul>
                 <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
@@ -2159,7 +2160,6 @@
                             throw new Error(json.error || labels.aiError || 'error');
                         }
 
-                        if (els.aiOutput) els.aiOutput.textContent = json.content || '';
                         if (els.aiMeta) {
                             const parts = [];
                             if (json.model) parts.push(json.model);
@@ -2173,10 +2173,11 @@
                                 parts.push('sisa ' + json.billing.balance);
                             }
                             els.aiMeta.textContent = parts.length ? ((labels.aiMeta || '') + ': ' + parts.join(' · ')) : '';
+                            if (parts.length) els.aiMeta.classList.remove('hidden');
                         }
-                        if (els.aiResult) els.aiResult.classList.remove('hidden');
 
                         // Tampilkan hasil yang tersimpan pada daftar Analisis AI.
+                        // Form "Hasil Analisis AI" tetap disembunyikan; isi diambil dari tabel.
                         state.aiResults.unshift({
                             id: json.id,
                             model_name: json.model,
