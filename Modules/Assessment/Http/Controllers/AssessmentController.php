@@ -472,6 +472,7 @@ class AssessmentController extends BaseCrudController
 
         return view($this->view . '.print', [
             'title' => __('assessment.detail_title'),
+            'routeName' => $this->routeName,
             'assessment' => $record,
             'lbaImages' => $lbaImages,
             'mitra' => $this->currentMitra(),
