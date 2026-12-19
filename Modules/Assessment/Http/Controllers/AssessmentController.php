@@ -806,6 +806,7 @@ class AssessmentController extends BaseCrudController
             'code' => ['required', 'string', 'max:50', 'unique:tenant.assessment_templates,code,' . $record->id],
             'name' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'status' => ['required', 'in:draft,published'],
             'definition' => ['required', 'json'],
         ]);
         $definition = json_decode($data['definition'], true);
@@ -817,6 +818,8 @@ class AssessmentController extends BaseCrudController
                 'code' => strtoupper($data['code']),
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
+                'status' => $data['status'],
+                'published_at' => $data['status'] === 'published' ? now() : null,
             ]);
 
             $nextVersion = ((int) $record->versions()->max('version')) + 1;
@@ -825,9 +828,9 @@ class AssessmentController extends BaseCrudController
             $version = AssessmentTemplateVersion::create([
                 'template_id' => $record->id,
                 'version' => $nextVersion,
-                'status' => 'published',
+                'status' => $data['status'],
                 'effective_from' => now()->toDateString(),
-                'published_at' => now(),
+                'published_at' => $data['status'] === 'published' ? now() : null,
                 'published_by' => auth()->id(),
             ]);
 

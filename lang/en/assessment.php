@@ -61,6 +61,7 @@ return [
     'select_patient' => 'Select patient',
     'select_appointment' => 'No appointment',
     'status_draft' => 'Draft',
+    'status_published' => 'Published',
     'appointment_patient_mismatch' => 'The selected appointment does not belong to this patient.',
     'required_answer' => 'Question ":question" is required.',
     'invalid_option' => 'The selected option for ":question" is invalid.',

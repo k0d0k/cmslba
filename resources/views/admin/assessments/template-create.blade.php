@@ -31,6 +31,16 @@
                         </select>
                         @error('category_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
+                    @isset($template)
+                    <div>
+                        <label class="form-label" for="status">{{ __('common.status') }}</label>
+                        <select class="form-control" id="status" name="status">
+                            <option value="draft" @selected(old('status', $template->status ?? 'published') === 'draft')>{{ __('assessment.status_draft') }}</option>
+                            <option value="published" @selected(old('status', $template->status ?? 'published') === 'published')>{{ __('assessment.status_published') }}</option>
+                        </select>
+                        @error('status') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    @endisset
                     <div>
                         <label class="form-label" for="code">{{ __('assessment.code') }} <span class="text-red-500">*</span></label>
                         <input class="form-control" id="code" name="code" type="text" maxlength="50" required value="{{ old('code', $template->code ?? '') }}" placeholder="LBA-CLINICAL-01">

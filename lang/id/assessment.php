@@ -61,6 +61,7 @@ return [
     'select_patient' => 'Pilih pasien',
     'select_appointment' => 'Tanpa janji temu',
     'status_draft' => 'Draft',
+    'status_published' => 'Terbit',
     'appointment_patient_mismatch' => 'Janji temu bukan milik pasien yang dipilih.',
     'required_answer' => 'Pertanyaan ":question" wajib diisi.',
     'invalid_option' => 'Pilihan untuk pertanyaan ":question" tidak valid.',
