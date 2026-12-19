@@ -81,9 +81,9 @@
                                         <td>{{ $sexLabels[$patient?->sex] ?? ($patient?->sex ?: '-') }}</td>
                                     </tr>
                                     <tr>
-                                        <th class="assessment-print-label">{{ __('common.birthday') }}</th>
+                                        <th class="assessment-print-label" >{{ __('common.birthday') }}</th>
                                         <td class="assessment-print-colon">:</td>
-                                        <td class="assessment-print-value">{{ $birthDate ? \Illuminate\Support\Carbon::parse($birthDate)->format('d/m/Y') : '-' }}</td>
+                                        <td class="assessment-print-value" style="text-align: left;">{{ $birthDate ? \Illuminate\Support\Carbon::parse($birthDate)->format('d/m/Y') : '-' }}</td>
                                     </tr>
                                     <tr>
                                         <th class="assessment-print-label">{{ __('assessment.age') }}</th>
@@ -100,7 +100,7 @@
                                     <tr>
                                         <th class="assessment-print-label">{{ __('assessment.assessment_date') }}</th>
                                         <td class="assessment-print-colon">:</td>
-                                        <td class="assessment-print-value">{{ optional($assessment->assessment_date)->format('d/m/Y H:i') ?: '-' }}</td>
+                                        <td class="assessment-print-value" style="text-align: left;">{{ optional($assessment->assessment_date)->format('d/m/Y H:i') ?: '-' }}</td>
                                     </tr>
                                     <tr>
                                         <th class="assessment-print-label">{{ __('assessment.assessment_number') }}</th>
