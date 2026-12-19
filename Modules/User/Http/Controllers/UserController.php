@@ -74,13 +74,28 @@ class UserController extends BaseCrudController
     {
         $query = parent::query()->with('roles');
 
-        // User non-principal hanya melihat user pada mitra-nya sendiri.
         $user = $this->user();
-        if ($user && ! $user->isPrincipal()) {
-            $query->where('mitra_id', $user->mitra_id);
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
         }
 
-        return $query;
+        // 1. Principal (admin_principal, user_principal): akses semua user.
+        if ($user->isPrincipal()) {
+            return $query;
+        }
+
+        // 2. Pemilik mitra / admin mitra: semua user pada mitra-nya, lintas cabang.
+        if ($user->hasAnyRole(['pemilik_mitra', 'admin_mitra'])) {
+            return $query->where('mitra_id', $user->mitra_id);
+        }
+
+        // 3. Staff admin / operator / keuangan: hanya user pada cabang yang sama.
+        if ($user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $query->where('cabang_id', $user->cabang_id);
+        }
+
+        // 4. User mitra: hanya datanya sendiri.
+        return $query->where('id', $user->id);
     }
 
     protected function rules(?int $ignoreId = null): array
