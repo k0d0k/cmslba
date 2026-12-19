@@ -7,7 +7,7 @@
         $action = $record ? route($routeName . '.update', $record->getRouteKey()) : route($routeName . '.store');
     @endphp
 
-    {{-- View kustom menu LBA (namespace admin.lba) --}}
+    {{-- View kustom menu LBA (namespace lba::admin.lba) --}}
     <div class="card max-w-3xl">
         <div class="card-header flex items-center gap-2">
             <i data-lucide="microscope" aria-hidden="true"></i>

@@ -18,7 +18,7 @@ use Modules\Resep\Models\PatientResepDetail;
  * CRUD resep pasien: relasi ke Pasien (pelanggans.id) dan Janji Temu
  * (appointments.id). Rincian obat disimpan pada patient_resep_detail sehingga
  * satu resep dapat memuat banyak brand, waktu minum, saat minum, dosis, satuan,
- * dan catatan. Form memakai view khusus `admin.resep.form`.
+ * dan catatan. Form memakai view khusus `resep::admin.resep.form`.
  */
 class ResepController extends BaseCrudController
 {
@@ -27,7 +27,7 @@ class ResepController extends BaseCrudController
 
     protected string $model = \Modules\Resep\Models\PatientResep::class;
     protected string $view = 'admin.crud';
-    protected string $formView = 'admin.resep.form';
+    protected string $formView = 'resep::admin.resep.form';
     protected string $routeName = 'admin.resep';
     protected string $menuKey = 'resep';
     protected bool $hasCabang = false;

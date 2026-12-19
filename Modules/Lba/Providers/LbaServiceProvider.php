@@ -7,10 +7,10 @@ use Illuminate\Support\ServiceProvider;
 /**
  * ServiceProvider modul Lba (Modular Native).
  *
- * Modul ini mendaftarkan sendiri route-nya (Routes/web.php) sehingga bersifat
- * mandiri. View memakai view inti bersama (admin.crud). Migrasi modul berada di
- * Modules/Lba/Database/Migrations/Tenant dan dijalankan ke database mitra
- * (tenant) oleh App\Services\TenantService.
+ * Modul ini mendaftarkan sendiri route-nya (Routes/web.php) dan view-nya
+ * (Resources/views → namespace `lba`) sehingga bersifat mandiri. Migrasi modul
+ * berada di Modules/Lba/Database/Migrations/Tenant dan dijalankan ke database
+ * mitra (tenant) oleh App\Services\TenantService.
  */
 class LbaServiceProvider extends ServiceProvider
 {
@@ -22,5 +22,6 @@ class LbaServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadRoutesFrom(__DIR__ . '/../Routes/web.php');
+        $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'lba');
     }
 }

@@ -35,7 +35,7 @@ class LbaAssessmentController extends BaseCrudController
     /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
     protected array $hiddenColumns = [];
     protected string $model = LbaExamination::class;
-    protected string $view = 'admin.lba_assessments';
+    protected string $view = 'lba::admin.lba_assessments';
     protected string $routeName = 'admin.lba_assessments';
     protected string $menuKey = 'lba_assessments';
     protected bool $hasCabang = false;

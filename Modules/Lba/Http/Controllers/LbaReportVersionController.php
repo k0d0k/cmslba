@@ -8,7 +8,7 @@ use Modules\Lba\Models\LbaReportVersion;
 /**
  * CRUD Laporan LBA (LbaReportVersion) pada database mitra.
  *
- * View memakai view kustom menu LBA (admin.lba).
+ * View memakai view kustom menu LBA (lba::admin.lba).
  * Route didaftarkan oleh LbaServiceProvider (Routes/web.php).
  */
 class LbaReportVersionController extends BaseCrudController
@@ -16,7 +16,7 @@ class LbaReportVersionController extends BaseCrudController
     /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
     protected array $hiddenColumns = [];
     protected string $model = LbaReportVersion::class;
-    protected string $view = 'admin.lba';
+    protected string $view = 'lba::admin.lba';
     protected string $routeName = 'admin.lba_report_versions';
     protected string $menuKey = 'lba_report_versions';
     protected bool $hasCabang = false;

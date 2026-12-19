@@ -20,7 +20,7 @@
         $hasActions = $canUpdate || $canDelete;
     @endphp
 
-    {{-- View kustom menu LBA (namespace admin.lba) --}}
+    {{-- View kustom menu LBA (namespace lba::admin.lba) --}}
     <div class="card">
         <div class="card-header flex items-center justify-between">
             <span class="flex items-center gap-2">

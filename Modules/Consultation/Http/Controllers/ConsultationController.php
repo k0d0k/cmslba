@@ -34,7 +34,7 @@ class ConsultationController extends BaseCrudController
     protected array $hiddenColumns = [];
 
     protected string $model = Appointment::class;
-    protected string $view = 'admin.consultations';
+    protected string $view = 'consultation::admin.consultations';
     protected string $routeName = 'admin.consultations';
     protected string $menuKey = 'consultations';
     protected bool $hasCabang = false;

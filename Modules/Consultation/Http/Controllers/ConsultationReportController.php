@@ -141,7 +141,7 @@ class ConsultationReportController extends ConsultationController
             ->orderBy('name')
             ->get();
 
-        return view('admin.consultations.report', [
+        return view('consultation::admin.consultations.report', [
             'title' => __('consultation.report_title'),
             'filters' => $filters,
             'filterMitras' => $activeMitra ? collect([$activeMitra]) : Mitra::orderBy('name')->get(),

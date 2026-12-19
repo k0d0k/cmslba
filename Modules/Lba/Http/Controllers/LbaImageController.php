@@ -8,7 +8,7 @@ use Modules\Lba\Models\LbaImage;
 /**
  * CRUD Gambar LBA (LbaImage) pada database mitra.
  *
- * View memakai view kustom menu LBA (admin.lba).
+ * View memakai view kustom menu LBA (lba::admin.lba).
  * Route didaftarkan oleh LbaServiceProvider (Routes/web.php).
  */
 class LbaImageController extends BaseCrudController
@@ -16,7 +16,7 @@ class LbaImageController extends BaseCrudController
     /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
     protected array $hiddenColumns = [];
     protected string $model = LbaImage::class;
-    protected string $view = 'admin.lba';
+    protected string $view = 'lba::admin.lba';
     protected string $routeName = 'admin.lba_images';
     protected string $menuKey = 'lba_images';
     protected bool $hasCabang = false;

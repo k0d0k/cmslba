@@ -7,7 +7,7 @@
         $action = $record ? route($routeName . '.update', $record->getRouteKey()) : route($routeName . '.store');
     @endphp
 
-    {{-- View kustom menu Resep (namespace admin.resep) --}}
+    {{-- View kustom menu Resep (namespace resep::admin.resep) --}}
     <div class="card max-w-4xl">
         <div class="card-header flex items-center gap-2">
             <i data-lucide="pill" aria-hidden="true"></i>
