@@ -3,6 +3,7 @@
 namespace Modules\Consultation\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Modules\Appointments\Models\Appointment;
@@ -41,6 +42,9 @@ class ConsultationController extends BaseCrudController
 
     /** Nama jenis layanan yang diperlakukan sebagai konsultasi. */
     protected const CONSULTATION_SERVICE = 'Konsultasi';
+
+    /** id jenis layanan "Konsultasi" pada master appointments_service_type (= 1). */
+    protected const CONSULTATION_SERVICE_ID = 1;
 
     /** Nama status konsultasi "Terjadwal" pada master consultation_status. */
     protected const STATUS_SCHEDULED = 'Terjadwal';
@@ -82,7 +86,7 @@ class ConsultationController extends BaseCrudController
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
-            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('consultation.schedule')],
+            ['name' => 'booking_date', 'type' => 'datetime', 'label' => __('consultation.schedule')],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'),
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
             ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'),
@@ -107,30 +111,91 @@ class ConsultationController extends BaseCrudController
     }
 
     /**
-     * Query janji temu dengan jenis layanan Konsultasi + filter index.
-     *
-     * Hanya menampilkan pasien yang sudah Hadir (appointments.status = 3) dan
-     * sudah memiliki nomor urut, diurutkan menaik berdasarkan no_urut.
+     * Query janji temu berjenis layanan Konsultasi (appointments.service_type_id = 1)
+     * dengan semua status, dibatasi sesuai role pengguna + filter index.
      */
     protected function query()
     {
         $filters = $this->filters(request());
 
-        $query = Appointment::query()
-            ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'consultation.consultationStatus'])
-            ->where('status_id', self::APPOINTMENT_STATUS_HADIR)
-            ->whereNotNull('no_urut')
-            ->whereHas('serviceType', fn ($q) => $q->where('name', self::CONSULTATION_SERVICE))
+        $query = $this->applyAccessScope(
+            Appointment::query()
+                ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'consultation.consultationStatus'])
+        )
+            ->where('service_type_id', self::CONSULTATION_SERVICE_ID)
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
 
         if (! empty($filters['start_date'])) {
-            $query->where('starts_at', '>=', Carbon::parse($filters['start_date'])->startOfDay());
+            $query->where('booking_date', '>=', Carbon::parse($filters['start_date'])->startOfDay());
         }
         if (! empty($filters['end_date'])) {
-            $query->where('starts_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
+            $query->where('booking_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
-        return $query->orderBy('no_urut');
+        return $query->orderBy('booking_date');
+    }
+
+    /**
+     * Batasi query janji temu sesuai role pengguna:
+     * - admin_principal / user_principal : semua mitra & cabang.
+     * - pemilik_mitra / admin_mitra      : seluruh cabang pada mitranya.
+     * - staff_admin / operator / keuangan_penjualan : hanya cabangnya.
+     * - user_mitra                        : hanya data milik pasiennya sendiri.
+     */
+    protected function applyAccessScope($query)
+    {
+        $user = $this->user();
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isPrincipal()) {
+            return $query;
+        }
+
+        if ($user->hasAnyRole(['pemilik_mitra', 'admin_mitra'])) {
+            $uuid = $this->currentMitra()?->uuid;
+
+            return $uuid ? $query->where('mitra_uuid', $uuid) : $query->whereRaw('1 = 0');
+        }
+
+        if ($user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $user->cabang_id
+                ? $query->where('branch_id', $user->cabang_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        // user_mitra: hanya janji temu milik pasien yang terhubung ke user ini.
+        $patientIds = Pelanggan::where('user_id', $user->id)->pluck('id')->all();
+
+        return $query->where(function ($q) use ($patientIds) {
+            $q->whereIn('pelanggan_id', $patientIds)
+                ->orWhereIn('patient_id', $patientIds);
+        });
+    }
+
+    /**
+     * Batasi pilihan cabang pada filter index sesuai role pengguna:
+     * - principal : semua cabang.
+     * - pemilik_mitra / admin_mitra / user_mitra : seluruh cabang mitranya.
+     * - staff_admin / operator / keuangan_penjualan : hanya cabangnya.
+     */
+    protected function scopeCabangForUser(Builder $query): Builder
+    {
+        $user = $this->user();
+
+        if ($user && ! $user->isPrincipal()
+            && $user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $user->cabang_id
+                ? $query->where('id', $user->cabang_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        if ($user && ! $user->isPrincipal() && ($uuid = $this->currentMitra()?->uuid)) {
+            return $query->where('mitra_uuid', $uuid);
+        }
+
+        return $query;
     }
 
     public function index()
@@ -142,7 +207,7 @@ class ConsultationController extends BaseCrudController
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
             'filters'       => $this->filters(request()),
-            'filterCabangs' => Cabang::orderBy('name')->get(),
+            'filterCabangs' => $this->scopeCabangForUser(Cabang::query())->orderBy('name')->get(),
             'hiddenColumns' => $this->hiddenColumns,
         ]);
     }
@@ -155,7 +220,7 @@ class ConsultationController extends BaseCrudController
 
         $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
-        $dt->editColumn('starts_at', fn ($row) => optional($row->starts_at)->format('d/m/Y H:i'));
+        $dt->editColumn('booking_date', fn ($row) => optional($row->booking_date)->format('d/m/Y H:i'));
         $dt->editColumn('service_type_id', fn ($row) => optional($row->serviceType)->name);
         $dt->editColumn('staff_user_id', fn ($row) => optional($row->staffUser)->name);
         $dt->editColumn('status_id', fn ($row) => optional($row->status)->name);
