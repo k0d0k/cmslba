@@ -298,9 +298,5 @@
         @empty
             <div class="appointment-report-empty">{{ __('consultation.report_empty') }}</div>
         @endforelse
-          <footer class="appointment-report-staff">
-            <span>{{ __('consultation.report_staff') }}</span>
-            <strong>{{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}</strong>
-        </footer>
     </article>
 @endsection

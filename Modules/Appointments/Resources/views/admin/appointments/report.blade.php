@@ -604,17 +604,6 @@
             @endforelse
 
 
-            {{-- =================================================
-                 FOOTER PETUGAS PEMBUAT LAPORAN
-            ================================================== --}}
-            <footer class="appointment-report-staff">
-                <span>{{ __('appointments.report_staff') }}</span>
-
-                <strong>
-                    {{ $reportingUser ? '(' . $reportingUser . ')' : '—' }}
-                </strong>
-            </footer>
-
         </article>
 
     </div>

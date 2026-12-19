@@ -79,10 +79,6 @@
                 </div>
             @endif
 
-            <footer class="appointment-report-staff">
-                <span>{{ __('commerce.report_created_by') }}</span>
-                <strong>{{ $reportingUserName ? '(' . $reportingUserName . ')' : '—' }}</strong>
-            </footer>
         </article>
     </div>
 @endsection

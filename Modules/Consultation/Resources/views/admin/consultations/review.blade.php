@@ -298,9 +298,5 @@
             </table>
         </div>
 
-        <footer class="appointment-report-staff">
-            <span>{{ __('consultation.report_staff') }}</span>
-            <strong>{{ auth()->user()?->name ? '(' . auth()->user()->name . ')' : '—' }}</strong>
-        </footer>
     </article>
 @endsection
