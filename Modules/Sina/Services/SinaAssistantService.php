@@ -70,6 +70,32 @@ class SinaAssistantService
     }
 
     /**
+     * Tentukan model SINA yang benar-benar tersedia pada mitra.
+     *
+     * Model bawaan pada konfigurasi bisa saja tidak ada di SINA (mis. nilai
+     * global "Sina-latest"). Karena itu daftar model diambil langsung dari SINA:
+     * model konfigurasi dipakai bila memang ada, selain itu dipakai model
+     * pertama yang tersedia. Bila daftar tidak dapat diambil, kembalikan model
+     * konfigurasi sebagai fallback.
+     */
+    public function resolveModel(Mitra $mitra, ?string $bearer = null): ?string
+    {
+        $cfg = $this->chat->configFor($mitra);
+        $candidate = $cfg['model'] ?: null;
+
+        $models = $this->chat->models($mitra, $bearer);
+        if (! empty($models)) {
+            if ($candidate && in_array($candidate, $models, true)) {
+                return $candidate;
+            }
+
+            return $models[0];
+        }
+
+        return $candidate;
+    }
+
+    /**
      * Jalankan satu permintaan non-stream ke SINA lalu tagih kreditnya.
      *
      * @param  array<int, array{role:string, content:string}>  $messages
@@ -81,7 +107,10 @@ class SinaAssistantService
             return ['ok' => false, 'content' => null, 'usage' => null, 'model' => null, 'billing' => null, 'error' => $blocked['error'], 'status' => 422];
         }
 
-        $result = $this->chat->chat($mitra, $messages, $model, $this->bearer($mitra, $user));
+        $bearer = $this->bearer($mitra, $user);
+        $model = $model ?: $this->resolveModel($mitra, $bearer);
+
+        $result = $this->chat->chat($mitra, $messages, $model, $bearer);
 
         if (! $result['ok']) {
             return [
