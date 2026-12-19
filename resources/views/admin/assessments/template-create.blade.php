@@ -11,8 +11,11 @@
             </a>
         </div>
 
-        <form id="template-builder-form" method="POST" action="{{ route('admin.assessments.templates.store') }}" class="space-y-4">
+        <form id="template-builder-form" method="POST" action="{{ isset($template) ? route('admin.assessments.templates.update', $template->id) : route('admin.assessments.templates.store') }}" class="space-y-4">
             @csrf
+            @isset($template)
+                @method('PUT')
+            @endisset
 
             {{-- ==================== Informasi Template ==================== --}}
             <div class="card">
@@ -23,24 +26,24 @@
                         <select class="form-control" id="category_id" name="category_id" required>
                             <option value="">{{ __('assessment.select_category') }}</option>
                             @foreach($categories as $category)
-                                <option value="{{ $category->id }}" @selected(old('category_id') === $category->id)>{{ $category->name }}</option>
+                                <option value="{{ $category->id }}" @selected((string) old('category_id', $template->category_id ?? '') === (string) $category->id)>{{ $category->name }}</option>
                             @endforeach
                         </select>
                         @error('category_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="form-label" for="code">{{ __('assessment.code') }} <span class="text-red-500">*</span></label>
-                        <input class="form-control" id="code" name="code" type="text" maxlength="50" required value="{{ old('code') }}" placeholder="LBA-CLINICAL-01">
+                        <input class="form-control" id="code" name="code" type="text" maxlength="50" required value="{{ old('code', $template->code ?? '') }}" placeholder="LBA-CLINICAL-01">
                         @error('code') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="sm:col-span-2">
                         <label class="form-label" for="name">{{ __('assessment.name') }} <span class="text-red-500">*</span></label>
-                        <input class="form-control" id="name" name="name" type="text" maxlength="200" required value="{{ old('name') }}">
+                        <input class="form-control" id="name" name="name" type="text" maxlength="200" required value="{{ old('name', $template->name ?? '') }}">
                         @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="sm:col-span-2">
                         <label class="form-label" for="description">{{ __('assessment.description') }}</label>
-                        <textarea class="form-control" id="description" name="description" rows="2">{{ old('description') }}</textarea>
+                        <textarea class="form-control" id="description" name="description" rows="2">{{ old('description', $template->description ?? '') }}</textarea>
                         @error('description') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -129,11 +132,11 @@
                 <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">{{ $errors->first('definition') }}</div>
             @endif
 
-            <input type="hidden" name="definition" id="definition" value="{{ old('definition') }}">
+            <input type="hidden" name="definition" id="definition" value="{{ old('definition', $definition ?? '') }}">
 
             <div class="flex justify-end gap-2">
                 <a href="{{ route('admin.assessments.templates') }}" class="btn btn-secondary"><i data-lucide="x"></i> {{ __('common.cancel') }}</a>
-                <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> {{ __('assessment.create_template') }}</button>
+                <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> {{ isset($template) ? __('assessment.save_changes') : __('assessment.create_template') }}</button>
             </div>
         </form>
     </div>
@@ -163,6 +166,14 @@
                 }
             } catch (e) { /* ignore */ }
         }
+
+        // Pastikan setiap pertanyaan memiliki id transient & array options saat memuat definisi lama.
+        state.sections.forEach(function (s) {
+            (s.questions || []).forEach(function (q) {
+                if (!q.id) q.id = uid();
+                if (!Array.isArray(q.options)) q.options = [];
+            });
+        });
 
         if (state.sections.length === 0) {
             state.sections.push(makeSection());

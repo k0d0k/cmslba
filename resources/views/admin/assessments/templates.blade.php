@@ -28,7 +28,12 @@
                                         <h2 class="font-medium">{{ $template->name }}</h2>
                                         <p class="text-sm text-slate-500">{{ $template->code }} · {{ $template->description ?: '-' }}</p>
                                     </div>
-                                    <span class="badge {{ $template->status === 'published' ? 'badge-success' : 'badge-secondary' }}">{{ $template->status }}</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="badge {{ $template->status === 'published' ? 'badge-success' : 'badge-secondary' }}">{{ $template->status }}</span>
+                                        @if($canUpdate)
+                                            <a class="btn btn-warning btn-sm" href="{{ route('admin.assessments.templates.edit', $template->id) }}"><i data-lucide="pencil"></i> {{ __('assessment.edit') }}</a>
+                                        @endif
+                                    </div>
                                 </div>
                                 @foreach($template->versions as $version)
                                     <div class="mt-3 rounded-md bg-slate-50 p-3">

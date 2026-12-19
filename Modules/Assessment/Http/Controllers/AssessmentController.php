@@ -719,6 +719,7 @@ class AssessmentController extends BaseCrudController
                 ->orderBy('name')
                 ->get(),
             'canCreate' => $this->can('create'),
+            'canUpdate' => $this->can('update'),
         ]);
     }
 
@@ -745,7 +746,102 @@ class AssessmentController extends BaseCrudController
             'definition' => ['required', 'json'],
         ]);
         $definition = json_decode($data['definition'], true);
-        $validator = Validator::make($definition ?: [], [
+        $this->validateTemplateDefinition($definition ?: []);
+
+        $template = DB::connection('tenant')->transaction(function () use ($data, $definition) {
+            $template = AssessmentTemplate::create([
+                'category_id' => $data['category_id'],
+                'code' => strtoupper($data['code']),
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+                'status' => 'published',
+                'created_by' => auth()->id(),
+                'published_at' => now(),
+            ]);
+            $version = AssessmentTemplateVersion::create([
+                'template_id' => $template->id,
+                'version' => 1,
+                'status' => 'published',
+                'effective_from' => now()->toDateString(),
+                'published_at' => now(),
+                'published_by' => auth()->id(),
+            ]);
+
+            $this->persistTemplateDefinition($version, $definition);
+
+            return $template;
+        });
+
+        return redirect()->route($this->routeName . '.templates')
+            ->with('success', __('assessment.template_saved', ['name' => $template->name]));
+    }
+
+    public function editTemplate($template)
+    {
+        $this->authorizeAbility('update');
+
+        $record = AssessmentTemplate::with(['versions.sections.questions.options'])
+            ->findOrFail($template);
+        $version = $record->versions->sortByDesc('version')->first();
+
+        return view($this->view . '.template-create', [
+            'title' => __('assessment.template_edit_title'),
+            'categories' => AssessmentCategory::where('is_active', true)->orderBy('name')->get(),
+            'template' => $record,
+            'definition' => json_encode(
+                $this->buildTemplateDefinition($version),
+                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+            ),
+        ]);
+    }
+
+    public function updateTemplate(Request $request, $template)
+    {
+        $this->authorizeAbility('update');
+        $record = AssessmentTemplate::findOrFail($template);
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+
+        $data = $request->validate([
+            'category_id' => ['required', 'string', 'exists:tenant.assessment_categories,id'],
+            'code' => ['required', 'string', 'max:50', 'unique:tenant.assessment_templates,code,' . $record->id],
+            'name' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'definition' => ['required', 'json'],
+        ]);
+        $definition = json_decode($data['definition'], true);
+        $this->validateTemplateDefinition($definition ?: []);
+
+        DB::connection('tenant')->transaction(function () use ($record, $data, $definition) {
+            $record->update([
+                'category_id' => $data['category_id'],
+                'code' => strtoupper($data['code']),
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+            ]);
+
+            $nextVersion = ((int) $record->versions()->max('version')) + 1;
+
+            // Versi baru dibuat agar assessment lama tetap terikat pada definisi versi sebelumnya.
+            $version = AssessmentTemplateVersion::create([
+                'template_id' => $record->id,
+                'version' => $nextVersion,
+                'status' => 'published',
+                'effective_from' => now()->toDateString(),
+                'published_at' => now(),
+                'published_by' => auth()->id(),
+            ]);
+
+            $this->persistTemplateDefinition($version, $definition);
+        });
+
+        return redirect()->route($this->routeName . '.templates')
+            ->with('success', __('assessment.template_updated', ['name' => $data['name']]));
+    }
+
+    /** Validasi struktur definisi template (sections/questions/options). */
+    private function validateTemplateDefinition(array $definition): void
+    {
+        $validator = Validator::make($definition, [
             'sections' => ['required', 'array', 'min:1'],
             'sections.*.code' => ['required', 'string', 'max:50'],
             'sections.*.name' => ['required', 'string', 'max:150'],
@@ -776,72 +872,85 @@ class AssessmentController extends BaseCrudController
                 }
             }
         }
+    }
 
-        $template = DB::connection('tenant')->transaction(function () use ($data, $definition) {
-            $template = AssessmentTemplate::create([
-                'category_id' => $data['category_id'],
-                'code' => strtoupper($data['code']),
-                'name' => $data['name'],
-                'description' => $data['description'] ?? null,
-                'status' => 'published',
-                'created_by' => auth()->id(),
-                'published_at' => now(),
+    /** Simpan sections/questions/options dari definisi ke sebuah versi template. */
+    private function persistTemplateDefinition(AssessmentTemplateVersion $version, array $definition): void
+    {
+        foreach ($definition['sections'] as $sectionIndex => $sectionData) {
+            $nameId = $sectionData['name_id'] ?? $sectionData['name'] ?? null;
+            $section = AssessmentSection::create([
+                'template_version_id' => $version->id,
+                'code' => strtoupper($sectionData['code']),
+                'name' => $sectionData['name'] ?? $nameId,
+                'name_id' => $nameId,
+                'name_en' => $sectionData['name_en'] ?? null,
+                'name_ms' => $sectionData['name_ms'] ?? null,
+                'description' => $sectionData['description'] ?? null,
+                'sort_order' => $sectionIndex + 1,
+                'is_repeatable' => (bool) ($sectionData['is_repeatable'] ?? false),
             ]);
-            $version = AssessmentTemplateVersion::create([
-                'template_id' => $template->id,
-                'version' => 1,
-                'status' => 'published',
-                'effective_from' => now()->toDateString(),
-                'published_at' => now(),
-                'published_by' => auth()->id(),
-            ]);
-
-            foreach ($definition['sections'] as $sectionIndex => $sectionData) {
-                $nameId = $sectionData['name_id'] ?? $sectionData['name'] ?? null;
-                $section = AssessmentSection::create([
-                    'template_version_id' => $version->id,
-                    'code' => strtoupper($sectionData['code']),
-                    'name' => $sectionData['name'] ?? $nameId,
-                    'name_id' => $nameId,
-                    'name_en' => $sectionData['name_en'] ?? null,
-                    'name_ms' => $sectionData['name_ms'] ?? null,
-                    'description' => $sectionData['description'] ?? null,
-                    'sort_order' => $sectionIndex + 1,
-                    'is_repeatable' => (bool) ($sectionData['is_repeatable'] ?? false),
+            foreach ($sectionData['questions'] as $questionIndex => $questionData) {
+                $questionLabelId = $questionData['label_id'] ?? $questionData['label'] ?? null;
+                $question = AssessmentQuestion::create([
+                    'section_id' => $section->id,
+                    'code' => strtoupper($questionData['code']),
+                    'label' => $questionData['label'] ?? $questionLabelId,
+                    'label_id' => $questionLabelId,
+                    'label_en' => $questionData['label_en'] ?? null,
+                    'label_ms' => $questionData['label_ms'] ?? null,
+                    'description' => $questionData['description'] ?? null,
+                    'input_type' => $questionData['input_type'],
+                    'data_type' => $questionData['data_type'] ?? 'string',
+                    'unit' => $questionData['unit'] ?? null,
+                    'placeholder' => $questionData['placeholder'] ?? null,
+                    'is_required' => (bool) ($questionData['required'] ?? false),
+                    'sort_order' => $questionIndex + 1,
                 ]);
-                foreach ($sectionData['questions'] as $questionIndex => $questionData) {
-                    $questionLabelId = $questionData['label_id'] ?? $questionData['label'] ?? null;
-                    $question = AssessmentQuestion::create([
-                        'section_id' => $section->id,
-                        'code' => strtoupper($questionData['code']),
-                        'label' => $questionData['label'] ?? $questionLabelId,
-                        'label_id' => $questionLabelId,
-                        'label_en' => $questionData['label_en'] ?? null,
-                        'label_ms' => $questionData['label_ms'] ?? null,
-                        'description' => $questionData['description'] ?? null,
-                        'input_type' => $questionData['input_type'],
-                        'data_type' => $questionData['data_type'] ?? 'string',
-                        'unit' => $questionData['unit'] ?? null,
-                        'placeholder' => $questionData['placeholder'] ?? null,
-                        'is_required' => (bool) ($questionData['required'] ?? false),
-                        'sort_order' => $questionIndex + 1,
+                foreach (($questionData['options'] ?? []) as $optionIndex => $optionData) {
+                    AssessmentOption::create([
+                        'question_id' => $question->id,
+                        'label' => $optionData['label'],
+                        'value' => $optionData['value'],
+                        'sort_order' => $optionIndex + 1,
                     ]);
-                    foreach (($questionData['options'] ?? []) as $optionIndex => $optionData) {
-                        AssessmentOption::create([
-                            'question_id' => $question->id,
-                            'label' => $optionData['label'],
-                            'value' => $optionData['value'],
-                            'sort_order' => $optionIndex + 1,
-                        ]);
-                    }
                 }
             }
+        }
+    }
 
-            return $template;
-        });
+    /** Bangun definisi JSON dari versi template (untuk prefill builder saat edit). */
+    private function buildTemplateDefinition(?AssessmentTemplateVersion $version): array
+    {
+        if (! $version) {
+            return ['sections' => []];
+        }
 
-        return redirect()->route($this->routeName . '.templates')
-            ->with('success', __('assessment.template_saved', ['name' => $template->name]));
+        return [
+            'sections' => $version->sections->map(fn ($section) => [
+                'code' => $section->code,
+                'name' => $section->name_id ?: $section->name,
+                'name_id' => $section->name_id ?: $section->name,
+                'name_en' => $section->name_en,
+                'name_ms' => $section->name_ms,
+                'description' => $section->description,
+                'questions' => $section->questions->map(fn ($question) => [
+                    'code' => $question->code,
+                    'label' => $question->label_id ?: ($question->label ?: $question->label_en),
+                    'label_id' => $question->label_id ?: $question->label,
+                    'label_en' => $question->label_en,
+                    'label_ms' => $question->label_ms,
+                    'description' => $question->description,
+                    'placeholder' => $question->placeholder,
+                    'input_type' => $question->input_type,
+                    'required' => (bool) $question->is_required,
+                    'options' => $question->options->map(fn ($option) => [
+                        'label' => $option->label,
+                        'value' => $option->value,
+                    ])->values(),
+                ])->values(),
+            ])->values(),
+        ];
     }
 
     private function patientsQuery()
