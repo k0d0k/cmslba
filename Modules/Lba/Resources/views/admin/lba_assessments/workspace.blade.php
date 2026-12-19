@@ -437,11 +437,12 @@
                     </div>
                     <div class="lba-ws__field">
                         <label class="lba-ws__label" for="lba-ws-sample-site">{{ __('lba.ws_sample_site') }}</label>
-                        <input class="lba-ws__input" id="lba-ws-sample-site" type="text" data-ws-sample="collection_site">
+                        <input class="lba-ws__input" id="lba-ws-sample-site" type="text" data-ws-sample="collection_site" readonly>
+                        <span class="lba-ws__hint">{{ __('lba.ws_sample_site_hint') }}</span>
                     </div>
                     <div class="lba-ws__field">
                         <label class="lba-ws__label" for="lba-ws-sample-time">{{ __('lba.ws_sample_time') }}</label>
-                        <input class="lba-ws__input" id="lba-ws-sample-time" type="datetime-local" data-ws-sample="collected_at">
+                        <input class="lba-ws__input" id="lba-ws-sample-time" type="date" data-ws-sample="collected_at">
                     </div>
                     <div class="lba-ws__field">
                         <label class="lba-ws__label" for="lba-ws-sample-prep">{{ __('lba.ws_sample_prep') }}</label>

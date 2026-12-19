@@ -227,7 +227,7 @@
                         </div>
                         <div>
                             <label class="form-label text-xs">{{ __('lba.ws_sample_time') }}</label>
-                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $sample && $sample->collected_at ? $fmtDt($sample->collected_at) : '-' }}</div>
+                            <div class="form-control bg-slate-50 text-slate-600 text-sm">{{ $sample && $sample->collected_at ? $fmt($sample->collected_at) : '-' }}</div>
                         </div>
                         <div>
                             <label class="form-label text-xs">{{ __('lba.ws_sample_prep') }}</label>

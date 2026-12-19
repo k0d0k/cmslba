@@ -296,9 +296,11 @@ class LbaAssessmentController extends BaseCrudController
 
         $sample = LbaExaminationSample::firstOrNew(['examination_id' => $examination->id]);
 
-        foreach (['sample_type', 'collection_site', 'preparation_method', 'notes'] as $field) {
+        foreach (['sample_type', 'preparation_method', 'notes'] as $field) {
             $sample->{$field} = $data[$field] ?? null;
         }
+        // Lokasi pengambilan mengikuti mitra & cabang yang sedang login.
+        $sample->collection_site = $this->resolveSampleSite() ?: ($data['collection_site'] ?? null);
         $sample->collected_at = $data['collected_at'] ?? null;
         $sample->collected_by = auth()->id();
 
@@ -309,8 +311,8 @@ class LbaAssessmentController extends BaseCrudController
             'sample' => [
                 'sample_type'        => $sample->sample_type,
                 'collection_site'    => $sample->collection_site,
-                'collected_at'       => optional($sample->collected_at)->format('Y-m-d\TH:i'),
-                'collected_at_label' => optional($sample->collected_at)->format('d/m/Y H:i'),
+                'collected_at'       => optional($sample->collected_at)->format('Y-m-d'),
+                'collected_at_label' => optional($sample->collected_at)->format('d/m/Y'),
                 'preparation_method' => $sample->preparation_method,
                 'notes'              => $sample->notes,
             ],
@@ -717,6 +719,10 @@ class LbaAssessmentController extends BaseCrudController
         // Data pengambilan sampel (lba_examinations_sample).
         $sample = LbaExaminationSample::where('examination_id', $examination->id)->first();
 
+        // Lokasi pengambilan mengikuti mitra & cabang yang sedang login
+        // (fallback: cabang pada pemeriksaan).
+        $sampleSite = $this->resolveSampleSite() ?: optional($examination->branch)->name;
+
         // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
         $config = [
             'examinationId'   => $examination->id,
@@ -746,8 +752,8 @@ class LbaAssessmentController extends BaseCrudController
             ],
             'sample' => [
                 'sample_type'        => optional($sample)->sample_type ?? '',
-                'collection_site'    => optional($sample)->collection_site ?? '',
-                'collected_at'       => optional(optional($sample)->collected_at)->format('Y-m-d\TH:i') ?? '',
+                'collection_site'    => $sampleSite ?: (optional($sample)->collection_site ?? ''),
+                'collected_at'       => optional(optional($sample)->collected_at)->format('Y-m-d') ?? '',
                 'preparation_method' => optional($sample)->preparation_method ?? '',
                 'notes'              => optional($sample)->notes ?? '',
             ],
@@ -1062,5 +1068,11 @@ class LbaAssessmentController extends BaseCrudController
         $user = $this->user();
 
         return $user?->mitra_id ? Mitra::find($user->mitra_id) : null;
+    }
+
+    /** Lokasi pengambilan sampel: nama cabang aktif (cabang yang sedang login). */
+    protected function resolveSampleSite(): ?string
+    {
+        return optional($this->currentCabang())->name;
     }
 }
