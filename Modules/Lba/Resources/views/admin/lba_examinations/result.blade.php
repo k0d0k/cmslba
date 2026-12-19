@@ -462,9 +462,7 @@
                 </div>
 
                 <div class="lba-no-print flex items-center gap-2">
-                    <a href="{{ route('admin.lba_assessments.workspace', $examination->getRouteKey()) }}" class="btn btn-primary">
-                        <i data-lucide="sparkles"></i> Lanjut ke Analisis AI
-                    </a>
+                  
                     <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary"><i data-lucide="x"></i> {{ __('common.cancel') }}</a>
                 </div>
             </div>
@@ -564,37 +562,9 @@
                             <p class="text-xs text-slate-400 mt-2">{{ __('lba.ws_ai_hint') }}</p>
                         </div>
 
-                        {{-- Ringkasan & Interpretasi --}}
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="rounded-lg border border-slate-200 p-3">
-                                <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1"><i data-lucide="file-text" class="w-4 h-4 text-indigo-500"></i> {{ __('assessment.result_summary') }}</p>
-                                <p class="text-xs text-slate-600 whitespace-pre-line">{{ $examination->rbc_visual_description ?: 'Struktur sel darah merah tampak normal dengan distribusi yang merata.' }}</p>
-                            </div>
-                            <div class="rounded-lg border border-slate-200 p-3">
-                                <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1"><i data-lucide="stethoscope" class="w-4 h-4 text-indigo-500"></i> {{ __('assessment.result_interpretation') }}</p>
-                                <p class="text-xs text-slate-600 whitespace-pre-line">{{ $examination->operator_observation ?: 'Hasil LBA dalam batas normal. Tetap lakukan evaluasi klinis secara menyeluruh.' }}</p>
-                            </div>
-                        </div>
+                        
 
-                        {{-- Rekomendasi & Edukasi --}}
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="rounded-lg border border-slate-200 p-3">
-                                <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1"><i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> {{ __('assessment.result_recommendation') }}</p>
-                                <ul class="text-xs text-slate-600 space-y-1">
-                                    @if($answerText('FOLLOW_UP_PLAN') !== '-')
-                                        <li class="whitespace-pre-line">{{ $answerText('FOLLOW_UP_PLAN') }}</li>
-                                    @else
-                                        <li class="flex items-start gap-1"><i data-lucide="check" class="w-3 h-3 text-green-500 mt-0.5 shrink-0"></i> Lanjutkan pola hidup sehat</li>
-                                        <li class="flex items-start gap-1"><i data-lucide="check" class="w-3 h-3 text-green-500 mt-0.5 shrink-0"></i> Konsumsi air putih yang cukup</li>
-                                        <li class="flex items-start gap-1"><i data-lucide="check" class="w-3 h-3 text-green-500 mt-0.5 shrink-0"></i> Kontrol ulang jika ada keluhan berlanjut</li>
-                                    @endif
-                                </ul>
-                            </div>
-                            <div class="rounded-lg border border-slate-200 p-3">
-                                <p class="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1"><i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-500"></i> {{ __('assessment.result_education') }}</p>
-                                <p class="text-xs text-slate-600 whitespace-pre-line">{{ $answerText('PATIENT_EDUCATION') !== '-' ? $answerText('PATIENT_EDUCATION') : 'Pemeriksaan LBA membantu melihat kondisi darah secara mikroskopis, namun bukan pengganti pemeriksaan laboratorium konvensional jika diperlukan.' }}</p>
-                            </div>
-                        </div>
+                       
 
                         {{-- Tanda tangan --}}
                         <div class="grid grid-cols-2 gap-4 pt-3 border-t border-slate-100">
