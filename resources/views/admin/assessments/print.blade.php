@@ -61,7 +61,7 @@
             <table>
                 <tbody>
                     <tr>
-                        <td >
+                        <td>
                             <table>
                                 <tbody>
                                     <tr><th colspan="3" class="assessment-print-section">{{ __('assessment.patient_data') }}</th></tr>
@@ -90,14 +90,12 @@
                                         <td class="assessment-print-colon">:</td>
                                         <td>{{ $ageText }}</td>
                                     </tr>
-                                   
                                 </tbody>
                             </table>
                         </td>
-                        <td >
+                        <td>
                             <table>
                                 <tbody>
-                                   
                                     <tr><th colspan="3" class="assessment-print-section">{{ __('assessment.assessment_detail') }}</th></tr>
                                     <tr>
                                         <th class="assessment-print-label">{{ __('assessment.assessment_date') }}</th>
@@ -120,7 +118,7 @@
                     </tr>
                 </tbody>
             </table>
-            
+
         </div>
 
         @if($assessment->chief_complaint)
