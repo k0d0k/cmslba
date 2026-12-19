@@ -26,7 +26,7 @@ use Modules\Pelanggan\Models\Pelanggan;
 class AppointmentController extends BaseCrudController
 {
     /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
-    protected array $hiddenColumns = ['starts_at','ends_at'];
+    protected array $hiddenColumns = ['branch_id','event_id','starts_at','ends_at'];
     protected string $model = Appointment::class;
     protected string $view = 'admin.appointments';
     protected string $routeName = 'admin.appointments';
@@ -87,8 +87,9 @@ class AppointmentController extends BaseCrudController
                 'placeholder' => 'dd/mm/yyyy HH:MM'],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'), 'nullable' => false,
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
-            ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'), 'nullable' => false,
-                'relation' => ['name' => 'status', 'model' => AppointmentStatus::class, 'label' => 'name']],
+            ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'), 'nullable' => true,
+                'hide_in_form' => true,
+                'relation' => ['name' => 'status', 'model' => AppointmentStatus::class, 'label' => 'name'],'default' => 1],
             ['name' => 'notes', 'type' => 'text', 'label' => __('common.note'), 'nullable' => true],
         ];
     }
@@ -217,7 +218,7 @@ class AppointmentController extends BaseCrudController
     {
         $this->authorizeAbility('update');
         $data = $request->validate([
-            'status_id' => ['required', 'integer'],
+           // 'status_id' => ['required', 'integer'],
             'note' => ['nullable', 'string', 'max:5000'],
         ]);
 
