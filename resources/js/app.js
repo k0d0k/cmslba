@@ -521,18 +521,25 @@ function initDependentSelects(root = document) {
         const controller = form.querySelector(`[name="${select.dataset.dependsOn}"]`);
         if (!controller) return;
 
+        // Simpan seluruh opsi (kecuali opsi kosong) sebagai sumber acuan.
+        const allOptions = Array.from(select.options).filter((opt) => opt.value);
+
         const apply = () => {
             const value = String(controller.value || '');
-            Array.from(select.options).forEach((opt) => {
-                if (!opt.value) return; // biarkan opsi kosong
+            const previous = select.value;
+            // Bangun ulang daftar opsi agar benar-benar hanya menampilkan yang cocok.
+            select.innerHTML = '';
+            const empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = '-';
+            select.appendChild(empty);
+            allOptions.forEach((opt) => {
                 const key = String(opt.dataset.depends ?? '');
-                const match = value === '' || key === value;
-                opt.hidden = !match;
+                if (value === '' || key === value) {
+                    select.appendChild(opt);
+                }
             });
-            const selected = select.selectedOptions[0];
-            if (selected && selected.hidden) {
-                select.value = '';
-            }
+            select.value = Array.from(select.options).some((o) => o.value === previous) ? previous : '';
             if (window.$ && window.$(select).data('select2')) {
                 window.$(select).val(select.value).trigger('change.select2');
             }

@@ -77,7 +77,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="form-label" for="appointment-start-date">{{ __('appointments.date_from') }}</label>
+                    <label class="form-label" for="appointment-start-date">{{ __('appointments.booking_date_from') }}</label>
                     <div class="appointment-date-picker">
                         <input id="appointment-start-date" type="date" name="start_date" lang="{{ app()->getLocale() }}"
                                value="{{ $toPickerDate($filters['start_date'] ?? null) }}" class="form-control appointment-date-input">
@@ -88,7 +88,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="form-label" for="appointment-end-date">{{ __('appointments.date_to') }}</label>
+                    <label class="form-label" for="appointment-end-date">{{ __('appointments.booking_date_to') }}</label>
                     <div class="appointment-date-picker">
                         <input id="appointment-end-date" type="date" name="end_date" lang="{{ app()->getLocale() }}"
                                value="{{ $toPickerDate($filters['end_date'] ?? null) }}" class="form-control appointment-date-input">

@@ -4,6 +4,8 @@ return [
     'title'        => 'Janji Temu',
     'no_urut'      => 'No. Urut',
     'booking_date' => 'Tanggal Booking',
+    'booking_date_from' => 'Booking Dari',
+    'booking_date_to'   => 'Booking Sampai',
     'starts_at'    => 'Mulai',
     'ends_at'      => 'Selesai',
     'service_type' => 'Jenis Layanan',

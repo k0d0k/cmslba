@@ -318,10 +318,10 @@ class AppointmentController extends BaseCrudController
             ->when(! empty($filters['events_id']), fn ($q) => $q->where('events_id', $filters['events_id']));
 
         if ($start = $this->parseRangeDate($filters['start_date'] ?? null, false)) {
-            $query->where('starts_at', '>=', $start);
+            $query->where('booking_date', '>=', $start);
         }
         if ($end = $this->parseRangeDate($filters['end_date'] ?? null, true)) {
-            $query->where('starts_at', '<=', $end);
+            $query->where('booking_date', '<=', $end);
         }
 
         return $query;
@@ -351,7 +351,7 @@ class AppointmentController extends BaseCrudController
         $end   = $this->parseRangeDate($filters['end_date'] ?? null, true) ?? now()->endOfDay();
 
         $counts = $this->applyFilters($this->applyAccessScope(Appointment::query()), $filters)
-            ->whereBetween('starts_at', [$start, $end])
+            ->whereBetween('booking_date', [$start, $end])
             ->select('status_id', DB::raw('count(*) as total'))
             ->groupBy('status_id')
             ->pluck('total', 'status_id');

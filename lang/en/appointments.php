@@ -4,6 +4,8 @@ return [
     'title'        => 'Appointment',
     'no_urut'      => 'Queue No.',
     'booking_date' => 'Booking Date',
+    'booking_date_from' => 'Booking Date From',
+    'booking_date_to'   => 'Booking Date To',
     'starts_at'    => 'Start',
     'ends_at'      => 'End',
     'service_type' => 'Service Type',
