@@ -465,8 +465,8 @@ class ConsultationController extends BaseCrudController
             'channel_id'     => ['required', 'integer'],
             'status'         => ['nullable', 'integer'],
             'started_at'     => ['nullable', 'date'],
-            'reason'         => ['nullable', 'string', 'max:2000'],
-            'summary'        => ['nullable', 'string', 'max:5000'],
+            'reason'         => ['nullable', 'string', 'max:20000'],
+            'summary'        => ['nullable', 'string', 'max:50000'],
         ]);
 
         abort_unless(

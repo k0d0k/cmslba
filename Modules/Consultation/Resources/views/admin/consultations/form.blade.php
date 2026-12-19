@@ -19,7 +19,7 @@
         $startedValue = old('started_at', optional($existing)->started_at?->format('Y-m-d\TH:i') ?? $startedAt->format('Y-m-d\TH:i'));
     @endphp
 
-    <form method="POST" action="{{ route($routeName . '.store') }}" class="space-y-4 max-w-4xl">
+    <form method="POST" action="{{ route($routeName . '.store') }}" class="space-y-4 w-full">
         @csrf
         <input type="hidden" name="appointment_id" value="{{ $appointment->id }}">
         @if(!empty($redirectTo ?? null))
@@ -138,10 +138,10 @@
                     </div>
                     <div>
                         <label class="form-label" for="consultation-event">{{ __('consultation.location_event') }}</label>
-                        <select id="consultation-event" name="events_id" class="form-control">
+                        <select id="consultation-event" name="events_id" class="form-control" data-depends-on="branch_id">
                             <option value="">-</option>
                             @foreach($events as $event)
-                                <option value="{{ $event->id }}" data-branch="{{ $event->cabang_id }}"
+                                <option value="{{ $event->id }}" data-depends="{{ $event->cabang_id }}"
                                     @selected((string) $eventDefault === (string) $event->id)>
                                     {{ $event->name }}{{ $event->location ? ' — ' . $event->location : '' }}
                                 </option>
@@ -162,13 +162,10 @@
                     </div>
                     <div>
                         <label class="form-label" for="consultation-type">{{ __('appointments.service_type') }}</label>
-                        <select id="consultation-type" name="type" class="form-control">
-                            <option value="">{{ __('common.select') }}</option>
-                            @foreach($serviceTypes as $service)
-                                <option value="{{ $service->id }}" @selected((string) $typeDefault === (string) $service->id)>{{ $service->name }}</option>
-                            @endforeach
-                        </select>
-                        @error('type') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        {{-- Jenis layanan mengikuti janji temu (appointments.service_type_id)
+                             dan tidak dapat diubah pada form ini. --}}
+                        <div class="form-control bg-slate-50 text-slate-600">{{ optional($appointment->serviceType)->name ?: '-' }}</div>
+                        <input type="hidden" id="consultation-type" name="type" value="{{ $typeDefault }}">
                     </div>
                     <div>
                         <label class="form-label" for="consultation-channel">{{ __('consultation.channel') }} <span class="text-red-500">*</span></label>
@@ -200,13 +197,13 @@
 
                 <div>
                     <label class="form-label" for="consultation-reason">{{ __('consultation.reason') }}</label>
-                    <textarea id="consultation-reason" name="reason" rows="3" class="form-control">{{ $reasonDefault }}</textarea>
+                    <textarea id="consultation-reason" name="reason" rows="3" class="form-control js-richtext">{{ $reasonDefault }}</textarea>
                     @error('reason') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
                     <label class="form-label" for="consultation-summary">{{ __('consultation.summary') }}</label>
-                    <textarea id="consultation-summary" name="summary" rows="4" class="form-control">{{ $summaryDefault }}</textarea>
+                    <textarea id="consultation-summary" name="summary" rows="4" class="form-control js-richtext">{{ $summaryDefault }}</textarea>
                     <p class="text-slate-400 text-xs mt-1">{{ __('consultation.ended_at_hint') }}</p>
                     @error('summary') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
@@ -220,7 +217,7 @@
     </form>
 
     {{-- ==================== Riwayat Konsultasi ==================== --}}
-    <div class="card mt-4 max-w-4xl">
+    <div class="card mt-4">
         <div class="card-header">{{ __('consultation.history_title') }}</div>
         <div class="card-body !p-0">
             <div class="overflow-x-auto">
@@ -240,8 +237,8 @@
                                 <td class="px-4 py-2 whitespace-nowrap">{{ optional($history->changed_at)->format('d/m/Y H:i') ?: '-' }}</td>
                                 <td class="px-4 py-2">{{ optional(optional($history->consultation)->consultationStatus)->name ?: '-' }}</td>
                                 <td class="px-4 py-2 whitespace-nowrap">{{ $history->from_status ?: '-' }} &rarr; {{ $history->to_status ?: '-' }}</td>
-                                <td class="px-4 py-2">{{ $history->note ?: '-' }}</td>
-                                <td class="px-4 py-2">{{ optional($history->consultation)->summary ?: '-' }}</td>
+                                <td class="px-4 py-2 js-richtext-view">{!! $history->note ?: '-' !!}</td>
+                                <td class="px-4 py-2 js-richtext-view">{!! optional($history->consultation)->summary ?: '-' !!}</td>
                             </tr>
                         @empty
                             <tr>

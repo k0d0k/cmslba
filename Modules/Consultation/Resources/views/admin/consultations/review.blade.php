@@ -140,11 +140,11 @@
                 </div>
                 <div class="sm:col-span-2 lg:col-span-3">
                     <label class="form-label">{{ __('consultation.reason') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600 whitespace-pre-line">{{ optional($consultation)->reason ?: '-' }}</div>
+                    <div class="form-control bg-slate-50 text-slate-600 js-richtext-view">{!! optional($consultation)->reason ?: '-' !!}</div>
                 </div>
                 <div class="sm:col-span-2 lg:col-span-3">
                     <label class="form-label">{{ __('consultation.summary') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600 whitespace-pre-line">{{ optional($consultation)->summary ?: '-' }}</div>
+                    <div class="form-control bg-slate-50 text-slate-600 js-richtext-view">{!! optional($consultation)->summary ?: '-' !!}</div>
                 </div>
             </div>
         </div>
@@ -167,7 +167,7 @@
                                 <tr class="border-b border-slate-50 align-top">
                                     <td class="px-4 py-2 whitespace-nowrap">{{ optional($history->changed_at)->format('d/m/Y H:i') ?: '-' }}</td>
                                     <td class="px-4 py-2 whitespace-nowrap">{{ $history->from_status ?: '-' }} &rarr; {{ $history->to_status ?: '-' }}</td>
-                                    <td class="px-4 py-2">{{ $history->note ?: '-' }}</td>
+                                    <td class="px-4 py-2 js-richtext-view">{!! $history->note ?: '-' !!}</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -305,11 +305,11 @@
                     </tr>
                     <tr>
                         <th>{{ __('consultation.reason') }}</th>
-                        <td class="appointment-report-note">{{ optional($consultation)->reason ?: '-' }}</td>
+                        <td class="appointment-report-note js-richtext-view">{!! optional($consultation)->reason ?: '-' !!}</td>
                     </tr>
                     <tr>
                         <th>{{ __('consultation.summary') }}</th>
-                        <td class="appointment-report-note">{{ optional($consultation)->summary ?: '-' }}</td>
+                        <td class="appointment-report-note js-richtext-view">{!! optional($consultation)->summary ?: '-' !!}</td>
                     </tr>
                 </tbody>
             </table>
@@ -330,7 +330,7 @@
                         <tr>
                             <td>{{ optional($history->changed_at)->format('d/m/Y H:i') ?: '-' }}</td>
                             <td>{{ $history->from_status ?: '-' }} &rarr; {{ $history->to_status ?: '-' }}</td>
-                            <td class="appointment-report-note">{{ $history->note ?: '-' }}</td>
+                            <td class="appointment-report-note js-richtext-view">{!! $history->note ?: '-' !!}</td>
                         </tr>
                     @empty
                         <tr>
