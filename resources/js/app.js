@@ -510,6 +510,42 @@ function initSelect2(root = document) {
 window.initSelect2 = initSelect2;
 
 /**
+ * Select yang opsinya bergantung pada select lain (mis. Agenda mengikuti Cabang).
+ * Markup: `select[data-depends-on="branch_id"]` dengan tiap `<option data-depends="...">`
+ * bernilai sama dengan value select pengendali. Opsi yang tidak cocok disembunyikan.
+ */
+function initDependentSelects(root = document) {
+    root.querySelectorAll('select[data-depends-on]').forEach((select) => {
+        const form = select.closest('form');
+        if (!form) return;
+        const controller = form.querySelector(`[name="${select.dataset.dependsOn}"]`);
+        if (!controller) return;
+
+        const apply = () => {
+            const value = String(controller.value || '');
+            Array.from(select.options).forEach((opt) => {
+                if (!opt.value) return; // biarkan opsi kosong
+                const key = String(opt.dataset.depends ?? '');
+                const match = value === '' || key === value;
+                opt.hidden = !match;
+            });
+            const selected = select.selectedOptions[0];
+            if (selected && selected.hidden) {
+                select.value = '';
+            }
+            if (window.$ && window.$(select).data('select2')) {
+                window.$(select).val(select.value).trigger('change.select2');
+            }
+        };
+
+        controller.addEventListener('change', apply);
+        apply();
+    });
+}
+
+window.initDependentSelects = initDependentSelects;
+
+/**
  * Modal preview gambar. Elemen pemicu cukup beri class `js-image-preview`
  * dan atribut `data-full-src` (URL gambar ukuran penuh). Bila tidak ada,
  * fallback ke `src` gambar pertama di dalam elemen tersebut.
@@ -963,6 +999,7 @@ function boot() {
     initDataTables();
     initMenuSortable();
     initSelect2();
+    initDependentSelects();
     initImagePreview();
     initFileImagePreview();
     initAppointmentStatusModal();

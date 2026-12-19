@@ -105,6 +105,9 @@
                             $relWith = $f['relation']['with'] ?? [];
                             $relOptionLabel = $f['relation']['option_label'] ?? null;
                             $useSelect2 = ($f['select2'] ?? ($f['relation']['select2'] ?? false)) && ! ($f['disabled'] ?? false);
+                            // Relasi yang opsinya bergantung pada select lain (mis. Agenda -> Cabang).
+                            $dependsOn = $f['depends_on'] ?? null;
+                            $optionDepends = $f['option_depends'] ?? null;
                             $relQuery = class_exists($relModel) ? $relModel::query() : null;
                             if ($relQuery && !empty($relWith)) {
                                 $relQuery->with($relWith);
@@ -119,13 +122,16 @@
                         <select name="{{ $name }}"
                                 class="form-control {{ $useSelect2 ? 'js-select2' : '' }}"
                                 @if($useSelect2) data-placeholder="{{ $f['label'] ?? $name }}" @endif
+                                @if($dependsOn) data-depends-on="{{ $dependsOn }}" @endif
                                 @disabled($f['disabled'] ?? false)>
                             <option value="">-</option>
                             @foreach($relRows as $row)
                                 @php
                                     $optionText = is_callable($relOptionLabel) ? $relOptionLabel($row) : $row->{$relLabel};
                                 @endphp
-                                <option value="{{ $row->id }}" @selected((string) $value === (string) $row->id)>
+                                <option value="{{ $row->id }}"
+                                        @if($dependsOn) data-depends="{{ is_callable($optionDepends) ? $optionDepends($row) : '' }}" @endif
+                                        @selected((string) $value === (string) $row->id)>
                                     {{ $optionText }}
                                 </option>
                             @endforeach

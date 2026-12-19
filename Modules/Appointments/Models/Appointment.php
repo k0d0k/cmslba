@@ -24,13 +24,14 @@ class Appointment extends Model
     protected $table = 'appointments';
 
     protected $fillable = [
-        'mitra_uuid', 'patient_id', 'pelanggan_id', 'branch_id', 'events_id', 'staff_user_id', 'starts_at', 'ends_at',
+        'mitra_uuid', 'patient_id', 'pelanggan_id', 'branch_id', 'events_id', 'staff_user_id', 'booking_date', 'starts_at', 'ends_at',
         'service_type_id', 'status_id', 'no_urut', 'notes', 'created_by',
     ];
 
     protected $casts = [
-        'starts_at' => 'datetime',
-        'ends_at'   => 'datetime',
+        'booking_date' => 'datetime',
+        'starts_at'    => 'datetime',
+        'ends_at'      => 'datetime',
     ];
 
     protected static function booted(): void

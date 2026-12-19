@@ -3,6 +3,7 @@
 return [
     'title'        => 'Temu Janji',
     'no_urut'      => 'No. Urut',
+    'booking_date' => 'Tarikh Tempahan',
     'starts_at'    => 'Mula',
     'ends_at'      => 'Tamat',
     'service_type' => 'Jenis Perkhidmatan',

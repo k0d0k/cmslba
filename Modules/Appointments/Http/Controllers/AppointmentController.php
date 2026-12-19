@@ -62,19 +62,29 @@ class AppointmentController extends BaseCrudController
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'), 'nullable' => false,
                 'relation' => ['model' => Cabang::class, 'label' => 'name',
                     'query' => fn (Builder $query) => $this->scopeCabangForUser($query)]],
+            // Agenda mengikuti cabang yang dipilih (opsi difilter sesuai cabang).
             ['name' => 'events_id', 'type' => 'relation', 'label' => __('events.title'), 'nullable' => true,
+                'depends_on' => 'branch_id', 'option_depends' => fn ($row) => $row->cabang_id,
                 'relation' => ['name' => 'event', 'model' => Event::class, 'label' => 'name']],
             // Staf: akun role `operator` pada mitra & cabang yang login.
             ['name' => 'staff_user_id', 'type' => 'relation', 'label' => __('common.staff'), 'nullable' => true,
                 'relation' => ['model' => \Modules\User\Models\User::class, 'label' => 'name_with_role', 'with' => ['roles'],
                     'query' => fn (Builder $query) => $this->scopeStaff($query),
                     'search_query' => fn (Builder $query) => $this->scopeStaffToMitra($query)]],
-            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('appointments.starts_at'), 'nullable' => false,
+            // Tanggal booking: default tanggal & jam saat ini (dibuat).
+            ['name' => 'booking_date', 'type' => 'datetime', 'label' => __('appointments.booking_date'), 'nullable' => false,
                 'format' => self::INPUT_DATETIME_FORMAT, 'input_format' => self::INPUT_DATETIME_FORMAT,
                 'placeholder' => 'dd/mm/yyyy HH:MM', 'default' => now()->format(self::INPUT_DATETIME_FORMAT)],
-            ['name' => 'ends_at', 'type' => 'datetime', 'label' => __('appointments.ends_at'), 'nullable' => false,
+            // starts_at & ends_at disembunyikan pada form; diisi saat konsultasi/
+            // pemeriksaan LBA dimulai.
+            ['name' => 'starts_at', 'type' => 'datetime', 'label' => __('appointments.starts_at'), 'nullable' => true,
+                'hide_in_form' => true,
                 'format' => self::INPUT_DATETIME_FORMAT, 'input_format' => self::INPUT_DATETIME_FORMAT,
-                'placeholder' => 'dd/mm/yyyy HH:MM', 'default' => now()->format(self::INPUT_DATETIME_FORMAT)],
+                'placeholder' => 'dd/mm/yyyy HH:MM'],
+            ['name' => 'ends_at', 'type' => 'datetime', 'label' => __('appointments.ends_at'), 'nullable' => true,
+                'hide_in_form' => true,
+                'format' => self::INPUT_DATETIME_FORMAT, 'input_format' => self::INPUT_DATETIME_FORMAT,
+                'placeholder' => 'dd/mm/yyyy HH:MM'],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'), 'nullable' => false,
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
             ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'), 'nullable' => false,
@@ -552,7 +562,7 @@ class AppointmentController extends BaseCrudController
     {
         $merge = [];
 
-        foreach (['starts_at', 'ends_at'] as $name) {
+        foreach (['booking_date', 'starts_at', 'ends_at'] as $name) {
             if ($request->filled($name)) {
                 $date = $this->parseDateTime($request->input($name));
                 if ($date) {
