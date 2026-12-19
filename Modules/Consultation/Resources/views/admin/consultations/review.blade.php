@@ -38,16 +38,12 @@
         .consultation-detail-table th:first-child { width: 34%; text-align: left; }
         .consultation-detail-table th,
         .consultation-detail-table td { text-align: left; vertical-align: top; }
-        .consultation-history-table th:first-child { width: 22%; }
-        .consultation-history-table th:nth-child(2) { width: 30%; }
-        .consultation-history-table th:last-child { width: auto; }
-        .consultation-history-table th,
-        .consultation-history-table td { text-align: left; vertical-align: top; }
 
-        /* Saat dicetak: rapatkan spasi agar tidak menghabiskan banyak ruang. */
+        /* Saat dicetak: rapatkan spasi & sembunyikan footer layout (garis + copyright). */
         @media print {
             .appointment-report-heading { margin: .25rem 0 .75rem; }
             .assessment-print-info { margin: 0 0 .75rem; break-inside: avoid; }
+            footer { display: none !important; }
         }
     </style>
 
@@ -268,32 +264,6 @@
                         <th>{{ __('consultation.summary') }}</th>
                         <td class="appointment-report-note js-richtext-view">{!! optional($consultation)->summary ?: '-' !!}</td>
                     </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="appointment-report-branch-title"><span>{{ __('consultation.history_title') }}</span></div>
-        <div class="appointment-report-table-wrap">
-            <table class="appointment-report-table consultation-history-table">
-                <thead>
-                    <tr>
-                        <th>{{ __('consultation.history_date') }}</th>
-                        <th>{{ __('consultation.history_change') }}</th>
-                        <th>{{ __('consultation.history_note') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($histories as $history)
-                        <tr>
-                            <td>{{ optional($history->changed_at)->format('d/m/Y H:i') ?: '-' }}</td>
-                            <td>{{ $history->from_status ?: '-' }} &rarr; {{ $history->to_status ?: '-' }}</td>
-                            <td class="appointment-report-note js-richtext-view">{!! $history->note ?: '-' !!}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="3" class="appointment-report-empty">{{ __('consultation.history_empty') }}</td>
-                        </tr>
-                    @endforelse
                 </tbody>
             </table>
         </div>
