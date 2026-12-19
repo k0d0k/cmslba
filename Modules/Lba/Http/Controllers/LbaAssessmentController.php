@@ -104,6 +104,7 @@ class LbaAssessmentController extends BaseCrudController
             'title'         => $this->title(),
             'filters'       => $this->filters(request()),
             'filterCabangs' => Cabang::orderBy('name')->get(),
+            'hiddenColumns' => $this->hiddenColumns,
         ]);
     }
 

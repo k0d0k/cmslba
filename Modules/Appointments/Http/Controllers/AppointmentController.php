@@ -178,6 +178,7 @@ class AppointmentController extends BaseCrudController
             'canUpdate'   => $this->can('update'),
             'canDelete'   => $this->can('delete'),
             'filters'     => $filters,
+            'hiddenColumns' => $this->hiddenColumns,
             'statusCards' => $summary['rows'],
             'statusTotal' => $summary['total'],
             'rangeStart'  => $summary['start'],
