@@ -16,7 +16,7 @@ class Cabang extends Model
 
     protected $table = 'cabangs';
 
-    protected $fillable = ['mitra_uuid', 'name', 'slug', 'code', 'address', 'phone', 'is_active'];
+    protected $fillable = ['mitra_uuid', 'name', 'slug', 'code', 'address', 'phone', 'email', 'is_active'];
 
     protected $casts = ['is_active' => 'boolean'];
     

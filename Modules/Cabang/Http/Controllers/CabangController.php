@@ -47,6 +47,7 @@ class CabangController extends BaseCrudController
             ['name' => 'name', 'type' => 'string', 'label' => __('common.branch_name'), 'nullable' => false],
             ['name' => 'code', 'type' => 'string', 'label' => __('common.code'), 'nullable' => true],
             ['name' => 'phone', 'type' => 'string', 'label' => __('common.phone'), 'nullable' => true],
+            ['name' => 'email', 'type' => 'string', 'label' => __('common.email'), 'nullable' => true],
             ['name' => 'address', 'type' => 'text', 'label' => __('common.address'), 'nullable' => true],
             ['name' => 'is_active', 'type' => 'boolean', 'label' => __('common.active'), 'nullable' => false],
         ];

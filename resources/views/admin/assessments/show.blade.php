@@ -14,10 +14,10 @@
                     @if($assessment->pelanggan)
                         <a class="btn btn-secondary btn-sm" href="{{ route('admin.pelanggan.dashboard', $assessment->pelanggan->slug) }}"><i data-lucide="layout-dashboard"></i> {{ __('assessment.patient_dashboard') }}</a>
                     @endif
-                    @if($canUpdate && $assessment->status !== 'completed')
+                    @if($canUpdate)
                         <a class="btn btn-warning btn-sm" href="{{ route('admin.assessments.edit', $assessment->id) }}"><i data-lucide="pencil"></i> {{ __('assessment.edit') }}</a>
                     @endif
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()"><i data-lucide="printer"></i> {{ __('assessment.print') }}</button>
+                    <a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.print', $assessment->id) }}"><i data-lucide="printer"></i> {{ __('assessment.print') }}</a>
                     <a class="btn btn-secondary btn-sm" href="{{ route('admin.assessments.index') }}"><i data-lucide="arrow-left"></i> {{ __('common.back') }}</a>
                 </div>
             </div>

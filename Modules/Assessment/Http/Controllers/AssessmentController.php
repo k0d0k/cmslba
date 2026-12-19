@@ -443,24 +443,7 @@ class AssessmentController extends BaseCrudController
             'appointment.patient', 'appointment.pelanggan', 'appointment.serviceType',
         ])->findOrFail($assessment);
 
-        // Pemeriksaan LBA terkait (untuk menampilkan gambar capture pada section
-        // "Observasi Mikroskopis oleh Operator").
-        $lbaExamination = null;
-        $lbaImages = collect();
-        if ($record->appointment_id) {
-            $lbaExamination = LbaExamination::where('appointment_id', $record->appointment_id)->first();
-        }
-        if ($lbaExamination) {
-            $lbaImages = \Modules\Lba\Models\LbaImage::where('examination_id', $lbaExamination->id)
-                ->orderBy('created_at')
-                ->get()
-                ->map(fn ($image) => [
-                    'id' => $image->id,
-                    'url' => route('admin.lba_assessments.image_file', $image->id),
-                    'label' => $image->instrument_label ?: $image->original_name,
-                    'captured_at' => optional($image->captured_at)->format('d/m/Y H:i'),
-                ]);
-        }
+        [$lbaExamination, $lbaImages] = $this->resolveLbaImages($record->appointment_id);
 
         return view($this->view . '.show', [
             'title' => __('assessment.detail_title'),
@@ -469,6 +452,71 @@ class AssessmentController extends BaseCrudController
             'lbaImages' => $lbaImages,
             'canUpdate' => $this->can('update'),
         ]);
+    }
+
+    /**
+     * Versi cetak assessment: header berisi logo & nama mitra serta nama,
+     * telepon, dan email cabang (mengikuti header laporan penjualan).
+     */
+    public function print($assessment)
+    {
+        $this->authorizeAbility('view');
+
+        $record = PatientAssessment::with([
+            'pelanggan', 'template.category', 'templateVersion.sections.questions.options',
+            'answers.question', 'vitalSigns', 'diagnoses', 'plans', 'attachments',
+            'appointment.patient', 'appointment.pelanggan', 'appointment.serviceType', 'branch',
+        ])->findOrFail($assessment);
+
+        [, $lbaImages] = $this->resolveLbaImages($record->appointment_id);
+
+        return view($this->view . '.print', [
+            'title' => __('assessment.detail_title'),
+            'assessment' => $record,
+            'lbaImages' => $lbaImages,
+            'mitra' => $this->currentMitra(),
+            'cabang' => $record->branch,
+        ]);
+    }
+
+    /**
+     * Pemeriksaan LBA & gambar mikroskop terkait appointment assessment.
+     *
+     * @return array{0: ?LbaExamination, 1: \Illuminate\Support\Collection<int, array<string, mixed>>}
+     */
+    private function resolveLbaImages(?string $appointmentId): array
+    {
+        $examination = $appointmentId
+            ? LbaExamination::where('appointment_id', $appointmentId)->first()
+            : null;
+
+        if (! $examination) {
+            return [null, collect()];
+        }
+
+        $images = \Modules\Lba\Models\LbaImage::where('examination_id', $examination->id)
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn ($image) => [
+                'id' => $image->id,
+                'url' => route('admin.lba_assessments.image_file', $image->id),
+                'label' => $image->instrument_label ?: $image->original_name,
+                'captured_at' => optional($image->captured_at)->format('d/m/Y H:i'),
+            ]);
+
+        return [$examination, $images];
+    }
+
+    /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */
+    protected function currentMitra(): ?Mitra
+    {
+        if (app()->bound('active_mitra')) {
+            return app('active_mitra');
+        }
+
+        $mitraId = $this->user()?->mitra_id;
+
+        return $mitraId ? Mitra::find($mitraId) : null;
     }
 
     /**
