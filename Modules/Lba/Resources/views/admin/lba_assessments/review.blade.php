@@ -21,7 +21,7 @@
         .lba-detail-table td { text-align: left; vertical-align: top; }
     </style>
 
-    <div class="space-y-4 max-w-4xl appointment-report-no-print">
+    <div class="space-y-4 w-full appointment-report-no-print">
         <div class="flex items-center justify-between">
             <h1 class="text-lg font-semibold text-slate-700">{{ $title }}</h1>
             <div class="flex items-center gap-2">
@@ -45,72 +45,99 @@
             </div>
         </div>
 
-        {{-- ==================== Data Pendaftar ==================== --}}
-        <div class="card">
-            <div class="card-header">{{ __('lba.registrant') }}</div>
-            <div class="card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div>
-                    <label class="form-label">{{ __('common.name') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.patient_number') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->patient_number ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.sex') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">
-                        {{ $sexLabels[optional($patient)->sex] ?? (optional($patient)->sex ?: '-') }}
-                    </div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.birthday') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">
-                        {{ $fmt(optional($patient)->date_of_birth ?: optional($patient)->birth_date) }}
-                    </div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.phone') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->phone ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.email') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->email ?: '-' }}</div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ==================== Informasi Janji Temu ==================== --}}
-        <div class="card">
-            <div class="card-header">{{ __('lba.appointment_info') }}</div>
-            <div class="card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div>
-                    <label class="form-label">{{ __('lba.schedule') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ $fmt(optional($appointment)->starts_at, 'd/m/Y H:i') }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.branch') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional(optional($appointment)->branch)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('lba.service_type') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional(optional($appointment)->serviceType)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.staff') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional(optional($appointment)->staffUser)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('events.title') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional(optional($appointment)->event)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.status') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional(optional($appointment)->status)->name ?: '-' }}</div>
-                    <label class="form-label mt-2">{{ __('appointments.no_urut') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($appointment)->no_urut ?: '-' }}</div>
-                </div>
-            </div>
+        {{-- ==================== Data Pendaftar & Informasi Janji Temu ====================
+             Format tabel identik halaman admin/lba_examinations/start. --}}
+        <div class="assessment-print-info">
+            <table>
+                <tbody>
+                    <tr>
+                        <td>
+                            <table>
+                                <tbody>
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('lba.registrant') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.name') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.patient_number') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->patient_number ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.sex') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $sexLabels[optional($patient)->sex] ?? (optional($patient)->sex ?: '-') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.birthday') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $fmt(optional($patient)->date_of_birth ?: optional($patient)->birth_date) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.phone') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->phone ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.email') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->email ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.address') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->address ?: '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                        <td>
+                            <table>
+                                <tbody>
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('lba.appointment_info') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('lba.schedule') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $fmtDt(optional($appointment)->booking_date ?: optional($appointment)->starts_at) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.branch') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional(optional($appointment)->branch)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('appointments.service_type') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional(optional($appointment)->serviceType)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.staff') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional(optional($appointment)->staffUser)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('events.title') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional(optional($appointment)->event)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.status') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional(optional($appointment)->status)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('appointments.no_urut') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment)->no_urut ?: '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         {{-- ==================== Detail Pemeriksaan ==================== --}}
