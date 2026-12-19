@@ -38,6 +38,9 @@ class AppointmentController extends BaseCrudController
     public const INPUT_DATETIME_FORMAT = 'd/m/Y H:i';
     public const INPUT_DATE_FORMAT = 'd/m/Y';
 
+    /** id status janji temu awal "Terjadwal" (= 1) pada master appointments_status. */
+    protected const STATUS_SCHEDULED_ID = 1;
+
     protected function title(): string
     {
         return __('common.appointment');
@@ -118,6 +121,15 @@ class AppointmentController extends BaseCrudController
             unset($field);
         }
 
+        // Status disembunyikan pada form create; default "Terjadwal".
+        foreach ($fields as &$field) {
+            if (($field['name'] ?? null) === 'status_id') {
+                $field['hide_in_form'] = true;
+                $field['default'] = self::STATUS_SCHEDULED_ID;
+            }
+        }
+        unset($field);
+
         return view($this->formView ?: $this->view . '.form', [
             'fields' => $fields,
             'routeName' => $this->routeName,
@@ -147,6 +159,11 @@ class AppointmentController extends BaseCrudController
     public function store(Request $request)
     {
         $this->normalizeDates($request);
+
+        // Status tidak dikirim dari form create (disembunyikan); default "Terjadwal".
+        if (! $request->filled('status_id')) {
+            $request->merge(['status_id' => self::STATUS_SCHEDULED_ID]);
+        }
 
         return parent::store($request);
     }
