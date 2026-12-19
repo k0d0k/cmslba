@@ -93,6 +93,8 @@
         .lba-ws__suggestion-label { color: var(--lba-ws-fg); overflow-wrap: anywhere; }
         .lba-ws__suggestion-conf { color: #f0abfc; font-weight: 600; white-space: nowrap; }
         .lba-ws__statusrow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
+        .lba-ws__ai-result { margin-top: 0.75rem; }
+        .lba-ws__ai-output { margin-bottom: 0.5rem; padding: 0.75rem; border: 1px solid var(--lba-ws-line); border-radius: 0.5rem; background: #08111c; font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 26rem; overflow-y: auto; }
 
         /* Kelas .hidden harus menang atas .lba-ws__* yang menetapkan display. */
         .lba-ws .hidden { display: none !important; }
@@ -615,6 +617,18 @@
             {{-- Panel: Analisis AI --}}
             <div class="lba-ws__tabpanel" data-ws-panel="ai">
                 <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
+                <p class="lba-ws__hint mb-3">{{ __('lba.ws_ai_generate_hint') }}</p>
+                <div class="lba-ws__statusrow">
+                    <span class="lba-ws__hint" data-ws-ai-status></span>
+                    <button class="lba-ws__btn lba-ws__btn--primary" type="button" data-ws-ai-generate>
+                        <i data-lucide="sparkles"></i> <span data-ws-ai-generate-label>{{ __('lba.ws_ai_generate') }}</span>
+                    </button>
+                </div>
+                <div class="lba-ws__ai-result hidden" data-ws-ai-result>
+                    <p class="lba-ws__block-title">{{ __('lba.ws_ai_result_title') }}</p>
+                    <div class="lba-ws__ai-output" data-ws-ai-output></div>
+                    <p class="lba-ws__hint" data-ws-ai-meta></p>
+                </div>
                 <ul class="lba-ws__list" data-ws-jobs></ul>
                 <ul class="lba-ws__list" data-ws-detections></ul>
                 <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
@@ -718,6 +732,12 @@
                 annotationCount: $('[data-ws-annotations-count]'),
                 jobsList: $('[data-ws-jobs]'),
                 detectionsList: $('[data-ws-detections]'),
+                aiGenerate: $('[data-ws-ai-generate]'),
+                aiGenerateLabel: $('[data-ws-ai-generate-label]'),
+                aiStatus: $('[data-ws-ai-status]'),
+                aiResult: $('[data-ws-ai-result]'),
+                aiOutput: $('[data-ws-ai-output]'),
+                aiMeta: $('[data-ws-ai-meta]'),
                 undoBtn: $('[data-ws-undo]'),
                 finishBtn: $('[data-ws-finish]'),
                 toolButtons: $$('[data-ws-tool]'),
@@ -2074,6 +2094,63 @@
                         setProgramStatus(labels.programSaveError || 'Gagal menyimpan fase program.', true);
                     } finally {
                         if (submitBtn) submitBtn.disabled = false;
+                    }
+                });
+            }
+
+            // ------------------------------------------------------------------
+            // Analisis AI (SINA) — generate dari Observasi Mikroskop + Hasil
+            // ------------------------------------------------------------------
+            function setAiStatus(text, isError) {
+                if (els.aiStatus) {
+                    els.aiStatus.textContent = text || '';
+                    els.aiStatus.style.color = isError ? '#ffb4c6' : '';
+                }
+            }
+
+            if (els.aiGenerate) {
+                els.aiGenerate.addEventListener('click', async () => {
+                    if (!cfg.urls.aiGenerate) return;
+
+                    const originalLabel = els.aiGenerateLabel ? els.aiGenerateLabel.textContent : '';
+                    els.aiGenerate.disabled = true;
+                    if (els.aiGenerateLabel) els.aiGenerateLabel.textContent = labels.aiGenerating || originalLabel;
+                    setAiStatus(labels.aiGenerating || '', false);
+
+                    try {
+                        const resp = await fetch(cfg.urls.aiGenerate, {
+                            method: 'POST',
+                            headers: headers(),
+                            body: JSON.stringify({}),
+                        });
+                        const json = await resp.json().catch(() => ({}));
+                        if (!resp.ok || !json.ok) {
+                            throw new Error(json.error || labels.aiError || 'error');
+                        }
+
+                        if (els.aiOutput) els.aiOutput.textContent = json.content || '';
+                        if (els.aiMeta) {
+                            const parts = [];
+                            if (json.model) parts.push(json.model);
+                            if (json.usage && json.usage.total_tokens != null) {
+                                parts.push(json.usage.total_tokens + ' tokens');
+                            }
+                            if (json.billing && json.billing.credits != null) {
+                                parts.push('-' + json.billing.credits + ' credits');
+                            }
+                            if (json.billing && json.billing.balance != null) {
+                                parts.push('sisa ' + json.billing.balance);
+                            }
+                            els.aiMeta.textContent = parts.length ? ((labels.aiMeta || '') + ': ' + parts.join(' · ')) : '';
+                        }
+                        if (els.aiResult) els.aiResult.classList.remove('hidden');
+                        setAiStatus('', false);
+                    } catch (err) {
+                        setAiStatus(err.message || labels.aiError || 'error', true);
+                    } finally {
+                        els.aiGenerate.disabled = false;
+                        if (els.aiGenerateLabel) els.aiGenerateLabel.textContent = originalLabel || labels.aiGenerate || '';
+                        if (window.initIcons) window.initIcons(root);
                     }
                 });
             }

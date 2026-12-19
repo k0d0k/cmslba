@@ -18,6 +18,7 @@ use Modules\Lba\Models\LbaExaminationEvent;
 use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
 use Modules\PhaseProgram\Models\PhaseProgram;
+use Modules\Sina\Services\SinaAssistantService;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -468,6 +469,112 @@ class LbaAssessmentController extends BaseCrudController
     }
 
     /**
+     * Jalankan analisis AI (SINA) atas data Ruang Kerja pemeriksaan.
+     *
+     * Berperilaku sama persis dengan /admin/sina/chat: memakai konfigurasi
+     * penyedia SINA milik mitra (admin/sina) dan sesi akun berbasis email user
+     * yang login (auto-register), lalu memotong kredit SINA milik mitra.
+     *
+     * Prompt/datanya dibangun dari tab "Observasi Mikroskop" (kolom observasi
+     * pada lba_examinations) dan tab "Hasil Asesmen Indikator"
+     * (lba_assessments_results).
+     */
+    public function generateAiAnalysis(Request $request, $examination, SinaAssistantService $assistant)
+    {
+        $this->authorizeAbility('view');
+
+        $examination = LbaExamination::with(['patient', 'branch'])->findOrFail($examination);
+
+        $mitra = $this->currentMitra();
+        if (! $mitra) {
+            return response()->json(['ok' => false, 'error' => __('lba.ws_ai_no_mitra')], 422);
+        }
+
+        $data = $request->validate([
+            'model' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $results = LbaAssessmentResult::with(['itemPemeriksaan'])
+            ->where('examinations_id', $examination->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $messages = $this->buildAiPrompt($examination, $results);
+
+        $result = $assistant->analyze($mitra, auth()->user(), $messages, $data['model'] ?? null, 'sina-analysis');
+
+        if (! $result['ok']) {
+            return response()->json(
+                ['ok' => false, 'error' => $result['error']],
+                $result['status'] >= 400 ? min(502, $result['status']) : 502
+            );
+        }
+
+        return response()->json([
+            'ok'      => true,
+            'content' => $result['content'],
+            'usage'   => $result['usage'],
+            'model'   => $result['model'],
+            'billing' => $result['billing'],
+        ]);
+    }
+
+    /**
+     * Bangun pesan (system + user) untuk analisis AI berdasarkan data tab
+     * "Observasi Mikroskop" dan "Hasil Asesmen Indikator".
+     *
+     * @param  \Illuminate\Support\Collection<int, LbaAssessmentResult>  $results
+     * @return array<int, array{role:string, content:string}>
+     */
+    protected function buildAiPrompt(LbaExamination $examination, $results): array
+    {
+        $context = [
+            __('lba.ws_id_examination') => $examination->no_urut ?: $examination->id,
+            __('lba.patient')           => optional($examination->patient)->name ?: '-',
+            __('lba.branch')            => optional($examination->branch)->name ?: '-',
+            __('lba.instrument')        => $examination->instrument ?: '-',
+            __('lba.magnification')     => $examination->magnification ?: '-',
+        ];
+        $contextLines = [];
+        foreach ($context as $label => $value) {
+            $contextLines[] = '- ' . $label . ': ' . $value;
+        }
+
+        $observation = [
+            __('lba.ws_observation_area')     => $examination->observation_area,
+            __('lba.ws_rbc_visual')           => $examination->rbc_visual_description,
+            __('lba.ws_cell_distribution')    => $examination->cell_distribution_description,
+            __('lba.ws_visible_structure')    => $examination->visible_structure_description,
+            __('lba.ws_motion_observation')   => $examination->motion_observation,
+            __('lba.ws_operator_observation') => $examination->operator_observation,
+        ];
+        $observationLines = [];
+        foreach ($observation as $label => $value) {
+            $observationLines[] = '- ' . $label . ': ' . (filled($value) ? $value : '-');
+        }
+
+        $resultLines = [];
+        foreach ($results as $r) {
+            $resultLines[] = '- ' . (optional($r->itemPemeriksaan)->name ?: ('#' . $r->item_pemeriksaans_id))
+                . ' | ' . __('lba.ws_results_result') . ': ' . ($r->result ?: '-')
+                . ' | ' . __('lba.ws_results_note') . ': ' . ($r->note ?: '-');
+        }
+        if (empty($resultLines)) {
+            $resultLines[] = '- (' . __('lba.ws_ai_empty_data') . ')';
+        }
+
+        $user = __('lba.ws_ai_prompt_intro') . "\n\n"
+            . __('lba.ws_ai_section_context') . "\n" . implode("\n", $contextLines) . "\n\n"
+            . __('lba.ws_ai_section_observation') . "\n" . implode("\n", $observationLines) . "\n\n"
+            . __('lba.ws_ai_section_results') . "\n" . implode("\n", $resultLines);
+
+        return [
+            ['role' => 'system', 'content' => __('lba.ws_ai_system_prompt')],
+            ['role' => 'user', 'content' => $user],
+        ];
+    }
+
+    /**
      * Ruang Kerja Mikroskop LBA (clone halaman "workspace") untuk satu pemeriksaan.
      *
      * Menampilkan citra mikroskop dengan penggeseran/zoom, alat anotasi
@@ -558,6 +665,7 @@ class LbaAssessmentController extends BaseCrudController
                 'resultDestroy'     => route($this->routeName . '.results.destroy', [$examination->getRouteKey(), '__ID__']),
                 'resultRate'        => route($this->routeName . '.results.rate', [$examination->getRouteKey(), '__ID__']),
                 'programStore'      => route($this->routeName . '.program.save', $examination->getRouteKey()),
+                'aiGenerate'        => route($this->routeName . '.ai.generate', $examination->getRouteKey()),
             ],
             'observation' => [
                 'observation_area'              => $examination->observation_area,
@@ -636,6 +744,11 @@ class LbaAssessmentController extends BaseCrudController
                 'resultSummaryHint'       => __('lba.ws_results_summary_hint'),
                 'programSaved'            => __('lba.ws_program_saved'),
                 'programSaveError'        => __('lba.ws_program_save_error'),
+                'aiGenerate'              => __('lba.ws_ai_generate'),
+                'aiGenerating'            => __('lba.ws_ai_generating'),
+                'aiResultTitle'           => __('lba.ws_ai_result_title'),
+                'aiError'                 => __('lba.ws_ai_error'),
+                'aiMeta'                  => __('lba.ws_ai_meta'),
             ],
             'images' => $images->map(fn (LbaImage $image) => $this->imagePayload($image))->values(),
             'annotations' => $annotations->map(fn (LbaAnnotation $a) => $this->annotationPayload($a))->values(),
