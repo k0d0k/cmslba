@@ -3,11 +3,13 @@
 namespace Modules\Lba\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Appointments\Models\AppointmentStatus;
+use Modules\Appointments\Models\AppointmentStatusHistory;
 use Modules\Cabang\Models\Cabang;
 use Modules\Lba\Models\LbaAnalysisJob;
 use Modules\Lba\Models\LbaAssessmentResult;
@@ -16,6 +18,7 @@ use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationEvent;
 use Modules\Lba\Models\LbaExaminationStatus;
 use Modules\Lba\Models\LbaImage;
+use Modules\Lba\Models\LbaReportEvent;
 use Modules\Mitra\Models\Mitra;
 use Modules\Assessment\Entities\PatientAssessment;
 use Modules\Pelanggan\Models\Pelanggan;
