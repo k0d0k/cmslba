@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Illuminate\Http\Request;
@@ -470,7 +471,8 @@ abstract class BaseCrudController extends Controller
             $data['cabang_id'] = session('active_cabang_id') ?: $this->user()?->cabang_id;
         }
 
-        ($this->model)::create($data);
+        $record = ($this->model)::create($data);
+        $this->afterStore($record, $request);
 
         // Tombol "Simpan & Tambah Lagi" pada form: kembali ke halaman create
         // agar pengguna dapat langsung mengisi data berikutnya.
@@ -487,6 +489,15 @@ abstract class BaseCrudController extends Controller
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.created'));
+    }
+
+    /**
+     * Hook setelah record baru dibuat. Modul dapat mengisinya untuk kebutuhan
+     * tambahan, mis. mencatat riwayat status.
+     */
+    protected function afterStore(Model $record, Request $request): void
+    {
+        //
     }
 
     public function edit($slug)

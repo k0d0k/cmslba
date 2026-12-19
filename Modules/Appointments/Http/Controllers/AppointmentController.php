@@ -4,6 +4,7 @@ namespace Modules\Appointments\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -171,6 +172,25 @@ class AppointmentController extends BaseCrudController
         }
 
         return parent::store($request);
+    }
+
+    /**
+     * Janji temu baru: catat status awalnya ke `appointment_status_histories`
+     * (from_status_id kosong) agar perubahan status teraudit sejak awal.
+     */
+    protected function afterStore(Model $record, Request $request): void
+    {
+        if (! $record instanceof Appointment || blank($record->status_id)) {
+            return;
+        }
+
+        AppointmentStatusHistory::create([
+            'appointment_id' => $record->id,
+            'from_status_id' => null,
+            'to_status_id'   => $record->status_id,
+            'changed_by'     => (string) $this->user()?->id,
+            'changed_at'     => now(),
+        ]);
     }
 
     /**
