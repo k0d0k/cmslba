@@ -28,4 +28,20 @@ class AssessmentSection extends AssessmentModel
     {
         return $this->hasMany(AssessmentQuestion::class, 'section_id')->orderBy('sort_order');
     }
+
+    /**
+     * Nama bagian sesuai locale aktif (id/en/ms) dengan fallback ke
+     * terjemahan Indonesia lalu kolom `name` lama.
+     */
+    public function translatedName(?string $locale = null): string
+    {
+        $locale = $locale ?: app()->getLocale();
+        $localized = $this->{'name_' . $locale} ?? null;
+
+        return $localized
+            ?: ($this->name_id
+                ?: ($this->name
+                    ?: ($this->name_en
+                        ?: ($this->name_ms ?: (string) $this->code))));
+    }
 }

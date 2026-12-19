@@ -119,7 +119,7 @@
             <section class="appointment-report-branch">
                 <div class="appointment-report-branch-title">
                     <span>{{ __('assessment.section') }}</span>
-                    <strong>: {{ $section->name }}</strong>
+                    <strong>: {{ $section->translatedName() }}</strong>
                 </div>
 
                 <div class="appointment-report-table-wrap">

@@ -749,6 +749,9 @@ class AssessmentController extends BaseCrudController
             'sections' => ['required', 'array', 'min:1'],
             'sections.*.code' => ['required', 'string', 'max:50'],
             'sections.*.name' => ['required', 'string', 'max:150'],
+            'sections.*.name_id' => ['nullable', 'string', 'max:150'],
+            'sections.*.name_en' => ['nullable', 'string', 'max:150'],
+            'sections.*.name_ms' => ['nullable', 'string', 'max:150'],
             'sections.*.questions' => ['required', 'array', 'min:1'],
             'sections.*.questions.*.code' => ['required', 'string', 'max:100'],
             'sections.*.questions.*.label' => ['required', 'string', 'max:255'],
@@ -791,10 +794,14 @@ class AssessmentController extends BaseCrudController
             ]);
 
             foreach ($definition['sections'] as $sectionIndex => $sectionData) {
+                $nameId = $sectionData['name_id'] ?? $sectionData['name'] ?? null;
                 $section = AssessmentSection::create([
                     'template_version_id' => $version->id,
                     'code' => strtoupper($sectionData['code']),
-                    'name' => $sectionData['name'],
+                    'name' => $sectionData['name'] ?? $nameId,
+                    'name_id' => $nameId,
+                    'name_en' => $sectionData['name_en'] ?? null,
+                    'name_ms' => $sectionData['name_ms'] ?? null,
                     'description' => $sectionData['description'] ?? null,
                     'sort_order' => $sectionIndex + 1,
                     'is_repeatable' => (bool) ($sectionData['is_repeatable'] ?? false),

@@ -173,7 +173,8 @@
 
         function makeSection() {
             const n = state.sections.length + 1;
-            return { code: 'SECTION_' + n, name: '{{ __('assessment.section') }} ' + n, description: '', questions: [] };
+            const defaultName = '{{ __('assessment.section') }} ' + n;
+            return { code: 'SECTION_' + n, name: defaultName, name_id: defaultName, name_en: '', name_ms: '', description: '', questions: [] };
         }
 
         function makeQuestion(type) {
@@ -204,7 +205,7 @@
                 el.innerHTML = `
                     <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2 ${selSection ? 'bg-indigo-50' : 'bg-slate-50'}">
                         <button type="button" class="select-section flex-1 text-left text-sm font-semibold text-slate-700 hover:text-indigo-600" data-s="${sIdx}">
-                            ${escapeHtml(section.code)} — ${escapeHtml(section.name)}
+                            ${escapeHtml(section.code)} — ${escapeHtml(section.name_id || section.name || '')}
                             <span class="text-xs font-normal text-slate-400">(${section.questions.length})</span>
                         </button>
                         <div class="flex items-center gap-1">
@@ -268,8 +269,16 @@
                         <input class="form-control text-sm" data-prop="code" value="${escapeAttr(s.code)}" maxlength="50">
                     </div>
                     <div>
-                        <label class="form-label text-xs">{{ __('assessment.section_name') }} <span class="text-red-500">*</span></label>
-                        <input class="form-control text-sm" data-prop="name" value="${escapeAttr(s.name)}" maxlength="150">
+                        <label class="form-label text-xs">{{ __('assessment.section_name_id') }} <span class="text-red-500">*</span></label>
+                        <input class="form-control text-sm" data-prop="name_id" value="${escapeAttr(s.name_id || s.name || '')}" maxlength="150">
+                    </div>
+                    <div>
+                        <label class="form-label text-xs">{{ __('assessment.section_name_en') }}</label>
+                        <input class="form-control text-sm" data-prop="name_en" value="${escapeAttr(s.name_en || '')}" maxlength="150">
+                    </div>
+                    <div>
+                        <label class="form-label text-xs">{{ __('assessment.section_name_ms') }}</label>
+                        <input class="form-control text-sm" data-prop="name_ms" value="${escapeAttr(s.name_ms || '')}" maxlength="150">
                     </div>
                     <div>
                         <label class="form-label text-xs">{{ __('assessment.section_desc') }}</label>
@@ -331,7 +340,7 @@
             const container = document.getElementById('preview-container');
             container.innerHTML = state.sections.map(s => `
                 <div class="rounded-lg border border-slate-200 bg-white p-4">
-                    <h3 class="font-semibold text-slate-800 mb-1">${escapeHtml(s.name)}</h3>
+                    <h3 class="font-semibold text-slate-800 mb-1">${escapeHtml(s.name_id || s.name || '')}</h3>
                     ${s.description ? `<p class="text-xs text-slate-400 mb-3">${escapeHtml(s.description)}</p>` : ''}
                     <div class="space-y-3">
                         ${s.questions.map(q => previewField(q)).join('')}
@@ -519,7 +528,10 @@
             const clean = {
                 sections: state.sections.map(s => ({
                     code: s.code || 'SECTION',
-                    name: s.name || 'Section',
+                    name: s.name_id || s.name || 'Section',
+                    name_id: s.name_id || s.name || null,
+                    name_en: s.name_en || null,
+                    name_ms: s.name_ms || null,
                     description: s.description || null,
                     questions: s.questions.map(q => {
                         const out = {

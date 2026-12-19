@@ -60,6 +60,8 @@ class LbaClinicalAssessmentSeeder extends Seeder
                 [
                     'code' => 'ANAMNESIS',
                     'name' => 'Anamnesis dan Riwayat Kesehatan',
+                    'name_en' => 'Anamnesis and Health History',
+                    'name_ms' => 'Anamnesis dan Sejarah Kesihatan',
                     'description' => 'Informasi keluhan dan riwayat kesehatan yang disampaikan pasien.',
                     'questions' => [
                         ['code' => 'CHIEF_COMPLAINT', 'label' => 'Keluhan utama pasien', 'input_type' => 'textarea', 'required' => true],
@@ -73,6 +75,8 @@ class LbaClinicalAssessmentSeeder extends Seeder
                 [
                     'code' => 'SAMPLE_REVIEW',
                     'name' => 'Pengambilan dan Persiapan Sampel',
+                    'name_en' => 'Sample Collection and Preparation',
+                    'name_ms' => 'Pengambilan dan Penyediaan Sampel',
                     'description' => 'Catatan prosedur pengambilan dan persiapan preparat. Detail operasional dapat pula disimpan pada entitas pemeriksaan LBA.',
                     'questions' => [
                         ['code' => 'SAMPLE_TYPE', 'label' => 'Jenis sampel', 'input_type' => 'select', 'required' => true,
@@ -88,6 +92,8 @@ class LbaClinicalAssessmentSeeder extends Seeder
                 [
                     'code' => 'MICROSCOPIC_OBSERVATION',
                     'name' => 'Observasi Mikroskopis oleh Operator',
+                    'name_en' => 'Microscopic Observation by Operator',
+                    'name_ms' => 'Pemerhatian Mikroskopik oleh Operator',
                     'description' => 'Deskripsi kualitatif atas apa yang terlihat pada bidang pandang; bukan diagnosis penyakit.',
                     'questions' => [
                         ['code' => 'OBSERVATION_AREA', 'label' => 'Bidang pandang atau area yang diamati', 'input_type' => 'text'],
@@ -101,6 +107,8 @@ class LbaClinicalAssessmentSeeder extends Seeder
                 [
                     'code' => 'IMAGE_QUALITY_REVIEW',
                     'name' => 'Penilaian Kualitas Dokumentasi',
+                    'name_en' => 'Documentation Quality Assessment',
+                    'name_ms' => 'Penilaian Kualiti Dokumentasi',
                     'description' => 'Penilaian kelayakan visual dokumentasi. File foto/video dan metadata teknis disimpan pada modul LBA.',
                     'questions' => [
                         ['code' => 'FOCUS_QUALITY', 'label' => 'Kualitas fokus gambar', 'input_type' => 'select',
@@ -130,6 +138,8 @@ class LbaClinicalAssessmentSeeder extends Seeder
                 [
                     'code' => 'AI_REVIEW',
                     'name' => 'Peninjauan Hasil Analisis AI',
+                    'name_en' => 'AI Analysis Result Review',
+                    'name_ms' => 'Semakan Hasil Analisis AI',
                     'description' => 'Catatan peninjauan operator/klinisi terhadap keluaran AI. Hasil mentah, confidence, model dan status job disimpan pada tabel AI khusus.',
                     'questions' => [
                         ['code' => 'AI_OUTPUT_REVIEWED', 'label' => 'Apakah keluaran AI telah ditinjau oleh petugas?', 'input_type' => 'radio',
@@ -145,6 +155,8 @@ class LbaClinicalAssessmentSeeder extends Seeder
                 [
                     'code' => 'CLINICAL_REVIEW',
                     'name' => 'Review Klinis',
+                    'name_en' => 'Clinical Review',
+                    'name_ms' => 'Semakan Klinikal',
                     'description' => 'Penilaian oleh tenaga kesehatan berwenang dengan mempertimbangkan anamnesis dan pemeriksaan tervalidasi.',
                     'questions' => [
                         ['code' => 'CLINICAL_REVIEW_NOTES', 'label' => 'Catatan review klinis', 'input_type' => 'textarea'],
@@ -161,6 +173,8 @@ class LbaClinicalAssessmentSeeder extends Seeder
                 [
                     'code' => 'PLAN_AND_EDUCATION',
                     'name' => 'Edukasi dan Rencana Tindak Lanjut',
+                    'name_en' => 'Education and Follow-up Plan',
+                    'name_ms' => 'Pendidikan dan Rancangan Susulan',
                     'description' => 'Informasi edukasi dan tindak lanjut yang ditetapkan oleh tenaga kesehatan.',
                     'questions' => [
                         ['code' => 'PATIENT_EDUCATION', 'label' => 'Edukasi yang diberikan kepada pasien', 'input_type' => 'textarea'],
@@ -172,13 +186,16 @@ class LbaClinicalAssessmentSeeder extends Seeder
             ];
 
             foreach ($sections as $sectionIndex => $sectionData) {
-                $section = AssessmentSection::firstOrCreate(
+                $section = AssessmentSection::updateOrCreate(
                     [
                         'template_version_id' => $version->id,
                         'code' => $sectionData['code'],
                     ],
                     [
                         'name' => $sectionData['name'],
+                        'name_id' => $sectionData['name'],
+                        'name_en' => $sectionData['name_en'] ?? null,
+                        'name_ms' => $sectionData['name_ms'] ?? null,
                         'description' => $sectionData['description'] ?? null,
                         'sort_order' => $sectionIndex + 1,
                         'is_repeatable' => false,

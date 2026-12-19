@@ -39,6 +39,8 @@ class GeneralAssessmentSeeder extends Seeder
                 [
                     'code' => 'ANAMNESIS',
                     'name' => 'Anamnesis',
+                    'name_en' => 'Anamnesis',
+                    'name_ms' => 'Anamnesis',
                     'questions' => [
                         ['code' => 'CHIEF_COMPLAINT', 'label' => 'Keluhan utama', 'input_type' => 'textarea', 'data_type' => 'string', 'required' => true],
                         ['code' => 'MEDICAL_HISTORY', 'label' => 'Riwayat penyakit', 'input_type' => 'textarea', 'data_type' => 'string'],
@@ -50,6 +52,8 @@ class GeneralAssessmentSeeder extends Seeder
                 [
                     'code' => 'PHYSICAL',
                     'name' => 'Pemeriksaan Fisik',
+                    'name_en' => 'Physical Examination',
+                    'name_ms' => 'Pemeriksaan Fizikal',
                     'questions' => [
                         ['code' => 'GENERAL_CONDITION', 'label' => 'Keadaan umum', 'input_type' => 'select', 'data_type' => 'string',
                             'options' => [['label' => 'Baik', 'value' => 'good'], ['label' => 'Sedang', 'value' => 'moderate'], ['label' => 'Lemah', 'value' => 'poor']]],
@@ -62,6 +66,8 @@ class GeneralAssessmentSeeder extends Seeder
                 [
                     'code' => 'PLAN',
                     'name' => 'Kesimpulan dan Rencana',
+                    'name_en' => 'Conclusion and Plan',
+                    'name_ms' => 'Kesimpulan dan Rancangan',
                     'questions' => [
                         ['code' => 'CLINICAL_IMPRESSION', 'label' => 'Kesan klinis', 'input_type' => 'textarea', 'data_type' => 'string'],
                         ['code' => 'RECOMMENDATION', 'label' => 'Rekomendasi', 'input_type' => 'textarea', 'data_type' => 'string'],
@@ -70,9 +76,15 @@ class GeneralAssessmentSeeder extends Seeder
             ];
 
             foreach ($sections as $sectionIndex => $sectionData) {
-                $section = AssessmentSection::firstOrCreate(
+                $section = AssessmentSection::updateOrCreate(
                     ['template_version_id' => $version->id, 'code' => $sectionData['code']],
-                    ['name' => $sectionData['name'], 'sort_order' => $sectionIndex + 1]
+                    [
+                        'name' => $sectionData['name'],
+                        'name_id' => $sectionData['name'],
+                        'name_en' => $sectionData['name_en'] ?? null,
+                        'name_ms' => $sectionData['name_ms'] ?? null,
+                        'sort_order' => $sectionIndex + 1,
+                    ]
                 );
 
                 foreach ($sectionData['questions'] as $questionIndex => $questionData) {
