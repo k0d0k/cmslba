@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
+use Modules\Appointments\Models\AppointmentStatusHistory;
 use Modules\Cabang\Models\Cabang;
 use Modules\Consultation\Models\Consultation;
 use Modules\Consultation\Models\ConsultationChannel;
@@ -441,8 +442,8 @@ class ConsultationController extends BaseCrudController
             'changed_at'      => now(),
         ]);
 
-        // Pastikan janji temu ditandai Hadir.
-        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+        // Pastikan janji temu ditandai Hadir (beserta riwayat statusnya).
+        $this->markAppointmentHadir($appointment);
 
         return redirect()
             ->route($this->routeName . '.start', array_filter([
@@ -450,6 +451,30 @@ class ConsultationController extends BaseCrudController
                 'redirect'    => $this->safeRedirectTarget(request()),
             ]))
             ->with('success', __('consultation.session_started'));
+    }
+
+    /**
+     * Tandai janji temu sebagai Hadir dan catat perubahannya ke
+     * `appointment_status_histories` (audit). Riwayat hanya dibuat bila status
+     * memang berubah, agar tidak tercatat ganda.
+     */
+    protected function markAppointmentHadir(Appointment $appointment): void
+    {
+        if ((int) $appointment->status_id === self::APPOINTMENT_STATUS_HADIR) {
+            return;
+        }
+
+        $oldStatusId = $appointment->status_id;
+        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+
+        AppointmentStatusHistory::create([
+            'appointment_id' => $appointment->id,
+            'from_status_id' => $oldStatusId,
+            'to_status_id'   => self::APPOINTMENT_STATUS_HADIR,
+            'changed_by'     => (string) auth()->id(),
+            'note'           => null,
+            'changed_at'     => now(),
+        ]);
     }
 
     /**
@@ -526,8 +551,8 @@ class ConsultationController extends BaseCrudController
             'changed_at'      => now(),
         ]);
 
-        // Tandai janji temu sebagai Hadir.
-        $appointment->update(['status_id' => self::APPOINTMENT_STATUS_HADIR]);
+        // Tandai janji temu sebagai Hadir (beserta riwayat statusnya).
+        $this->markAppointmentHadir($appointment);
 
         // Dari dashboard pasien: kembali ke dashboard setelah tersimpan.
         if ($target = $this->safeRedirectTarget($request)) {
