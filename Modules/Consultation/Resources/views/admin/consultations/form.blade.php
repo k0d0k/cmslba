@@ -26,78 +26,100 @@
             <input type="hidden" name="_redirect" value="{{ $redirectTo }}">
         @endif
 
-        {{-- ==================== Data Pendaftar ==================== --}}
-        <div class="card">
-            <div class="card-header">{{ __('consultation.registrant') }}</div>
-            <div class="card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div>
-                    <label class="form-label">{{ __('common.name') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ $patientName }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.patient_number') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->patient_number ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.sex') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">
-                        {{ $sexLabels[optional($patient)->sex] ?? (optional($patient)->sex ?: '-') }}
-                    </div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.birthday') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">
-                        {{ $fmt(optional($patient)->date_of_birth ?: optional($patient)->birth_date) }}
-                    </div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.phone') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->phone ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.email') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->email ?: '-' }}</div>
-                </div>
-                <div class="sm:col-span-2 lg:col-span-3">
-                    <label class="form-label">{{ __('common.address') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($patient)->address ?: '-' }}</div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ==================== Informasi Janji Temu ==================== --}}
-        <div class="card">
-            <div class="card-header">{{ __('consultation.appointment_info') }}</div>
-            <div class="card-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div>
-                    <label class="form-label">{{ __('consultation.schedule') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ $fmt($appointment->starts_at, 'd/m/Y H:i') }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.branch') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($appointment->branch)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('appointments.service_type') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($appointment->serviceType)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.staff') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($appointment->staffUser)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('events.title') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($appointment->event)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label">{{ __('common.status') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($appointment->status)->name ?: '-' }}</div>
-                </div>
-                <div>
-                    <label class="form-label mt-2">{{ __('appointments.no_urut') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ $appointment->no_urut ?: '-' }}</div>
-                </div>
-            </div>
+        {{-- ==================== Data Pendaftar & Informasi Janji Temu ====================
+             Ditampilkan tanpa kolom input, dengan format tabel identik halaman
+             cetak assessment (Data Pasien / Detail Asesmen). --}}
+        <div class="assessment-print-info">
+            <table>
+                <tbody>
+                    <tr>
+                        <td>
+                            <table>
+                                <tbody>
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('consultation.registrant') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.name') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $patientName }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.patient_number') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->patient_number ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.sex') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $sexLabels[optional($patient)->sex] ?? (optional($patient)->sex ?: '-') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.birthday') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $fmt(optional($patient)->date_of_birth ?: optional($patient)->birth_date) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.phone') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->phone ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.email') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->email ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.address') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->address ?: '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                        <td>
+                            <table>
+                                <tbody>
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('consultation.appointment_info') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('consultation.schedule') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $fmt($appointment->booking_date ?: $appointment->starts_at, 'd/m/Y H:i') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.branch') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->branch)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('appointments.service_type') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->serviceType)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.staff') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->staffUser)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('events.title') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->event)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.status') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->status)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('appointments.no_urut') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $appointment->no_urut ?: '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         {{-- ==================== Detail Konsultasi ==================== --}}
