@@ -20,7 +20,7 @@ use Modules\Pelanggan\Models\Pelanggan;
 /**
  * CRUD Janji Temu (Appointments) pada database mitra.
  *
- * View: resources/views/admin/appointments (index & form khusus modul).
+ * View: Modules/Appointments/Resources/views/admin/appointments (index & form khusus modul).
  * Route didaftarkan oleh AppointmentsServiceProvider (Routes/web.php).
  */
 class AppointmentController extends BaseCrudController
@@ -28,7 +28,7 @@ class AppointmentController extends BaseCrudController
     /** Kolom yang disembunyikan default pada tabel index (isi sesuai kebutuhan modul). */
     protected array $hiddenColumns = ['branch_id','event_id','starts_at','ends_at'];
     protected string $model = Appointment::class;
-    protected string $view = 'admin.appointments';
+    protected string $view = 'appointments::admin.appointments';
     protected string $routeName = 'admin.appointments';
     protected string $menuKey = 'appointments';
     protected bool $hasCabang = false;

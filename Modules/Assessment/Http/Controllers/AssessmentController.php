@@ -29,7 +29,7 @@ class AssessmentController extends BaseCrudController
     protected array $hiddenColumns = [];
 
     protected string $model = PatientAssessment::class;
-    protected string $view = 'admin.assessments';
+    protected string $view = 'assessment::admin.assessments';
     protected string $routeName = 'admin.assessments';
     protected string $menuKey = 'assessment';
     protected bool $hasCabang = false;

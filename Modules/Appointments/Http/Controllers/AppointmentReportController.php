@@ -154,7 +154,7 @@ class AppointmentReportController extends AppointmentController
             ->orderBy('name')
             ->get();
 
-        return view('admin.appointments.report', [
+        return view('appointments::admin.appointments.report', [
             'title' => __('appointments.report_title'),
             'filters' => $filters,
             'filterMitras' => $activeMitra ? collect([$activeMitra]) : Mitra::orderBy('name')->get(),
