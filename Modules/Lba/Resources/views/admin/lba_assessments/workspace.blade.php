@@ -1188,11 +1188,7 @@
                 </p>
             </div>
             <div class="lba-ws__bar-actions">
-                @if ($config['canAnnotate'] ?? false)
-                    <button class="lba-ws__btn" type="button" data-modal-target="lba-ws-upload-modal" data-ws-upload-open>
-                        <i data-lucide="upload"></i> {{ __('lba.ws_upload') }}
-                    </button>
-                @endif
+              
                 <a class="lba-ws__btn lba-ws__btn--primary" href="{{ route($routeName . '.review', $examination->getRouteKey()) }}">
                     <i data-lucide="clipboard-check"></i> {{ __('lba.ws_assessment_form') }}
                 </a>
@@ -1302,6 +1298,11 @@
         <div class="lba-ws__grid">
             {{-- ==================== Rail: thumbnail gambar ==================== --}}
             <aside class="lba-ws__rail">
+                  @if ($config['canAnnotate'] ?? false)
+                    <button class="lba-ws__btn lba-ws__btn--primary" type="button" data-modal-target="lba-ws-upload-modal" data-ws-upload-open>
+                        <i data-lucide="upload"></i> {{ __('lba.ws_upload') }}
+                    </button>
+                @endif
                 <p class="lba-ws__rail-title">{{ __('lba.ws_images') }}</p>
                 <div class="lba-ws__rail-list" data-ws-thumbs></div>
             </aside>
