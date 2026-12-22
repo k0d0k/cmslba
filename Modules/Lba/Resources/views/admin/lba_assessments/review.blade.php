@@ -322,27 +322,25 @@
 
                 {{-- Analisis AI --}}
                 <div class="lba-rv-subtitle">{{ __('lba.ws_tab_ai') }}</div>
-                @if($detections->isNotEmpty() || $jobs->isNotEmpty())
-                    @if($jobs->isNotEmpty())
-                        <table class="lba-rv-table lba-rv-avoid-break">
-                            <thead>
+                @if($aiResults->isNotEmpty() || $detections->isNotEmpty())
+                    @foreach($aiResults as $ai)
+                        <table class="lba-rv-table lba-rv-table--kv lba-rv-avoid-break" @if(!$loop->last) style="margin-bottom:.75rem" @endif>
+                            <tbody>
+                                <tr>
+                                    <th>{{ __('sina.model') }}</th>
+                                    <td>{{ $ai->model_name ?: '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>{{ __('lba.generated_at') }}</th>
+                                    <td>{{ $fmtDt($ai->created_at) }}</td>
+                                </tr>
                                 <tr>
                                     <th>{{ __('lba.ws_ai_analysis') }}</th>
-                                    <th class="lba-rv-center">{{ __('common.status') }}</th>
-                                    <th>{{ __('lba.history_date') }}</th>
+                                    <td class="lba-rv-note">{!! nl2br(e($ai->content)) !!}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($jobs->take(10) as $job)
-                                    <tr>
-                                        <td>{{ $job->model_name ?: __('lba.ws_ai_analysis') }}</td>
-                                        <td class="lba-rv-center">{{ $job->status ?: '-' }}</td>
-                                        <td>{{ $fmtDt($job->completed_at) }}</td>
-                                    </tr>
-                                @endforeach
                             </tbody>
                         </table>
-                    @endif
+                    @endforeach
                     @if($detections->isNotEmpty())
                         <table class="lba-rv-table lba-rv-avoid-break" style="margin-top:.75rem">
                             <thead>

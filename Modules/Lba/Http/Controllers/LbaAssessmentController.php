@@ -177,12 +177,15 @@ class LbaAssessmentController extends BaseCrudController
             ->orderByDesc('lba_assessments_results.created_at')
             ->get();
 
-        // Analisis AI: deteksi & pekerjaan analisis.
+        // Analisis AI: hanya hasil analisis berstatus aktif (lba_examinations_ai)
+        // yang ditampilkan pada laporan/review, + deteksi pendukung.
         $detections = LbaDetection::where('examination_id', $examination->id)
             ->orderByDesc('confidence')
             ->get();
 
-        $jobs = LbaAnalysisJob::where('examination_id', $examination->id)
+        $aiResults = LbaExaminationAi::with('requester')
+            ->where('examination_id', $examination->id)
+            ->where('status', LbaExaminationAi::STATUS_ACTIVE)
             ->orderByDesc('created_at')
             ->get();
 
@@ -196,7 +199,7 @@ class LbaAssessmentController extends BaseCrudController
             'statusNames'  => $statusNames,
             'assessmentResults' => $assessmentResults,
             'detections'   => $detections,
-            'jobs'         => $jobs,
+            'aiResults'    => $aiResults,
             'selectedMitra' => $this->currentMitra(),
             'canCreate'    => $this->can('create'),
             'canUpdate'    => $this->can('update'),
