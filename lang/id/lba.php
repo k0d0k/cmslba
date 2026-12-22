@@ -146,6 +146,8 @@ return [
     'ws_ai_empty_data'   => 'Belum ada data hasil asesmen indikator.',
     'ws_ai_meta'         => 'Penggunaan',
     'ws_ai_generate_hint' => 'Analisis AI menyusun tinjauan berdasarkan data tab Observasi Mikroskop dan Hasil Asesmen Indikator. Pemakaian ini memotong kredit SINA mitra.',
+    'ws_ai_chat_hint'    => 'Percakapan analisis AI dengan SINA. Pilih model pada menu di atas; setiap balasan SINA otomatis disimpan ke riwayat Analisis AI pemeriksaan ini.',
+    'ws_ai_saved_title'  => 'Riwayat Hasil Analisis AI',
     'ws_ai_system_prompt' => 'Anda adalah asisten analisis LBA (Laser Blood Analysis) untuk tenaga kesehatan. Susun tinjauan terstruktur atas data observasi mikroskop dan hasil asesmen indikator yang diberikan. Gunakan bahasa yang jelas dan objektif, tandai ketidakpastian, dan JANGAN memberikan diagnosis pasti. Hasil ini hanya saran yang wajib diverifikasi operator yang kompeten.',
     'ws_ai_prompt_intro' => 'Analisislah data pemeriksaan LBA berikut berdasarkan observasi mikroskop dan hasil asesmen indikator di bawah ini. Sertakan ringkasan, temuan utama per indikator, dan rekomendasi tindak lanjut.',
     'ws_ai_section_context' => 'Konteks pemeriksaan:',

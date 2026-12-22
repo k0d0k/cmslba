@@ -146,6 +146,8 @@ return [
     'ws_ai_empty_data'   => 'No indicator assessment results yet.',
     'ws_ai_meta'         => 'Usage',
     'ws_ai_generate_hint' => 'The AI analysis builds a review from the Microscope Observation and Indicator Assessment Results tabs. This usage deducts the mitra\'s SINA credits.',
+    'ws_ai_chat_hint'    => 'AI analysis chat with SINA. Choose a model from the menu above; every SINA reply is automatically saved to this examination\'s AI Analysis history.',
+    'ws_ai_saved_title'  => 'AI Analysis History',
     'ws_ai_system_prompt' => 'You are an LBA (Laser Blood Analysis) analysis assistant for healthcare professionals. Produce a structured review of the provided microscope observation data and indicator assessment results. Use clear and objective language, flag uncertainty, and DO NOT provide a definitive diagnosis. This output is only a suggestion that a competent operator must verify.',
     'ws_ai_prompt_intro' => 'Analyze the following LBA examination data based on the microscope observation and indicator assessment results below. Include a summary, key findings per indicator, and recommended follow-up.',
     'ws_ai_section_context' => 'Examination context:',

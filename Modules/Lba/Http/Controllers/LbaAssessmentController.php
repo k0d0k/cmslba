@@ -22,6 +22,7 @@ use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
 use Modules\PhaseProgram\Models\PhaseProgram;
 use Modules\Sina\Services\SinaAssistantService;
+use Modules\Sina\Services\SinaChatService;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -156,7 +157,11 @@ class LbaAssessmentController extends BaseCrudController
             'appointment.staffUser', 'appointment.status', 'appointment.event',
         ])->findOrFail($examination);
 
-        $events = LbaExaminationEvent::where('examination_id', $examination->id)
+        // Riwayat perubahan status (lba_examination_events) beserta nama status dari
+        // relasi `lba_examinations_status`, selaras dengan tab Status Pemeriksaan LBA.
+        $statusNames = LbaExaminationStatus::orderBy('id')->pluck('name', 'id');
+        $events = LbaExaminationEvent::with('actor')
+            ->where('examination_id', $examination->id)
             ->orderByDesc('occurred_at')
             ->orderByDesc('created_at')
             ->get();
@@ -188,6 +193,7 @@ class LbaAssessmentController extends BaseCrudController
             'appointment'  => $examination->appointment,
             'patient'      => $examination->patient,
             'events'       => $events,
+            'statusNames'  => $statusNames,
             'assessmentResults' => $assessmentResults,
             'detections'   => $detections,
             'jobs'         => $jobs,
@@ -654,6 +660,54 @@ class LbaAssessmentController extends BaseCrudController
     }
 
     /**
+     * Simpan hasil percakapan SINA (tab Analisis AI) ke `lba_examinations_ai`.
+     *
+     * Dipakai oleh widget chat SINA pada Ruang Kerja: setiap balasan SINA
+     * dimasukkan ke riwayat Analisis AI pemeriksaan ini.
+     */
+    public function saveAiChat(Request $request, $examination)
+    {
+        $this->authorizeAbility('view');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'model'   => ['nullable', 'string', 'max:255'],
+            'prompt'  => ['nullable', 'string', 'max:20000'],
+            'content' => ['required', 'string'],
+            'usage'   => ['nullable', 'array'],
+            'credits' => ['nullable', 'integer'],
+            'balance' => ['nullable', 'integer'],
+        ]);
+
+        $record = LbaExaminationAi::create([
+            'examination_id' => $examination->id,
+            'patient_id'     => $examination->patient_id,
+            'provider'       => 'sina',
+            'model_name'     => $data['model'] ?? null,
+            'prompt'         => $data['prompt'] ?? null,
+            'content'        => $data['content'],
+            'usage'          => $data['usage'] ?? null,
+            'credits'        => $data['credits'] ?? null,
+            'balance_after'  => $data['balance'] ?? null,
+            'requested_by'   => auth()->id(),
+        ]);
+
+        return response()->json([
+            'ok'     => true,
+            'record' => [
+                'id'                => $record->id,
+                'model_name'        => $record->model_name,
+                'content'           => $record->content,
+                'credits'           => $record->credits,
+                'balance_after'     => $record->balance_after,
+                'created_at'        => optional($record->created_at)->format('d/m/Y H:i'),
+                'requested_by_name' => optional(auth()->user())->name,
+            ],
+        ]);
+    }
+
+    /**
      * Bangun pesan (system + user) untuk analisis AI berdasarkan data tab
      * "Observasi Mikroskop" dan "Hasil Asesmen Indikator".
      *
@@ -716,7 +770,7 @@ class LbaAssessmentController extends BaseCrudController
      * gambar dan analisis AI. Data anotasi & deteksi dikirim sebagai JSON lalu
      * dirender oleh skrip pada view (tanpa Alpine.js — mengikuti tumpukan repo).
      */
-    public function workspace($examination)
+    public function workspace($examination, SinaChatService $chatService)
     {
         $this->authorizeAbility('view');
 
@@ -782,6 +836,8 @@ class LbaAssessmentController extends BaseCrudController
 
         // Merek milik mitra aktif (relasi mitra → mitra_brands → brands).
         $mitra = $this->currentMitra();
+        // Konfigurasi penyedia SINA mitra (dipakai widget chat pada tab Analisis AI).
+        $sinaConfig = $mitra ? $chatService->configFor($mitra) : null;
         $mitraBrands = $mitra
             ? $mitra->brands()->orderBy('name')->get()
             : collect();
@@ -833,6 +889,7 @@ class LbaAssessmentController extends BaseCrudController
                 'resultRate'        => route($this->routeName . '.results.rate', [$examination->getRouteKey(), '__ID__']),
                 'programStore'      => route($this->routeName . '.program.save', $examination->getRouteKey()),
                 'aiGenerate'        => route($this->routeName . '.ai.generate', $examination->getRouteKey()),
+                'aiChatSave'        => route($this->routeName . '.ai.chat.save', $examination->getRouteKey()),
                 'statusStore'       => route($this->routeName . '.status.save', $examination->getRouteKey()),
             ],
             'observation' => [
@@ -992,6 +1049,8 @@ class LbaAssessmentController extends BaseCrudController
             'currentAssessment' => $currentAssessment,
             'phasePrograms'    => $phasePrograms,
             'mitraBrands'      => $mitraBrands,
+            'mitra'            => $mitra,
+            'sinaConfig'       => $sinaConfig,
             'sampleBranches'   => $sampleBranches,
             'statuses'         => $statuses,
             'statusNames'      => $statusNames,

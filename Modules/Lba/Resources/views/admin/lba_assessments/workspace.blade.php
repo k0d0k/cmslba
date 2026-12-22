@@ -1671,8 +1671,23 @@
             {{-- Panel: Analisis AI --}}
             <div class="lba-ws__tabpanel" data-ws-panel="ai">
                 <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
-                <p class="lba-ws__hint mb-3">{{ __('lba.ws_ai_generate_hint') }}</p>
-                <div class="lba-ws__statusrow">
+                <p class="lba-ws__hint mb-3">{{ __('lba.ws_ai_chat_hint') }}</p>
+
+                {{-- Form chat SINA (pilih model + percakapan) seperti /admin/sina/chat.
+                     Setiap balasan SINA otomatis disimpan ke lba_examinations_ai. --}}
+                <div class="lba-ws__ai-chat">
+                    @include('sina::partials.chat', [
+                        'chatKey'    => 'lba-ws-sina-chat',
+                        'patient'    => $patient,
+                        'mitra'      => $mitra,
+                        'sinaConfig' => $sinaConfig,
+                        'height'     => 'h-[22rem]',
+                        'persistUrl' => $config['urls']['aiChatSave'] ?? null,
+                    ])
+                </div>
+
+                {{-- Form generate lama disembunyikan; hasil chat tetap disimpan. --}}
+                <div class="lba-ws__statusrow hidden">
                     <span class="lba-ws__hint" data-ws-ai-status></span>
                     <button class="lba-ws__btn lba-ws__btn--primary" type="button" data-ws-ai-generate>
                         <i data-lucide="sparkles"></i> <span data-ws-ai-generate-label>{{ __('lba.ws_ai_generate') }}</span>
@@ -1684,6 +1699,8 @@
                 </div>
                 {{-- Info penggunaan kredit tetap tampil walau form hasil disembunyikan. --}}
                 <p class="lba-ws__hint hidden" data-ws-ai-meta></p>
+
+                <p class="lba-ws__block-title mt-3">{{ __('lba.ws_ai_saved_title') }}</p>
                 <ul class="lba-ws__list lba-ws__list--ai" data-ws-jobs></ul>
                 <ul class="lba-ws__list" data-ws-detections></ul>
                 <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
@@ -3444,6 +3461,15 @@
                     }
                 });
             }
+
+            // Hasil chat SINA pada tab Analisis AI disimpan ke lba_examinations_ai
+            // oleh widget chat; tampilkan pada riwayat tanpa reload halaman.
+            document.addEventListener('sina:persisted', (e) => {
+                const record = e.detail && e.detail.record ? e.detail.record : null;
+                if (!record) return;
+                state.aiResults.unshift(record);
+                renderAi();
+            });
 
             setTool('select');
             render();

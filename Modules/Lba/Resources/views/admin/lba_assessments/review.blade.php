@@ -377,14 +377,16 @@
                                 <th>{{ __('lba.history_date') }}</th>
                                 <th>{{ __('lba.history_change') }}</th>
                                 <th>{{ __('lba.history_note') }}</th>
+                                <th>{{ __('lba.history_actor') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($events as $event)
                                 <tr>
                                     <td>{{ $fmtDt($event->occurred_at ?: $event->created_at) }}</td>
-                                    <td>{!! ($event->from_status ?: '-') . ' &rarr; ' . ($event->to_status ?: '-') !!}</td>
+                                    <td>{{ $statusNames[$event->from_status] ?? ($event->from_status ?: '-') }} &rarr; {{ $statusNames[$event->to_status] ?? ($event->to_status ?: '-') }}</td>
                                     <td class="lba-rv-note">{{ $event->note ?: '-' }}</td>
+                                    <td>{{ optional($event->actor)->name ?: '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
