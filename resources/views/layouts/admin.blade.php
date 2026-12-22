@@ -72,6 +72,10 @@
             --color-primary: {{ $skinPrimary }};
             --color-sidebar: {{ $skinSidebar }};
         }
+        /* Footer aplikasi tidak ikut tercetak pada semua halaman/report. */
+        @media print {
+            .min-h-screen > .flex-1 > footer { display: none !important; }
+        }
     </style>
     <script>
         // Terjemahan sisi klien (mis. kontrol DataTables) mengikuti locale aktif.
