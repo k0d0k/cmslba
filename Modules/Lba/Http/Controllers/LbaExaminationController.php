@@ -466,7 +466,7 @@ class LbaExaminationController extends BaseCrudController
 
         // Arahkan ke halaman penilaian LBA.
         return redirect()
-            ->route('admin.lba_assessments.review', $examination->getRouteKey())
+            ->route('admin.lba_assessments.workspace', $examination->getRouteKey())
             ->with('success', __('lba.session_saved'));
     }
 

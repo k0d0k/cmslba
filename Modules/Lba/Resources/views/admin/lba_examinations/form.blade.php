@@ -191,11 +191,7 @@
 
         <div class="flex items-center gap-2">
             <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {{ __('lba.save') }}</button>
-            @if($patient)
-                <a href="{{ route('admin.sina.chat', ['patient_id' => $patient->id]) }}" class="btn btn-secondary">
-                    <i data-lucide="message-circle"></i> {{ __('lba.chat_sina') }}
-                </a>
-            @endif
+           
             <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary"><i data-lucide="x"></i> {{ __('common.cancel') }}</a>
         </div>
     </form>
