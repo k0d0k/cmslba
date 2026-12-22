@@ -14,9 +14,6 @@
     $mitra = $mitra ?? null;
     $sinaConfig = $sinaConfig ?? [];
     $height = $height ?? 'h-[26rem]';
-    // Bila diisi, setiap balasan SINA disimpan ke URL ini (mis. tab Analisis AI
-    // pada Ruang Kerja LBA yang menulis ke lba_examinations_ai).
-    $persistUrl = $persistUrl ?? null;
 
     // Sertakan mitra aktif pada setiap panggilan agar proxy memakai konfigurasi
     // penyedia milik mitra yang sedang dipilih (khusus principal).
@@ -47,7 +44,6 @@
      data-stream-url="{{ route('admin.sina.chat.stream', $mitraQuery) }}"
      data-model="{{ $sinaConfig['model'] ?? '' }}"
      data-system="{{ $systemPrompt }}"
-     data-persist-url="{{ $persistUrl }}"
      data-csrf="{{ csrf_token() }}"
      data-labels='@json($chatLabels)'>
 
@@ -195,38 +191,6 @@
                     return done;
                 }
 
-                // Simpan pasangan pesan (prompt pengguna + balasan SINA) ke URL
-                // persist bila tersedia; berpengaruh pada riwayat Analisis AI LBA.
-                var persistUrl = root.dataset.persistUrl || '';
-                function persist(prompt, content, model, usage, billing) {
-                    if (!persistUrl || !content) return;
-                    fetch(persistUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': root.dataset.csrf,
-                        },
-                        body: JSON.stringify({
-                            model: model || '',
-                            prompt: prompt || '',
-                            content: content,
-                            usage: usage || null,
-                            credits: (billing && billing.credits != null) ? billing.credits : null,
-                            balance: (billing && billing.balance != null) ? billing.balance : null,
-                        }),
-                    })
-                        .then(function (r) { return r.json(); })
-                        .then(function (json) {
-                            if (json && json.ok && json.record) {
-                                document.dispatchEvent(new CustomEvent('sina:persisted', {
-                                    detail: { root: root, record: json.record },
-                                }));
-                            }
-                        })
-                        .catch(function () {});
-                }
-
                 formEl.addEventListener('submit', async function (ev) {
                     ev.preventDefault();
                     var text = (inputEl.value || '').trim();
@@ -262,9 +226,6 @@
                         }
                         if (done && done.billing && done.billing.enabled) setBalance(done.billing.balance);
                         history.push({ role: 'assistant', content: acc });
-                        if (!(done && done.error)) {
-                            persist(text, acc, (done && done.model) || payload.model, done && done.usage, done && done.billing);
-                        }
                     } catch (e) {
                         // Fallback ke endpoint non-stream.
                         try {
@@ -282,7 +243,6 @@
                                 target.textContent = data.content;
                                 history.push({ role: 'assistant', content: data.content });
                                 if (data.billing && data.billing.enabled) setBalance(data.billing.balance);
-                                persist(text, data.content, data.model || payload.model, data.usage, data.billing);
                                 setStatus('');
                             } else {
                                 var msg = data.error || labels.error;

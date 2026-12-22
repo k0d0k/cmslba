@@ -654,57 +654,32 @@ class LbaAssessmentController extends BaseCrudController
             'usage'   => $result['usage'],
             'model'   => $result['model'],
             'billing' => $result['billing'],
+            'status'  => $record->status,
             'created_at' => optional($record->created_at)->format('d/m/Y H:i'),
             'requested_by_name' => optional(auth()->user())->name,
         ]);
     }
 
     /**
-     * Simpan hasil percakapan SINA (tab Analisis AI) ke `lba_examinations_ai`.
+     * Ubah status (aktif/nonaktif) satu hasil analisis AI pada `lba_examinations_ai`.
      *
-     * Dipakai oleh widget chat SINA pada Ruang Kerja: setiap balasan SINA
-     * dimasukkan ke riwayat Analisis AI pemeriksaan ini.
+     * Hanya hasil dengan status aktif yang dipakai pada laporan/review.
      */
-    public function saveAiChat(Request $request, $examination)
+    public function updateAiStatus(Request $request, $examination, $ai)
     {
-        $this->authorizeAbility('view');
+        $this->authorizeAbility('update');
 
         $examination = LbaExamination::findOrFail($examination);
+        $record = LbaExaminationAi::where('examination_id', $examination->id)->findOrFail($ai);
 
         $data = $request->validate([
-            'model'   => ['nullable', 'string', 'max:255'],
-            'prompt'  => ['nullable', 'string', 'max:20000'],
-            'content' => ['required', 'string'],
-            'usage'   => ['nullable', 'array'],
-            'credits' => ['nullable', 'integer'],
-            'balance' => ['nullable', 'integer'],
+            'status' => ['required', 'in:' . LbaExaminationAi::STATUS_ACTIVE . ',' . LbaExaminationAi::STATUS_INACTIVE],
         ]);
 
-        $record = LbaExaminationAi::create([
-            'examination_id' => $examination->id,
-            'patient_id'     => $examination->patient_id,
-            'provider'       => 'sina',
-            'model_name'     => $data['model'] ?? null,
-            'prompt'         => $data['prompt'] ?? null,
-            'content'        => $data['content'],
-            'usage'          => $data['usage'] ?? null,
-            'credits'        => $data['credits'] ?? null,
-            'balance_after'  => $data['balance'] ?? null,
-            'requested_by'   => auth()->id(),
-        ]);
+        $record->status = $data['status'];
+        $record->save();
 
-        return response()->json([
-            'ok'     => true,
-            'record' => [
-                'id'                => $record->id,
-                'model_name'        => $record->model_name,
-                'content'           => $record->content,
-                'credits'           => $record->credits,
-                'balance_after'     => $record->balance_after,
-                'created_at'        => optional($record->created_at)->format('d/m/Y H:i'),
-                'requested_by_name' => optional(auth()->user())->name,
-            ],
-        ]);
+        return response()->json(['ok' => true, 'status' => $record->status]);
     }
 
     /**
@@ -889,7 +864,8 @@ class LbaAssessmentController extends BaseCrudController
                 'resultRate'        => route($this->routeName . '.results.rate', [$examination->getRouteKey(), '__ID__']),
                 'programStore'      => route($this->routeName . '.program.save', $examination->getRouteKey()),
                 'aiGenerate'        => route($this->routeName . '.ai.generate', $examination->getRouteKey()),
-                'aiChatSave'        => route($this->routeName . '.ai.chat.save', $examination->getRouteKey()),
+                'aiModels'          => route('admin.sina.chat.models', $mitra ? ['mitra' => $mitra->slug] : []),
+                'aiStatus'          => route($this->routeName . '.ai.status', [$examination->getRouteKey(), '__ID__']),
                 'statusStore'       => route($this->routeName . '.status.save', $examination->getRouteKey()),
             ],
             'observation' => [
@@ -1004,6 +980,11 @@ class LbaAssessmentController extends BaseCrudController
                 'aiResultTitle'           => __('lba.ws_ai_result_title'),
                 'aiError'                 => __('lba.ws_ai_error'),
                 'aiMeta'                  => __('lba.ws_ai_meta'),
+                'aiActive'                => __('lba.ws_ai_active'),
+                'aiInactive'              => __('lba.ws_ai_inactive'),
+                'aiStatusSaved'           => __('lba.ws_ai_status_saved'),
+                'aiStatusError'           => __('lba.ws_ai_status_error'),
+                'aiStatusConfirm'         => __('lba.ws_ai_status_confirm'),
             ],
             'images' => $images->map(fn (LbaImage $image) => $this->imagePayload($image))->values(),
             'annotations' => $annotations->map(fn (LbaAnnotation $a) => $this->annotationPayload($a))->values(),
@@ -1029,6 +1010,7 @@ class LbaAssessmentController extends BaseCrudController
                 'content'           => $a->content,
                 'credits'           => $a->credits,
                 'balance_after'     => $a->balance_after,
+                'status'            => $a->status ?: LbaExaminationAi::STATUS_INACTIVE,
                 'created_at'        => optional($a->created_at)->format('d/m/Y H:i'),
                 'requested_by_name' => optional($a->requester)->name,
             ])->values(),

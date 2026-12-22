@@ -19,9 +19,15 @@ class LbaExaminationAi extends Model
 
     protected $table = 'lba_examinations_ai';
 
+    /** Status hasil analisis AI yang dipakai pada laporan/review. */
+    public const STATUS_ACTIVE = 'active';
+
+    /** Status hasil analisis AI yang hanya tersimpan sebagai riwayat. */
+    public const STATUS_INACTIVE = 'inactive';
+
     protected $fillable = [
         'examination_id', 'patient_id', 'provider', 'model_name', 'prompt',
-        'content', 'usage', 'credits', 'balance_after', 'requested_by',
+        'content', 'usage', 'credits', 'balance_after', 'requested_by', 'status',
     ];
 
     protected $casts = [

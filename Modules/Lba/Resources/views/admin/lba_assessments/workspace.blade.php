@@ -610,6 +610,73 @@
     margin-bottom: 0;
 }
 
+/* Toolbar Analisis AI: SINA AI + pilih model + Generate */
+.lba-ws__ai-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    margin: .25rem 0 .5rem;
+}
+
+.lba-ws__ai-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-weight: 700;
+    color: var(--lba-ws-navy);
+}
+
+.lba-ws__ai-brand-sub {
+    font-weight: 400;
+    color: var(--lba-ws-muted);
+}
+
+.lba-ws__ai-model {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.lba-ws__ai-model .lba-ws__input {
+    min-width: 13rem;
+}
+
+.lba-ws__ai-entry-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.lba-ws__ai-status {
+    border: 1px solid #dbe1e6;
+    border-radius: 999px;
+    padding: .15rem .55rem;
+    font-size: .625rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all .15s ease;
+}
+
+.lba-ws__ai-status--active {
+    border-color: #b7e3c9;
+    background: #e7f6ee;
+    color: #1a7f4b;
+}
+
+.lba-ws__ai-status--inactive {
+    border-color: #dbe1e6;
+    background: #f1f3f5;
+    color: #64748b;
+}
+
+.lba-ws__ai-entry.is-active {
+    border-color: #b7e3c9;
+    background: #f4fbf7;
+}
+
 /* ================= VISIBILITY ================= */
 
 .lba-ws .hidden {
@@ -1671,36 +1738,39 @@
             {{-- Panel: Analisis AI --}}
             <div class="lba-ws__tabpanel" data-ws-panel="ai">
                 <p class="lba-ws__block-title">{{ __('lba.ws_ai_analysis') }}</p>
-                <p class="lba-ws__hint mb-3">{{ __('lba.ws_ai_chat_hint') }}</p>
 
-                {{-- Form chat SINA (pilih model + percakapan) seperti /admin/sina/chat.
-                     Setiap balasan SINA otomatis disimpan ke lba_examinations_ai. --}}
-                <div class="lba-ws__ai-chat">
-                    @include('sina::partials.chat', [
-                        'chatKey'    => 'lba-ws-sina-chat',
-                        'patient'    => $patient,
-                        'mitra'      => $mitra,
-                        'sinaConfig' => $sinaConfig,
-                        'height'     => 'h-[22rem]',
-                        'persistUrl' => $config['urls']['aiChatSave'] ?? null,
-                    ])
-                </div>
-
-                {{-- Form generate lama disembunyikan; hasil chat tetap disimpan. --}}
-                <div class="lba-ws__statusrow hidden">
-                    <span class="lba-ws__hint" data-ws-ai-status></span>
+                {{-- Toolbar: SINA AI + pilih model + tombol Generate.
+                     Tidak ada input manual di sini: sumber data yang ditanyakan ke AI
+                     diambil dari tab Observasi Mikroskop (oleh Operator) dan Hasil
+                     Asesmen Indikator. --}}
+                <div class="lba-ws__ai-toolbar">
+                    <div class="lba-ws__ai-brand">
+                        <i data-lucide="brain-circuit"></i> SINA AI
+                        @if($patient)
+                            <span class="lba-ws__ai-brand-sub">· {{ $patient->name }}</span>
+                        @endif
+                    </div>
+                    <div class="lba-ws__ai-model">
+                        <label class="lba-ws__label" for="lba-ws-ai-model">{{ __('sina.model') }}</label>
+                        <select class="lba-ws__input" id="lba-ws-ai-model" data-ws-ai-model>
+                            <option value="">{{ $sinaConfig['model'] ?? __('sina.model_default') }}</option>
+                        </select>
+                    </div>
                     <button class="lba-ws__btn lba-ws__btn--primary" type="button" data-ws-ai-generate>
                         <i data-lucide="sparkles"></i> <span data-ws-ai-generate-label>{{ __('lba.ws_ai_generate') }}</span>
                     </button>
                 </div>
+                <p class="lba-ws__hint">{{ __('lba.ws_ai_generate_hint') }}</p>
+                <p class="lba-ws__hint" data-ws-ai-status></p>
+
                 <div class="lba-ws__ai-result hidden" data-ws-ai-result>
                     <p class="lba-ws__block-title">{{ __('lba.ws_ai_result_title') }}</p>
                     <div class="lba-ws__ai-output" data-ws-ai-output></div>
                 </div>
-                {{-- Info penggunaan kredit tetap tampil walau form hasil disembunyikan. --}}
                 <p class="lba-ws__hint hidden" data-ws-ai-meta></p>
 
                 <p class="lba-ws__block-title mt-3">{{ __('lba.ws_ai_saved_title') }}</p>
+                <p class="lba-ws__hint mb-2">{{ __('lba.ws_ai_status_hint') }}</p>
                 <ul class="lba-ws__list lba-ws__list--ai" data-ws-jobs></ul>
                 <ul class="lba-ws__list" data-ws-detections></ul>
                 <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
@@ -1859,6 +1929,7 @@
                 detectionsList: $('[data-ws-detections]'),
                 aiGenerate: $('[data-ws-ai-generate]'),
                 aiGenerateLabel: $('[data-ws-ai-generate-label]'),
+                aiModel: $('[data-ws-ai-model]'),
                 aiStatus: $('[data-ws-ai-status]'),
                 aiResult: $('[data-ws-ai-result]'),
                 aiOutput: $('[data-ws-ai-output]'),
@@ -2126,17 +2197,33 @@
                     // Hasil generate AI yang tersimpan (dari tab Analisis AI).
                     saved.forEach((r) => {
                         const li = document.createElement('li');
-                        li.className = 'lba-ws__ai-entry';
+                        li.className = 'lba-ws__ai-entry' + (r.status === 'active' ? ' is-active' : '');
 
                         const head = document.createElement('div');
                         head.className = 'lba-ws__ai-entry-head';
                         const title = document.createElement('span');
                         title.textContent = r.model_name || 'AI';
+
+                        const actions = document.createElement('span');
+                        actions.className = 'lba-ws__ai-entry-actions';
                         const meta = document.createElement('span');
                         meta.className = 'lba-ws__ai-entry-meta';
                         meta.textContent = [r.requested_by_name, r.created_at].filter(Boolean).join(' · ');
+                        actions.appendChild(meta);
+
+                        // Tombol status aktif/nonaktif; hanya status aktif yang
+                        // dipakai pada laporan/review.
+                        const toggle = document.createElement('button');
+                        toggle.type = 'button';
+                        const isActive = r.status === 'active';
+                        toggle.className = 'lba-ws__ai-status ' + (isActive ? 'lba-ws__ai-status--active' : 'lba-ws__ai-status--inactive');
+                        toggle.textContent = isActive ? (labels.aiActive || 'Active') : (labels.aiInactive || 'Inactive');
+                        toggle.title = labels.aiStatusConfirm || '';
+                        toggle.addEventListener('click', () => setAiResultStatus(r, toggle, li));
+                        actions.appendChild(toggle);
+
                         head.appendChild(title);
-                        head.appendChild(meta);
+                        head.appendChild(actions);
 
                         const body = document.createElement('div');
                         body.className = 'lba-ws__ai-output';
@@ -3402,6 +3489,52 @@
                 }
             }
 
+            // Ubah status aktif/nonaktif satu hasil analisis AI.
+            function setAiResultStatus(record, btn, li) {
+                if (!cfg.urls.aiStatus || !record || !record.id) return;
+                const next = record.status === 'active' ? 'inactive' : 'active';
+                btn.disabled = true;
+                fetch(cfg.urls.aiStatus.replace('__ID__', record.id), {
+                    method: 'POST',
+                    headers: headers(),
+                    body: JSON.stringify({ status: next }),
+                })
+                    .then((r) => r.json())
+                    .then((json) => {
+                        if (!json || !json.ok) throw new Error();
+                        record.status = json.status;
+                        const active = record.status === 'active';
+                        btn.className = 'lba-ws__ai-status ' + (active ? 'lba-ws__ai-status--active' : 'lba-ws__ai-status--inactive');
+                        btn.textContent = active ? (labels.aiActive || 'Active') : (labels.aiInactive || 'Inactive');
+                        if (li) li.classList.toggle('is-active', active);
+                        setAiStatus(labels.aiStatusSaved || '', false);
+                    })
+                    .catch(() => { setAiStatus(labels.aiStatusError || '', true); })
+                    .finally(() => { btn.disabled = false; });
+            }
+
+            // Muat daftar model SINA untuk pilihan pada toolbar Analisis AI.
+            if (els.aiModel && cfg.urls.aiModels) {
+                fetch(cfg.urls.aiModels, { headers: { 'Accept': 'application/json' } })
+                    .then((r) => r.json())
+                    .then((data) => {
+                        const def = data.default || els.aiModel.value || '';
+                        const models = data.models || [];
+                        if (def && models.indexOf(def) === -1) models.unshift(def);
+                        if (models.length) {
+                            els.aiModel.innerHTML = '';
+                            models.forEach((m) => {
+                                const o = document.createElement('option');
+                                o.value = m;
+                                o.textContent = m;
+                                if (m === def) o.selected = true;
+                                els.aiModel.appendChild(o);
+                            });
+                        }
+                    })
+                    .catch(() => {});
+            }
+
             if (els.aiGenerate) {
                 els.aiGenerate.addEventListener('click', async () => {
                     if (!cfg.urls.aiGenerate) return;
@@ -3415,7 +3548,7 @@
                         const resp = await fetch(cfg.urls.aiGenerate, {
                             method: 'POST',
                             headers: headers(),
-                            body: JSON.stringify({}),
+                            body: JSON.stringify({ model: els.aiModel ? els.aiModel.value : '' }),
                         });
                         const json = await resp.json().catch(() => ({}));
                         if (!resp.ok || !json.ok) {
@@ -3446,6 +3579,7 @@
                             content: json.content,
                             credits: json.billing ? json.billing.credits : null,
                             balance_after: json.billing ? json.billing.balance : null,
+                            status: json.status || 'inactive',
                             created_at: json.created_at,
                             requested_by_name: json.requested_by_name,
                         });
@@ -3461,15 +3595,6 @@
                     }
                 });
             }
-
-            // Hasil chat SINA pada tab Analisis AI disimpan ke lba_examinations_ai
-            // oleh widget chat; tampilkan pada riwayat tanpa reload halaman.
-            document.addEventListener('sina:persisted', (e) => {
-                const record = e.detail && e.detail.record ? e.detail.record : null;
-                if (!record) return;
-                state.aiResults.unshift(record);
-                renderAi();
-            });
 
             setTool('select');
             render();

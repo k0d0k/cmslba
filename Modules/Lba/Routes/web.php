@@ -53,8 +53,8 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::post('lba_assessments/{examination}/status', [$assessment, 'saveStatus'])->name('lba_assessments.status.save');
         // Analisis AI (SINA) atas data Observasi Mikroskop + Hasil Asesmen Indikator.
         Route::post('lba_assessments/{examination}/ai/generate', [$assessment, 'generateAiAnalysis'])->name('lba_assessments.ai.generate');
-        // Simpan hasil chat SINA (tab Analisis AI) ke lba_examinations_ai.
-        Route::post('lba_assessments/{examination}/ai/chat', [$assessment, 'saveAiChat'])->name('lba_assessments.ai.chat.save');
+        // Ubah status (aktif/nonaktif) hasil analisis AI pada lba_examinations_ai.
+        Route::post('lba_assessments/{examination}/ai/{ai}/status', [$assessment, 'updateAiStatus'])->name('lba_assessments.ai.status');
 
         Route::get('lba_assessments/{examination}/review', [$assessment, 'review'])->name('lba_assessments.review');
         Route::post('lba_assessments/{examination}/assessment', [$assessment, 'saveAssessment'])->name('lba_assessments.assessment.save');
