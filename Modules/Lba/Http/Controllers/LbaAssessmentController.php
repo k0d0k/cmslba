@@ -657,7 +657,11 @@ class LbaAssessmentController extends BaseCrudController
     {
         $this->authorizeAbility('view');
 
-        $examination = LbaExamination::with(['patient', 'branch', 'examinationStatus', 'operator'])
+        $examination = LbaExamination::with([
+                'patient', 'branch', 'examinationStatus', 'operator',
+                'appointment.patient', 'appointment.branch', 'appointment.serviceType',
+                'appointment.staffUser', 'appointment.status', 'appointment.event',
+            ])
             ->findOrFail($examination);
 
         $images = $examination->images()
@@ -886,6 +890,7 @@ class LbaAssessmentController extends BaseCrudController
             'routeName'        => $this->routeName,
             'examination'      => $examination,
             'patient'          => $examination->patient,
+            'appointment'      => $examination->appointment,
             'modeLabels'       => ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')],
             'imageCount'       => $images->count(),
             'config'           => $config,

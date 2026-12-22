@@ -5,6 +5,7 @@
 @section('content')
     @php
         $fmt = fn ($value, string $format = 'd/m/Y H:i') => $value ? \Illuminate\Support\Carbon::parse($value)->format($format) : '-';
+        $sexLabels = ['male' => __('lba.sex_male'), 'female' => __('lba.sex_female')];
     @endphp
 
     <style>
@@ -216,6 +217,20 @@
         .lba-ws__tab.is-active { color: #fff; border-color: var(--lba-ws-bright); background: rgba(10,165,166,0.28); }
         .lba-ws__tabpanel { display: none; flex-direction: column; gap: 0.75rem; }
         .lba-ws__tabpanel.is-active { display: flex; }
+
+        /* ==================== Data pendaftar & informasi janji temu ==================== */
+        .lba-ws .lba-ws__registrant {
+            margin-top: 0.875rem;
+            padding: 0.875rem 1rem;
+            border: 1px solid var(--lba-ws-line);
+            border-radius: 0.75rem;
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .lba-ws .lba-ws__registrant th,
+        .lba-ws .lba-ws__registrant td { color: var(--lba-ws-fg); }
+        .lba-ws .lba-ws__registrant .assessment-print-section { color: var(--lba-ws-bright); border-bottom-color: var(--lba-ws-line); }
+        .lba-ws .lba-ws__registrant .assessment-print-label { color: var(--lba-ws-muted); }
+        .lba-ws .lba-ws__registrant .assessment-print-colon { color: var(--lba-ws-muted); }
     </style>
 
     <div class="lba-ws" id="lba-ws">
@@ -244,6 +259,103 @@
                     <i data-lucide="arrow-left"></i> {{ __('lba.ws_back') }}
                 </a>
             </div>
+        </div>
+
+        {{-- ==================== Data Pendaftar & Informasi Janji Temu ====================
+             Format tabel identik halaman lba_examinations/start/{id}. --}}
+        <div class="assessment-print-info lba-ws__registrant">
+            <table>
+                <tbody>
+                    <tr>
+                        <td>
+                            <table>
+                                <tbody>
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('lba.registrant') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.name') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.patient_number') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->patient_number ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.sex') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $sexLabels[optional($patient)->sex] ?? (optional($patient)->sex ?: '-') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.birthday') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $fmt(optional($patient)->date_of_birth ?: optional($patient)->birth_date, 'd/m/Y') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.phone') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->phone ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.email') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->email ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.address') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($patient)->address ?: '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                        @if($appointment)
+                        <td>
+                            <table>
+                                <tbody>
+                                    <tr><th colspan="3" class="assessment-print-section">{{ __('lba.appointment_info') }}</th></tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('lba.schedule') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $fmt($appointment->booking_date ?: $appointment->starts_at, 'd/m/Y H:i') }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.branch') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->branch)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('appointments.service_type') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->serviceType)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.staff') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->staffUser)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('events.title') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->event)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('common.status') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ optional($appointment->status)->name ?: '-' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="assessment-print-label">{{ __('appointments.no_urut') }}</th>
+                                        <td class="assessment-print-colon">:</td>
+                                        <td>{{ $appointment->no_urut ?: '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                        @endif
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         <div class="lba-ws__grid">
@@ -528,7 +640,10 @@
                     <label class="lba-ws__label">{{ __('lba.ws_results_examination') }}</label>
                     <div class="lba-ws__input" style="cursor:default">{{ $examination->no_urut ?: $examination->id }}</div>
                 </div>
-                <div class="lba-ws__field">
+                {{-- Field asesmen disembunyikan: tidak terpakai karena sudah
+                     terwakili oleh lba_assessments.examination_id. Select tetap
+                     ada di DOM untuk kebutuhan JS penyimpanan hasil. --}}
+                <div class="lba-ws__field" style="display:none" aria-hidden="true">
                     <label class="lba-ws__label">{{ __('lba.ws_results_brand') }}</label>
                     <select class="lba-ws__input" data-ws-result-assessment>
                         <option value="">{{ __('lba.ws_results_no_assessment') }}</option>
