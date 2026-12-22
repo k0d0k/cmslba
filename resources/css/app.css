@@ -230,6 +230,7 @@ body {
     .min-h-screen.flex > #sidebar,
     #sidebar-backdrop,
     .min-h-screen.flex > .flex-1 > header,
+    .min-h-screen.flex > .flex-1 > footer,
     .appointment-report-no-print { display: none !important; }
     .min-h-screen.flex,
     .min-h-screen.flex > .flex-1,
