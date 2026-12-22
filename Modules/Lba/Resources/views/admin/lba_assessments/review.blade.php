@@ -250,20 +250,7 @@
 
             {{-- ==================== Penilaian LBA ==================== --}}
             <section class="lba-rv-section">
-                <div class="lba-rv-section__title">
-                    <span>{{ __('lba.assessment_section') }}</span>
-                    <span class="lba-rv-actionbar flex items-center gap-2">
-                        <a href="{{ route($routeName . '.workspace', $examination->getRouteKey()) }}" class="btn btn-secondary btn-sm">
-                            <i data-lucide="microscope"></i> {{ __('lba.workspace') }}
-                        </a>
-                        @if($assessment ? $canUpdate : $canCreate)
-                            <button type="button" class="btn btn-primary btn-sm" data-modal-target="lba-assessment-modal">
-                                <i data-lucide="{{ $assessment ? 'pencil' : 'plus' }}"></i>
-                                {{ $assessment ? __('lba.assessment_edit') : __('lba.assessment_add') }}
-                            </button>
-                        @endif
-                    </span>
-                </div>
+                
 
                 {{-- Info asesmen dasar --}}
                 @if($assessment)
