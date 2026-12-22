@@ -9,6 +9,40 @@
         $fmtDt = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d/m/Y H:i') : '-';
         $assessment = $examination->latestAssessment;
         $modeLabels = ['manual' => __('lba.mode_manual'), 'ai' => __('lba.mode_ai'), 'hybrid' => __('lba.mode_hybrid')];
+
+        // --- Parsing hasil Analisis AI (markdown dari lba_examinations_ai.content) ---
+        // Disamakan dengan tampilan halaman hasil: intro + kartu per bagian '###'.
+        $aiMd = function (string $text): string {
+            if (trim($text) === '') return '';
+            try {
+                return \Illuminate\Support\Str::markdown($text);
+            } catch (\Throwable $e) {
+                return '<p>' . nl2br(e($text)) . '</p>';
+            }
+        };
+        $aiParse = function ($content) use ($aiMd): array {
+            $introHtml = '';
+            $cards = [];
+            $content = (string) $content;
+            if (trim($content) !== '') {
+                $normalized = str_replace(["\r\n", "\r"], "\n", $content);
+                $chunks = preg_split('/^###[ \t]+/m', $normalized) ?: [];
+                if (count($chunks) <= 1) {
+                    $chunks = preg_split('/^##[ \t]+/m', $normalized) ?: [];
+                }
+                $intro = trim((string) array_shift($chunks));
+                if ($intro !== '') {
+                    $introHtml = $aiMd(preg_replace('/^[ \t]*-{3,}[ \t]*$/m', '', $intro) ?: $intro);
+                }
+                foreach ($chunks as $chunk) {
+                    $lines = explode("\n", $chunk);
+                    $heading = trim(str_replace(['**', '*', '`', '#'], '', trim((string) array_shift($lines))));
+                    $body = preg_replace('/^[ \t]*-{3,}[ \t]*$/m', '', implode("\n", $lines));
+                    $cards[] = ['heading' => $heading, 'html' => $aiMd(trim((string) $body))];
+                }
+            }
+            return ['intro' => $introHtml, 'cards' => $cards];
+        };
     @endphp
 
     <style>
@@ -63,6 +97,26 @@
         .lba-rv-badge--kuning { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
         .lba-rv-badge--merah { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
 
+        /* Hasil Analisis AI: markdown yang dirapikan per kartu bagian (mengikuti halaman hasil). */
+        .lba-ai-md { font-size: 0.8125rem; line-height: 1.7; color: #334155; overflow-wrap: anywhere; }
+        .lba-ai-md > *:first-child { margin-top: 0; }
+        .lba-ai-md > *:last-child { margin-bottom: 0; }
+        .lba-ai-md p { margin: 0.4rem 0; }
+        .lba-ai-md h1, .lba-ai-md h2 { margin: 0.6rem 0 0.35rem; font-size: 0.9rem; font-weight: 700; color: #0f172a; }
+        .lba-ai-md h3 { margin: 0.6rem 0 0.35rem; font-size: 0.85rem; font-weight: 700; color: #0f172a; }
+        .lba-ai-md h4 { margin: 0.7rem 0 0.3rem; font-size: 0.8125rem; font-weight: 700; color: #1e293b; }
+        .lba-ai-md ul, .lba-ai-md ol { margin: 0.35rem 0; padding-left: 1.15rem; }
+        .lba-ai-md ul { list-style: disc; }
+        .lba-ai-md ol { list-style: decimal; }
+        .lba-ai-md li { margin: 0.2rem 0; }
+        .lba-ai-md li > ul, .lba-ai-md li > ol { margin: 0.2rem 0; }
+        .lba-ai-md strong { color: #0f172a; font-weight: 600; }
+        .lba-ai-md em { color: #475569; }
+        .lba-ai-md a { color: #4f46e5; text-decoration: underline; }
+        .lba-ai-md code { background: #f1f5f9; padding: 0.05rem 0.3rem; border-radius: 0.25rem; font-size: 0.75rem; }
+        .lba-ai-md hr { display: none; }
+        .lba-ai-md blockquote { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border-left: 3px solid #c7d2fe; background: #f8fafc; color: #475569; }
+
         @media print {
             @page { size: A4 portrait; margin: 10mm; }
             .lba-rv-actionbar { display: none !important; }
@@ -78,6 +132,8 @@
             .lba-rv-table thead { display: table-header-group; }
             .lba-rv-table tr { break-inside: avoid; }
             .lba-rv-avoid-break { break-inside: avoid; }
+            .lba-ai-card { break-inside: avoid; page-break-inside: avoid; }
+            .lba-ai-card > div:first-child { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
 
@@ -320,49 +376,58 @@
                     <p class="lba-rv-muted">{{ __('lba.ws_results_empty') }}</p>
                 @endif
 
-                {{-- Analisis AI --}}
+                {{-- Analisis AI (lba_examinations_ai aktif) — tampilan disamakan dengan halaman hasil --}}
                 <div class="lba-rv-subtitle">{{ __('lba.ws_tab_ai') }}</div>
-                @if($aiResults->isNotEmpty() || $detections->isNotEmpty())
-                    @foreach($aiResults as $ai)
-                        <table class="lba-rv-table lba-rv-table--kv lba-rv-avoid-break" @if(!$loop->last) style="margin-bottom:.75rem" @endif>
-                            <tbody>
-                                <tr>
-                                    <th>{{ __('sina.model') }}</th>
-                                    <td>{{ $ai->model_name ?: '-' }}</td>
-                                </tr>
-                                <tr>
-                                    <th>{{ __('lba.generated_at') }}</th>
-                                    <td>{{ $fmtDt($ai->created_at) }}</td>
-                                </tr>
-                                <tr>
-                                    <th>{{ __('lba.ws_ai_analysis') }}</th>
-                                    <td class="lba-rv-note">{!! nl2br(e($ai->content)) !!}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    @endforeach
-                    @if($detections->isNotEmpty())
-                        <table class="lba-rv-table lba-rv-avoid-break" style="margin-top:.75rem">
-                            <thead>
-                                <tr>
-                                    <th>{{ __('lba.ws_results_examination') }}</th>
-                                    <th class="lba-rv-center">{{ __('lba.ws_results_rate') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($detections->take(15) as $det)
-                                    <tr>
-                                        <td>{{ $det->label ?: '-' }}</td>
-                                        <td class="lba-rv-center">{{ number_format(($det->confidence ?? 0) * 100, 1) }}%</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-                    <p class="lba-rv-muted" style="margin-top:.5rem;font-size:.75rem">{{ __('lba.ws_ai_hint') }}</p>
+                @if($aiResults->isNotEmpty())
+                    <div class="space-y-3">
+                        @foreach($aiResults as $ai)
+                            @php $parsed = $aiParse((string) $ai->content); @endphp
+                            <div class="lba-rv-avoid-break rounded-lg border border-slate-200 p-3">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                                        <i data-lucide="bot" class="w-4 h-4 text-indigo-500"></i> {{ __('assessment.result_ai') }}
+                                    </span>
+                                    <span class="badge badge-success">{{ optional($ai->created_at)->format('d/m/Y H:i') }}</span>
+                                </div>
+                                @if($parsed['intro'] !== '')
+                                    <div class="lba-ai-md mb-3">{!! $parsed['intro'] !!}</div>
+                                @endif
+                                @if(! empty($parsed['cards']))
+                                    <div class="space-y-2.5">
+                                        @foreach($parsed['cards'] as $card)
+                                            <div class="lba-ai-card rounded-lg border border-slate-200 overflow-hidden">
+                                                @if($card['heading'] !== '')
+                                                    <div class="flex items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                                                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+                                                        <span>{{ $card['heading'] }}</span>
+                                                    </div>
+                                                @endif
+                                                <div class="lba-ai-md p-3">{!! $card['html'] !!}</div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                                    <span>Model: {{ $ai->model_name ?: '-' }}</span>
+                                    <span>Waktu: {{ $fmtDt($ai->created_at) }}</span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 @else
                     <p class="lba-rv-muted">{{ __('lba.ws_ai_jobs_empty') }}</p>
                 @endif
+                @if($detections->isNotEmpty())
+                    <div class="mt-2 max-h-40 overflow-y-auto space-y-1">
+                        @foreach($detections->take(8) as $det)
+                            <div class="flex items-center justify-between text-xs px-2 py-1 bg-slate-50 rounded">
+                                <span class="font-medium text-slate-700">{{ $det->label ?: '-' }}</span>
+                                <span class="text-slate-500">{{ number_format(($det->confidence ?? 0) * 100, 1) }}%</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+                <p class="lba-rv-muted" style="margin-top:.5rem;font-size:.75rem">{{ __('lba.ws_ai_hint') }}</p>
             </section>
 
             {{-- ==================== Riwayat Pemeriksaan ==================== --}}
