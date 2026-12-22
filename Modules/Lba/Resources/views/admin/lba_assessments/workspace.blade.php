@@ -1091,9 +1091,22 @@
     background: transparent;
 }
 
+        /* ==================== Tabel riwayat status ==================== */
+        .lba-ws__table-wrap { overflow-x: auto; border: 1px solid var(--lba-ws-line); border-radius: 0.625rem; }
+        .lba-ws__table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+        .lba-ws__table th,
+        .lba-ws__table td { padding: 0.55rem 0.75rem; text-align: left; color: var(--lba-ws-fg); vertical-align: top; }
+        .lba-ws__table thead th { background: rgba(255, 255, 255, 0.06); color: var(--lba-ws-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; border-bottom: 1px solid var(--lba-ws-line); }
+        .lba-ws__table tbody td { border-bottom: 1px solid var(--lba-ws-line); }
+        .lba-ws__table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.035); }
+        .lba-ws__table tbody tr:hover { background: rgba(10, 165, 166, 0.14); }
+        .lba-ws__table tbody tr:last-child td { border-bottom: 0; }
+        .lba-ws__table th:first-child,
+        .lba-ws__table td:first-child { padding-left: 0.9rem; }
+        .lba-ws__table th:last-child,
+        .lba-ws__table td:last-child { padding-right: 0.9rem; }
+
 </style>
-
-
 
     <div class="lba-ws" id="lba-ws">
         <div class="lba-ws__bar">
