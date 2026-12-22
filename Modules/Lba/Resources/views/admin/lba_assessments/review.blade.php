@@ -131,8 +131,7 @@
 
             <div class="appointment-report-heading">
                 <h1>{{ $title }}</h1>
-                <p>{{ optional($patient)->name ?: '-' }} &middot; {{ __('common.patient_number') }}: {{ optional($patient)->patient_number ?: '-' }}</p>
-                <p>{{ __('lba.no_urut') }}: {{ $examination->no_urut ?: '-' }} &middot; {{ __('lba.schedule') }}: {{ $fmtDt(optional($appointment)->booking_date ?: optional($appointment)->starts_at) }}</p>
+                <p>{{ __('lba.no_urut') }}: {{ $examination->no_urut ?: '-' }} </p>
             </div>
 
             {{-- ==================== Data Pendaftar & Informasi Janji Temu ====================
