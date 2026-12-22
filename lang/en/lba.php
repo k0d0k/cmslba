@@ -188,6 +188,25 @@ return [
     'ws_sample_saved'            => 'Sample data saved.',
     'ws_sample_save_error'       => 'Failed to save sample data.',
 
+    // LBA Examination Status
+    'ws_tab_status'              => 'LBA Examination Status',
+    'ws_status_title'            => 'LBA Examination Status',
+    'ws_status_hint'             => 'Change the examination status. Every change is recorded in the history.',
+    'ws_status_note'             => 'Change Note',
+    'ws_status_note_placeholder' => 'Optional note for the status change…',
+    'ws_status_history'          => 'Status Change History',
+    'ws_status_col_change'       => 'Change',
+    'ws_status_col_actor'        => 'By',
+    'ws_status_col_time'         => 'Time',
+    'ws_status_col_note'         => 'Note',
+    'ws_status_saved'            => 'Examination status saved.',
+    'ws_status_saving'           => 'Saving…',
+    'ws_status_save_error'       => 'Failed to save the examination status.',
+    'ws_status_no_change'        => 'Status unchanged.',
+    'ws_status_saved_from'       => 'Examination status updated.',
+    'ws_status_events_empty'     => 'No status change history yet.',
+    'ws_status_actor_system'     => 'System',
+
     // ==================== Indicator Assessment Result Card ====================
     'ws_results_title'              => 'Indicator Assessment Results',
     'ws_results_examination'        => 'Examination',
@@ -239,6 +258,7 @@ return [
     'ws_tab_observation'            => 'Microscopic Observation by Operator',
     'ws_tab_results'                => 'Indicator Assessment Results',
     'ws_tab_ai'                     => 'AI Analysis',
+    'ws_tab_status'                 => 'LBA Examination Status',
 
     // Program Phase
     'ws_program_phase'              => 'Program Phase',

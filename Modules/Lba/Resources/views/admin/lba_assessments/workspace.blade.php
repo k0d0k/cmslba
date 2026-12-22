@@ -231,6 +231,14 @@
         .lba-ws .lba-ws__registrant .assessment-print-section { color: var(--lba-ws-bright); border-bottom-color: var(--lba-ws-line); }
         .lba-ws .lba-ws__registrant .assessment-print-label { color: var(--lba-ws-muted); }
         .lba-ws .lba-ws__registrant .assessment-print-colon { color: var(--lba-ws-muted); }
+
+        /* ==================== Tabel riwayat status ==================== */
+        .lba-ws__table-wrap { overflow-x: auto; }
+        .lba-ws__table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+        .lba-ws__table th,
+        .lba-ws__table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--lba-ws-line); text-align: left; color: var(--lba-ws-fg); vertical-align: top; }
+        .lba-ws__table thead th { color: var(--lba-ws-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+        .lba-ws__table tbody tr:last-child td { border-bottom: 0; }
     </style>
 
     <div class="lba-ws" id="lba-ws">
@@ -508,6 +516,9 @@
                 </button>
                 <button class="lba-ws__tab" type="button" role="tab" data-ws-tab="ai">
                     <i data-lucide="sparkles"></i> {{ __('lba.ws_tab_ai') }}
+                </button>
+                <button class="lba-ws__tab" type="button" role="tab" data-ws-tab="status">
+                    <i data-lucide="activity"></i> {{ __('lba.ws_tab_status') }}
                 </button>
             </div>
 
@@ -810,6 +821,58 @@
                 <ul class="lba-ws__list lba-ws__list--ai" data-ws-jobs></ul>
                 <ul class="lba-ws__list" data-ws-detections></ul>
                 <p class="lba-ws__hint">{{ __('lba.ws_ai_hint') }}</p>
+            </div>
+
+            {{-- Panel: Status Pemeriksaan LBA (lba_examinations.status + lba_examination_events) --}}
+            <div class="lba-ws__tabpanel" data-ws-panel="status" data-ws-status>
+                <p class="lba-ws__block-title">{{ __('lba.ws_status_title') }}</p>
+                <p class="lba-ws__hint mb-3">{{ __('lba.ws_status_hint') }}</p>
+                <form data-ws-status-form>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-status-select">{{ __('common.status') }}</label>
+                        <select class="lba-ws__input" id="lba-ws-status-select" data-ws-status-select>
+                            @foreach($statuses as $status)
+                                <option value="{{ $status->id }}" @selected((int) $currentStatusId === (int) $status->id)>{{ $status->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="lba-ws__field">
+                        <label class="lba-ws__label" for="lba-ws-status-note">{{ __('lba.ws_status_note') }}</label>
+                        <textarea class="lba-ws__textarea" id="lba-ws-status-note" rows="2" placeholder="{{ __('lba.ws_status_note_placeholder') }}" data-ws-status-note></textarea>
+                    </div>
+                    <div class="lba-ws__statusrow">
+                        <span class="lba-ws__hint" data-ws-status-status></span>
+                        <button class="lba-ws__btn lba-ws__btn--primary" type="submit">
+                            <i data-lucide="save"></i> {{ __('lba.save') }}
+                        </button>
+                    </div>
+                </form>
+
+                <p class="lba-ws__block-title mt-4">{{ __('lba.ws_status_history') }}</p>
+                <div class="lba-ws__table-wrap">
+                    <table class="lba-ws__table">
+                        <thead>
+                            <tr>
+                                <th>{{ __('lba.ws_status_col_change') }}</th>
+                                <th>{{ __('lba.ws_status_col_actor') }}</th>
+                                <th>{{ __('lba.ws_status_col_time') }}</th>
+                                <th>{{ __('lba.ws_status_col_note') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody data-ws-status-events>
+                            @forelse($statusEvents as $event)
+                                <tr>
+                                    <td>{{ $statusNames[$event->from_status] ?? ($event->from_status ?: '-') }} &rarr; {{ $statusNames[$event->to_status] ?? ($event->to_status ?: '-') }}</td>
+                                    <td>{{ optional($event->actor)->name ?: '-' }}</td>
+                                    <td>{{ $fmt($event->occurred_at ?: $event->created_at) }}</td>
+                                    <td>{{ $event->note ?: '-' }}</td>
+                                </tr>
+                            @empty
+                                <tr data-ws-status-empty><td colspan="4">{{ __('lba.ws_status_events_empty') }}</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
         {{-- ==================== Modal unggah gambar ==================== --}}
@@ -1851,6 +1914,73 @@
                     }
                     smpDateInput.focus();
                     smpDateInput.click();
+                });
+            }
+
+            // ------------------------------------------------------------------
+            // Status Pemeriksaan LBA (lba_examinations.status + lba_examination_events)
+            // ------------------------------------------------------------------
+            const statEls = {
+                form: $('[data-ws-status-form]'),
+                select: $('[data-ws-status-select]'),
+                note: $('[data-ws-status-note]'),
+                status: $('[data-ws-status-status]'),
+                events: $('[data-ws-status-events]'),
+            };
+            const statLabels = labels.status || {};
+
+            const setStatMessage = (msg, ok) => {
+                if (!statEls.status) return;
+                statEls.status.textContent = msg || '';
+                statEls.status.style.color = ok === true ? '#7fe3e0' : (ok === false ? '#ffb4c6' : '');
+            };
+
+            const appendStatusEvent = (ev) => {
+                if (!statEls.events) return;
+                const empty = statEls.events.querySelector('[data-ws-status-empty]');
+                if (empty) empty.remove();
+                const tr = document.createElement('tr');
+                [
+                    (ev.from || '-') + ' \u2192 ' + (ev.to || '-'),
+                    ev.actor || statLabels.actorSystem || '-',
+                    ev.at || '-',
+                    ev.note || '-',
+                ].forEach((text) => {
+                    const td = document.createElement('td');
+                    td.textContent = text;
+                    tr.appendChild(td);
+                });
+                statEls.events.prepend(tr);
+            };
+
+            if (statEls.form) {
+                statEls.form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!statEls.select) return;
+                    setStatMessage(statLabels.saving || '', null);
+                    try {
+                        const res = await fetch(cfg.urls.statusStore, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': cfg.csrf,
+                            },
+                            body: JSON.stringify({
+                                status: statEls.select.value,
+                                note: statEls.note ? (statEls.note.value || null) : null,
+                            }),
+                        });
+                        const json = await res.json().catch(() => ({}));
+                        if (!res.ok || !json.ok) throw new Error(json.message || statLabels.saveError);
+                        setStatMessage(json.message || statLabels.saved, true);
+                        if (!json.unchanged && json.event) {
+                            appendStatusEvent(json.event);
+                            if (statEls.note) statEls.note.value = '';
+                        }
+                    } catch (err) {
+                        setStatMessage(err.message || statLabels.saveError, false);
+                    }
                 });
             }
 

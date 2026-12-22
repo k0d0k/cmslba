@@ -29,4 +29,10 @@ class LbaExaminationEvent extends Model
     {
         return $this->belongsTo(LbaExamination::class, 'examination_id');
     }
+
+    /** Pelaku perubahan status (users pada database pusat). */
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\User\Models\User::class, 'actor_id');
+    }
 }

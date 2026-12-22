@@ -17,6 +17,7 @@ use Modules\Lba\Models\LbaExamination;
 use Modules\Lba\Models\LbaExaminationAi;
 use Modules\Lba\Models\LbaExaminationEvent;
 use Modules\Lba\Models\LbaExaminationSample;
+use Modules\Lba\Models\LbaExaminationStatus;
 use Modules\Lba\Models\LbaImage;
 use Modules\Mitra\Models\Mitra;
 use Modules\PhaseProgram\Models\PhaseProgram;
@@ -324,6 +325,68 @@ class LbaAssessmentController extends BaseCrudController
                 'collected_at_label' => optional($sample->collected_at)->format('d/m/Y'),
                 'preparation_method' => $sample->preparation_method,
                 'notes'              => $sample->notes,
+            ],
+        ]);
+    }
+
+    /**
+     * Ubah status pemeriksaan LBA (`lba_examinations.status`) dan catat
+     * perubahannya ke `lba_examination_events`. Status mengacu ke master
+     * `lba_examinations_status` (default 1 = Terjadwal).
+     */
+    public function saveStatus(Request $request, $examination)
+    {
+        $this->authorizeAbility('update');
+
+        $examination = LbaExamination::findOrFail($examination);
+
+        $data = $request->validate([
+            'status' => ['required', 'integer'],
+            'note'   => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $status = LbaExaminationStatus::find($data['status']);
+        if (! $status) {
+            return response()->json(['ok' => false, 'message' => __('lba.ws_status_save_error')], 422);
+        }
+
+        $fromId = (int) ($examination->status ?: LbaExamination::STATUS_SCHEDULED_ID);
+        $toId = (int) $status->id;
+
+        // Status tidak berubah: tidak perlu menulis audit baru.
+        if ($fromId === $toId) {
+            return response()->json([
+                'ok'        => true,
+                'unchanged' => true,
+                'message'   => __('lba.ws_status_no_change'),
+            ]);
+        }
+
+        $examination->status = $toId;
+        $examination->save();
+
+        $event = LbaExaminationEvent::create([
+            'examination_id' => $examination->id,
+            'from_status'    => (string) $fromId,
+            'to_status'      => (string) $toId,
+            'actor_id'       => auth()->id(),
+            'note'           => $data['note'] ?? null,
+            'occurred_at'    => now(),
+        ]);
+
+        return response()->json([
+            'ok'          => true,
+            'unchanged'   => false,
+            'status_id'   => $toId,
+            'status_name' => $status->name,
+            'message'     => __('lba.ws_status_saved'),
+            'event'       => [
+                'id'   => $event->id,
+                'from' => optional(LbaExaminationStatus::find($fromId))->name,
+                'to'   => $status->name,
+                'actor' => optional(auth()->user())->name,
+                'note' => $data['note'] ?? null,
+                'at'   => optional($event->occurred_at)->format('d/m/Y H:i'),
             ],
         ]);
     }
@@ -740,6 +803,18 @@ class LbaAssessmentController extends BaseCrudController
             ? (optional($sample)->collection_site ?: $sampleDefaultSite)
             : $sampleDefaultSite;
 
+        // Status pemeriksaan: `lba_examinations.status` berelasi ke master
+        // `lba_examinations_status` (default 1 = Terjadwal). Riwayat perubahan
+        // tercatat di `lba_examination_events`.
+        $statuses = LbaExaminationStatus::orderBy('id')->get();
+        $statusNames = $statuses->pluck('name', 'id');
+        $currentStatusId = (int) ($examination->status ?: LbaExamination::STATUS_SCHEDULED_ID);
+        $statusEvents = LbaExaminationEvent::with('actor')
+            ->where('examination_id', $examination->id)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('created_at')
+            ->get();
+
         // Data yang dirender klien: gambar, anotasi (provenance=human) & deteksi (AI).
         $config = [
             'examinationId'   => $examination->id,
@@ -758,6 +833,7 @@ class LbaAssessmentController extends BaseCrudController
                 'resultRate'        => route($this->routeName . '.results.rate', [$examination->getRouteKey(), '__ID__']),
                 'programStore'      => route($this->routeName . '.program.save', $examination->getRouteKey()),
                 'aiGenerate'        => route($this->routeName . '.ai.generate', $examination->getRouteKey()),
+                'statusStore'       => route($this->routeName . '.status.save', $examination->getRouteKey()),
             ],
             'observation' => [
                 'observation_area'              => $examination->observation_area,
@@ -773,6 +849,13 @@ class LbaAssessmentController extends BaseCrudController
                 'collected_at'       => optional(optional($sample)->collected_at)->format('Y-m-d') ?? '',
                 'preparation_method' => optional($sample)->preparation_method ?? '',
                 'notes'              => optional($sample)->notes ?? '',
+            ],
+            'status' => [
+                'current' => $currentStatusId,
+                'options' => $statuses->map(fn (LbaExaminationStatus $s) => [
+                    'id'   => (int) $s->id,
+                    'name' => $s->name,
+                ])->values(),
             ],
             'labels' => [
                 'sourceManual' => __('lba.source_manual_import'),
@@ -817,6 +900,15 @@ class LbaAssessmentController extends BaseCrudController
                     'save'      => __('lba.ws_sample_save'),
                     'saved'     => __('lba.ws_sample_saved'),
                     'saveError' => __('lba.ws_sample_save_error'),
+                ],
+                'status' => [
+                    'saved'       => __('lba.ws_status_saved'),
+                    'saving'      => __('lba.ws_status_saving'),
+                    'saveError'   => __('lba.ws_status_save_error'),
+                    'noChange'    => __('lba.ws_status_no_change'),
+                    'savedFrom'   => __('lba.ws_status_saved_from'),
+                    'empty'       => __('lba.ws_status_events_empty'),
+                    'actorSystem' => __('lba.ws_status_actor_system'),
                 ],
                 'resultIndicatorRequired' => __('lba.ws_results_indicator_required'),
                 'resultColorRequired'     => __('lba.ws_results_color_required'),
@@ -901,6 +993,10 @@ class LbaAssessmentController extends BaseCrudController
             'phasePrograms'    => $phasePrograms,
             'mitraBrands'      => $mitraBrands,
             'sampleBranches'   => $sampleBranches,
+            'statuses'         => $statuses,
+            'statusNames'      => $statusNames,
+            'currentStatusId'  => $currentStatusId,
+            'statusEvents'     => $statusEvents,
         ]);
     }
 

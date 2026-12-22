@@ -49,6 +49,8 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::delete('lba_assessments/{examination}/results/{result}', [$assessment, 'destroyResult'])->name('lba_assessments.results.destroy');
         Route::post('lba_assessments/{examination}/results/{result}/rate', [$assessment, 'rateResult'])->name('lba_assessments.results.rate');
         Route::post('lba_assessments/{examination}/program-phase', [$assessment, 'saveProgramPhase'])->name('lba_assessments.program.save');
+        // Ubah status pemeriksaan LBA (lba_examinations.status) + audit event.
+        Route::post('lba_assessments/{examination}/status', [$assessment, 'saveStatus'])->name('lba_assessments.status.save');
         // Analisis AI (SINA) atas data Observasi Mikroskop + Hasil Asesmen Indikator.
         Route::post('lba_assessments/{examination}/ai/generate', [$assessment, 'generateAiAnalysis'])->name('lba_assessments.ai.generate');
 

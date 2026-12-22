@@ -188,6 +188,25 @@ return [
     'ws_sample_saved'            => 'Data sampel disimpan.',
     'ws_sample_save_error'       => 'Gagal menyimpan data sampel.',
 
+    // Status Pemeriksaan LBA
+    'ws_tab_status'              => 'Status Pemeriksaan LBA',
+    'ws_status_title'            => 'Status Pemeriksaan LBA',
+    'ws_status_hint'             => 'Ubah status pemeriksaan. Setiap perubahan direkodkan dalam sejarah.',
+    'ws_status_note'             => 'Catatan Perubahan',
+    'ws_status_note_placeholder' => 'Catatan pilihan untuk perubahan status…',
+    'ws_status_history'          => 'Sejarah Perubahan Status',
+    'ws_status_col_change'       => 'Perubahan',
+    'ws_status_col_actor'        => 'Oleh',
+    'ws_status_col_time'         => 'Masa',
+    'ws_status_col_note'         => 'Catatan',
+    'ws_status_saved'            => 'Status pemeriksaan disimpan.',
+    'ws_status_saving'           => 'Menyimpan…',
+    'ws_status_save_error'       => 'Gagal menyimpan status pemeriksaan.',
+    'ws_status_no_change'        => 'Status tidak berubah.',
+    'ws_status_saved_from'       => 'Status pemeriksaan dikemas kini.',
+    'ws_status_events_empty'     => 'Belum ada sejarah perubahan status.',
+    'ws_status_actor_system'     => 'Sistem',
+
     // ==================== Kad Keputusan Penilaian Indikator ====================
     'ws_results_title'              => 'Keputusan Penilaian Indikator',
     'ws_results_examination'        => 'Pemeriksaan',
@@ -239,6 +258,7 @@ return [
     'ws_tab_observation'            => 'Pemerhatian Mikroskop oleh Operator',
     'ws_tab_results'                => 'Keputusan Penilaian Indikator',
     'ws_tab_ai'                     => 'Analisis AI',
+    'ws_tab_status'                 => 'Status Pemeriksaan LBA',
 
     // Fasa Program
     'ws_program_phase'              => 'Fasa Program',

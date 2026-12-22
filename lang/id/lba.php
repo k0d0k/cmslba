@@ -188,6 +188,25 @@ return [
     'ws_sample_saved'            => 'Data sampel tersimpan.',
     'ws_sample_save_error'       => 'Gagal menyimpan data sampel.',
 
+    // Status Pemeriksaan LBA
+    'ws_tab_status'              => 'Status Pemeriksaan LBA',
+    'ws_status_title'            => 'Status Pemeriksaan LBA',
+    'ws_status_hint'             => 'Ubah status pemeriksaan. Setiap perubahan tercatat pada riwayat.',
+    'ws_status_note'             => 'Catatan Perubahan',
+    'ws_status_note_placeholder' => 'Catatan opsional untuk perubahan status…',
+    'ws_status_history'          => 'Riwayat Perubahan Status',
+    'ws_status_col_change'       => 'Perubahan',
+    'ws_status_col_actor'        => 'Oleh',
+    'ws_status_col_time'         => 'Waktu',
+    'ws_status_col_note'         => 'Catatan',
+    'ws_status_saved'            => 'Status pemeriksaan tersimpan.',
+    'ws_status_saving'           => 'Menyimpan…',
+    'ws_status_save_error'       => 'Gagal menyimpan status pemeriksaan.',
+    'ws_status_no_change'        => 'Status tidak berubah.',
+    'ws_status_saved_from'       => 'Status pemeriksaan diperbarui.',
+    'ws_status_events_empty'     => 'Belum ada riwayat perubahan status.',
+    'ws_status_actor_system'     => 'Sistem',
+
     // ==================== Kartu Hasil Asesmen Indikator ====================
     'ws_results_title'              => 'Hasil Asesmen Indikator',
     'ws_results_examination'        => 'Pemeriksaan',
@@ -239,6 +258,7 @@ return [
     'ws_tab_observation'            => 'Observasi Mikroskopis oleh Operator',
     'ws_tab_results'                => 'Hasil Asesmen Indikator',
     'ws_tab_ai'                     => 'Analisis AI',
+    'ws_tab_status'                 => 'Status Pemeriksaan LBA',
 
     // Fase Program
     'ws_program_phase'              => 'Fase Program',
