@@ -225,13 +225,14 @@ class LbaExaminationController extends BaseCrudController
 
         $dt->addColumn('actions', function ($row) {
             $examination = $row->examination;
-            $statusId = $examination ? (int) $examination->status : null;
+            $statusId = $examination ? (int) $examination->status : 0;
 
-            // Tombol "Lihat Pemeriksaan" muncul bila pemeriksaan sudah Selesai (3)
-            // atau Dibatalkan (4). Selain itu tampilkan "Mulai Pemeriksaan".
-            if ($examination && in_array($statusId, [LbaExamination::STATUS_DONE_ID, LbaExamination::STATUS_CANCELLED_ID], true)) {
-                return '<a href="' . route('admin.lba_assessments.review', $examination->getRouteKey()) . '" class="btn btn-sm btn-secondary">'
-                    . '<i data-lucide="eye"></i> ' . __('lba.view') . '</a>';
+            // Bila pemeriksaan belum ada atau statusnya <= 0 → tampilkan "Mulai
+            // Pemeriksaan". Selain itu (status > 0) tampilkan tautan "Penilaian
+            // LBA" menuju ruang kerja penilaian.
+            if ($examination && $statusId > 0) {
+                return '<a href="' . route('admin.lba_assessments.workspace', $examination->getRouteKey()) . '" class="btn btn-sm btn-primary">'
+                    . '<i data-lucide="clipboard-check"></i> ' . __('lba.assessments') . '</a>';
             }
 
             return '<form method="POST" action="' . route($this->routeName . '.begin', $row->getRouteKey()) . '"'
