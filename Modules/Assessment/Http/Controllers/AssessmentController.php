@@ -67,7 +67,7 @@ class AssessmentController extends BaseCrudController
             $query->where('assessment_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
-        return $query->orderByDesc('assessment_date');
+        return $this->applyDefaultOrder($query, ['assessment_date' => 'desc']);
     }
 
     public function index()

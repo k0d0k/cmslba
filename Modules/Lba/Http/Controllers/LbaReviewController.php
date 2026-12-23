@@ -124,7 +124,9 @@ class LbaReviewController extends BaseCrudController
             ? $filters['status_id']
             : LbaExamination::STATUS_IN_PROGRESS_ID;
 
-        return $query->where('status', $statusId)->orderByDesc('created_at');
+        $query->where('status', $statusId);
+
+        return $this->applyDefaultOrder($query, ['created_at' => 'desc']);
     }
 
     /**

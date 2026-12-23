@@ -118,7 +118,7 @@ class LbaExaminationController extends BaseCrudController
             $query->where('booking_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
-        return $query->orderBy('booking_date');
+        return $this->applyDefaultOrder($query, ['booking_date' => 'asc']);
     }
 
     /**

@@ -96,7 +96,7 @@ class LbaAssessmentController extends BaseCrudController
             $query->where('captured_at', '<=', Carbon::parse($filters['end_date'])->endOfDay());
         }
 
-        return $query->orderByDesc('no_urut');
+        return $this->applyDefaultOrder($query, ['no_urut' => 'desc']);
     }
 
     public function index()

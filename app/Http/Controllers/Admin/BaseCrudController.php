@@ -159,6 +159,33 @@ abstract class BaseCrudController extends Controller
         return $query;
     }
 
+    /**
+     * Terapkan urutan bawaan pada query DataTables.
+     *
+     * Urutan hanya di-set bila pengguna belum memilih urutan kolom (belum klik
+     * header). Yajra Laravel DataTables menambahkan ORDER BY dari permintaan
+     * pengguna tanpa menghapus ORDER BY yang sudah ada pada query; jika urutan
+     * bawaan selalu di-set, klik header kolom asc/desc hanya menjadi pengurut
+     * sekunder sehingga tampak "tidak bisa disortir". Dengan menundanya, klik
+     * header kolom benar-benar mengurutkan data.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+     * @param  array<string, string>  $columns  Pasangan nama kolom => arah ('asc'|'desc').
+     * @return \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     */
+    protected function applyDefaultOrder($query, array $columns)
+    {
+        if (request()->filled('order.0.column')) {
+            return $query;
+        }
+
+        foreach ($columns as $column => $direction) {
+            $query->orderBy($column, $direction);
+        }
+
+        return $query;
+    }
+
     protected function rules(?int $ignoreId = null): array
     {
         $rules = [];
