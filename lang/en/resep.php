@@ -33,7 +33,8 @@ return [
     'signed_date'      => 'Signed Date',
     'dispensing_by'    => 'Dispensed By',
     'dispensing_date'  => 'Dispensing Date',
-    'status_draft'     => 'Draft',
+    'status_draft'     => 'Created',
+    'status_ready'     => 'Ready',
     'status_dispensed' => 'Dispensed',
     'status_cancelled' => 'Cancelled',
 ];

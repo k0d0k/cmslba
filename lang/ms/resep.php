@@ -33,7 +33,8 @@ return [
     'signed_date'      => 'Tarikh Tandatangan',
     'dispensing_by'    => 'Disediakan Oleh',
     'dispensing_date'  => 'Tarikh Penyediaan',
-    'status_draft'     => 'Draf',
+    'status_draft'     => 'Dibuat',
+    'status_ready'     => 'Sedia',
     'status_dispensed' => 'Diserahkan',
     'status_cancelled' => 'Dibatalkan',
 ];

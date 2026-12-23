@@ -106,6 +106,13 @@
                 <input type="hidden" name="_redirect" value="{{ $redirectTo }}">
             @endif
 
+            {{-- Identitas terisi otomatis dari janji temu; field-nya disembunyikan
+                 dari form sehingga nilai dikirim sebagai input tersembunyi. --}}
+            @if($appointment)
+                <input type="hidden" name="appointment_id" value="{{ $appointment->getKey() }}">
+                <input type="hidden" name="pelanggan_id" value="{{ $appointment->pelanggan_id ?: $appointment->patient_id }}">
+            @endif
+
             @foreach($fields as $f)
                 @php
                     $type = $f['type'] ?? 'string';

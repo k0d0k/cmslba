@@ -65,6 +65,7 @@ class ResepController extends BaseCrudController
             ['name' => 'status', 'type' => 'select', 'label' => __('common.status'), 'nullable' => false, 'default' => 'draft',
                 'options' => [
                     'draft'     => __('resep.status_draft'),
+                    'ready'     => __('resep.status_ready'),
                     'dispensed' => __('resep.status_dispensed'),
                     'cancelled' => __('resep.status_cancelled'),
                 ]],
@@ -169,12 +170,15 @@ class ResepController extends BaseCrudController
                     ],
                 );
 
-                // Prefill pilihan pasien & janji temu pada form resep.
+                // Field identitas terisi otomatis dari janji temu, sehingga
+                // disembunyikan dari form (nilainya dikirim sebagai hidden input).
                 foreach ($fields as &$field) {
                     if (($field['name'] ?? null) === 'appointment_id') {
                         $field['default'] = $appointment->getKey();
+                        $field['hide_in_form'] = true;
                     } elseif (($field['name'] ?? null) === 'pelanggan_id') {
                         $field['default'] = $appointment->pelanggan_id ?: $appointment->patient_id;
+                        $field['hide_in_form'] = true;
                     }
                 }
                 unset($field);
