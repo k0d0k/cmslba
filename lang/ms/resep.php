@@ -4,6 +4,8 @@ return [
     'title'            => 'Preskripsi',
     'queue_title'      => 'Barisan Preskripsi',
     'create_resep'     => 'Buat Preskripsi',
+    'view_resep'       => 'Lihat Preskripsi',
+    'detail'           => 'Butiran Preskripsi',
     'no_urut'          => 'No. Preskripsi',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Waktu Minum',

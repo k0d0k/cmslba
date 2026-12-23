@@ -14,6 +14,7 @@ use Modules\Lba\Models\LbaExamination;
 use Modules\Consultation\Models\Consultation;
 use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
+use Modules\Resep\Models\PatientResep;
 use Modules\Resep\Models\PatientResepCounter;
 use Modules\User\Models\User;
 use Yajra\DataTables\Facades\DataTables;
@@ -122,6 +123,11 @@ class ResepQueueController extends BaseCrudController
             ->addSelect(['resep_no_urut' => PatientResepCounter::query()
                 ->select('no_urut')
                 ->whereColumn('appointments_id', 'appointments.id')
+                ->limit(1)])
+            // id resep bila resep untuk janji temu ini sudah dibuat (untuk tombol "Lihat Resep").
+            ->addSelect(['resep_id' => PatientResep::query()
+                ->select('id')
+                ->whereColumn('appointment_id', 'appointments.id')
                 ->limit(1)]);
 
         return $this->applyDefaultOrder($query, ['booking_date' => 'desc']);
@@ -225,7 +231,13 @@ class ResepQueueController extends BaseCrudController
         $dt->filterColumn('status_id', fn ($q, $kw) => $q->whereHas('status', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         // Staf berada pada database pusat (users) → tak dipakai; tetap disediakan bila perlu.
 
+        // Aksi: resep sudah dibuat → "Lihat Resep"; belum ada → "Buat Resep".
         $dt->addColumn('actions', function ($row) {
+            if (! empty($row->resep_id)) {
+                return '<a href="' . route('admin.resep.show', $row->resep_id) . '" class="btn btn-sm btn-secondary">'
+                    . '<i data-lucide="eye"></i> ' . __('resep.view_resep') . '</a>';
+            }
+
             return '<a href="' . route('admin.resep.create', ['appointment' => $row->getRouteKey()]) . '" class="btn btn-sm btn-primary">'
                 . '<i data-lucide="ticket"></i> ' . __('resep.create_resep') . '</a>';
         });

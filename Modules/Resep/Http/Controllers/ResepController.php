@@ -199,6 +199,33 @@ class ResepController extends BaseCrudController
         ]);
     }
 
+    public function show($slug)
+    {
+        $this->authorizeAbility('view');
+
+        $record = ($this->model)::with([
+            'details.brand',
+            'pelanggan',
+            'appointment.patient', 'appointment.branch', 'appointment.serviceType',
+            'appointment.staffUser', 'appointment.event', 'appointment.status',
+        ])->where($this->routeKeyName(), $slug)->firstOrFail();
+
+        $appointment = $record->appointment;
+        $patient = $record->pelanggan ?: optional($appointment)->patient;
+        $counter = $appointment
+            ? PatientResepCounter::where('appointments_id', $appointment->getKey())->first()
+            : null;
+
+        return view('resep::admin.resep.show', [
+            'record'      => $record,
+            'routeName'   => $this->routeName,
+            'title'       => __('resep.detail'),
+            'appointment' => $appointment,
+            'patient'     => $patient,
+            'counter'     => $counter,
+        ]);
+    }
+
     public function edit($slug)
     {
         $this->authorizeAbility('update');

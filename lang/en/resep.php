@@ -4,6 +4,8 @@ return [
     'title'            => 'Prescriptions',
     'queue_title'      => 'Prescription Queue',
     'create_resep'     => 'Create Prescription',
+    'view_resep'       => 'View Prescription',
+    'detail'           => 'Prescription Detail',
     'no_urut'          => 'Prescription No.',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Consumption Time',

@@ -4,6 +4,8 @@ return [
     'title'            => 'Resep',
     'queue_title'      => 'Antrian Resep',
     'create_resep'     => 'Buat Resep',
+    'view_resep'       => 'Lihat Resep',
+    'detail'           => 'Detail Resep',
     'no_urut'          => 'No. Resep',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Waktu Minum',
