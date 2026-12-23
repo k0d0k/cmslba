@@ -18,6 +18,11 @@
             return $col;
         })->all();
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+        // Filter dasar untuk tautan kartu: mitra, cabang, & periode (status
+        // digantikan oleh kartu yang diklik).
+        $filterQuery = array_diff_key($activeFilters, array_flip(['consultation_status_id']));
+        $activeStatusId = (string) ($filters['consultation_status_id'] ?? '');
+        $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
         $toPickerDate = function ($value): string {
             if (blank($value)) {
                 return '';
@@ -35,7 +40,16 @@
     <div class="card mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route($routeName . '.index') }}"
-                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                <div>
+                    <label class="form-label">{{ __('common.mitra') }}</label>
+                    <select name="mitra_uuid" class="form-control">
+                        <option value="">{{ __('common.all') }}</option>
+                        @foreach($filterMitras as $m)
+                            <option value="{{ $m->uuid }}" @selected((string) ($filters['mitra_uuid'] ?? '') === (string) $m->uuid)>{{ $m->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div>
                     <label class="form-label">{{ __('common.branch') }}</label>
                     <select name="branch_id" class="form-control">
@@ -67,11 +81,39 @@
                         </button>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="lg:col-span-4 flex items-center gap-2">
                     <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>
                     <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary btn-sm"><i data-lucide="rotate-ccw"></i> {{ __('common.reset') }}</a>
                 </div>
             </form>
+        </div>
+    </div>
+
+    {{-- Dashboard jumlah per status konsultasi (klik kartu untuk menyaring tabel) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+        @foreach($statusCards as $i => $card)
+            @php $isActive = $activeStatusId === (string) $card['id']; @endphp
+            <a href="{{ route($routeName . '.index', array_merge($filterQuery, ['consultation_status_id' => $card['id']])) }}"
+               class="card block transition hover:shadow-md"
+               title="{{ $card['name'] }}"
+               @if($isActive) style="box-shadow: 0 0 0 2px var(--color-primary);" @endif>
+                <div class="card-body">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $palette[$i % count($palette)] }}"></span>
+                        <span class="text-xs text-slate-500 truncate" title="{{ $card['name'] }}">{{ $card['name'] }}</span>
+                    </div>
+                    <div class="mt-1 text-2xl font-semibold text-slate-700">{{ $card['total'] }}</div>
+                </div>
+            </a>
+        @endforeach
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="messages-square" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-primary)"></i>
+                    <span class="text-xs text-slate-500 truncate">{{ __('common.total') }}</span>
+                </div>
+                <div class="mt-1 text-2xl font-semibold" style="color: var(--color-primary)">{{ $statusTotal }}</div>
+            </div>
         </div>
     </div>
 

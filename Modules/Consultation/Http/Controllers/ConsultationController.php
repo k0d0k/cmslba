@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
 use Modules\Appointments\Models\AppointmentStatusHistory;
@@ -49,6 +50,9 @@ class ConsultationController extends BaseCrudController
 
     /** Nama status konsultasi "Sedang Berlangsung" pada master consultation_status. */
     protected const STATUS_IN_PROGRESS = 'Sedang Berlangsung';
+
+    /** id status konsultasi "Terjadwal" (= 1) pada master consultation_status. */
+    protected const STATUS_SCHEDULED_ID = 1;
 
     /** id status konsultasi "Sedang Berlangsung" (= 2) pada master consultation_status. */
     protected const STATUS_IN_PROGRESS_ID = 2;
@@ -102,9 +106,66 @@ class ConsultationController extends BaseCrudController
         $today = now()->toDateString();
 
         return [
-            'branch_id'  => $request->input('branch_id'),
-            'start_date' => $request->input('start_date', $today),
-            'end_date'   => $request->input('end_date', $today),
+            'mitra_uuid'             => $request->input('mitra_uuid'),
+            'branch_id'              => $request->input('branch_id'),
+            'consultation_status_id' => $request->input('consultation_status_id'),
+            'start_date'             => $request->input('start_date', $today),
+            'end_date'               => $request->input('end_date', $today),
+        ];
+    }
+
+    /**
+     * Query janji temu berjenis layanan Konsultasi (appointments.service_type_id = 1)
+     * yang sudah dibatasi sesuai role pengguna + filter index (mitra, cabang,
+     * rentang tanggal). Dipakai bersama oleh tabel DataTables & kartu ringkasan.
+     */
+    protected function baseFilteredQuery(array $filters)
+    {
+        $query = $this->applyAccessScope(Appointment::query())
+            ->where('service_type_id', self::CONSULTATION_SERVICE_ID)
+            ->when(! empty($filters['mitra_uuid']), fn ($q) => $q->where('mitra_uuid', $filters['mitra_uuid']))
+            ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
+
+        if (! empty($filters['start_date'])) {
+            $query->where('booking_date', '>=', Carbon::parse($filters['start_date'])->startOfDay());
+        }
+        if (! empty($filters['end_date'])) {
+            $query->where('booking_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
+        }
+
+        return $query;
+    }
+
+    /**
+     * Rekap jumlah janji temu konsultasi per status consultation_status.
+     * Janji temu yang belum memiliki konsultasi (belum dimulai) dihitung sebagai
+     * "Terjadwal" agar total kartu selalu sama dengan jumlah baris tabel.
+     */
+    protected function statusSummary(array $filters): array
+    {
+        // Jumlah konsultasi per status untuk janji temu yang cocok filter.
+        $counts = Consultation::query()
+            ->whereIn('appointment_id', $this->baseFilteredQuery($filters)->select('appointments.id'))
+            ->whereNotNull('status')
+            ->select('status', DB::raw('count(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $totalAppointments = (int) $this->baseFilteredQuery($filters)->count();
+
+        // Sisa janji temu tanpa konsultasi (atau status kosong) → Terjadwal.
+        $counts[self::STATUS_SCHEDULED_ID] = (int) ($counts[self::STATUS_SCHEDULED_ID] ?? 0)
+            + max(0, $totalAppointments - (int) $counts->sum());
+
+        $rows = ConsultationStatus::orderBy('id')->get()->map(fn ($status) => [
+            'id'    => $status->id,
+            'name'  => $status->name,
+            'total' => (int) ($counts[$status->id] ?? 0),
+        ]);
+
+        return [
+            'rows'  => $rows,
+            'total' => $totalAppointments,
         ];
     }
 
@@ -116,18 +177,24 @@ class ConsultationController extends BaseCrudController
     {
         $filters = $this->filters(request());
 
-        $query = $this->applyAccessScope(
-            Appointment::query()
-                ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'consultation.consultationStatus'])
-        )
-            ->where('service_type_id', self::CONSULTATION_SERVICE_ID)
-            ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
+        $query = $this->baseFilteredQuery($filters)
+            ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'consultation.consultationStatus']);
 
-        if (! empty($filters['start_date'])) {
-            $query->where('booking_date', '>=', Carbon::parse($filters['start_date'])->startOfDay());
-        }
-        if (! empty($filters['end_date'])) {
-            $query->where('booking_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
+        // Filter dari kartu status (consultation_status). "Terjadwal" mencakup
+        // janji temu yang belum memiliki konsultasi atau berstatus kosong.
+        if (! empty($filters['consultation_status_id'])) {
+            $statusId = (int) $filters['consultation_status_id'];
+
+            if ($statusId === self::STATUS_SCHEDULED_ID) {
+                $query->where(function ($q) use ($statusId) {
+                    $q->whereDoesntHave('consultation')
+                        ->orWhereHas('consultation', fn ($qq) => $qq->where(
+                            fn ($r) => $r->whereNull('status')->orWhere('status', $statusId)
+                        ));
+                });
+            } else {
+                $query->whereHas('consultation', fn ($q) => $q->where('status', $statusId));
+            }
         }
 
         return $this->applyDefaultOrder($query, ['booking_date' => 'asc']);
@@ -200,11 +267,22 @@ class ConsultationController extends BaseCrudController
     {
         $this->authorizeAbility('view');
 
+        $mitra = $this->currentMitra();
+        $filters = $this->filters(request());
+
+        // Default filter: mitra yang login (bila ada).
+        $filters['mitra_uuid'] = $filters['mitra_uuid'] ?: $mitra?->uuid;
+
+        $summary = $this->statusSummary($filters);
+
         return view($this->view . '.index', [
             'fields'        => $this->fields(),
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
-            'filters'       => $this->filters(request()),
+            'filters'       => $filters,
+            'statusCards'   => $summary['rows'],
+            'statusTotal'   => $summary['total'],
+            'filterMitras'  => $mitra ? collect([$mitra]) : collect(),
             'filterCabangs' => $this->scopeCabangForUser(Cabang::query())->orderBy('name')->get(),
             'hiddenColumns' => $this->hiddenColumns,
         ]);
