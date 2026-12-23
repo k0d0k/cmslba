@@ -77,12 +77,8 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::put('lba_report_versions/{slug}', [$reportVersion, 'update'])->name('lba_report_versions.update');
         Route::delete('lba_report_versions/{slug}', [$reportVersion, 'destroy'])->name('lba_report_versions.destroy');
 
+        // Review LBA — antrian pemeriksaan berstatus "Sedang Berlangsung" untuk direview.
         $review = LbaReviewController::class;
         Route::get('lba_reviews', [$review, 'index'])->name('lba_reviews.index');
         Route::get('lba_reviews/data', [$review, 'data'])->name('lba_reviews.data');
-        Route::get('lba_reviews/create', [$review, 'create'])->name('lba_reviews.create');
-        Route::post('lba_reviews', [$review, 'store'])->name('lba_reviews.store');
-        Route::get('lba_reviews/{slug}/edit', [$review, 'edit'])->name('lba_reviews.edit');
-        Route::put('lba_reviews/{slug}', [$review, 'update'])->name('lba_reviews.update');
-        Route::delete('lba_reviews/{slug}', [$review, 'destroy'])->name('lba_reviews.destroy');
     });

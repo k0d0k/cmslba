@@ -46,6 +46,7 @@ return [
     'mode_hybrid'      => 'Hybrid',
     'status'           => 'Examination Status',
     'captured_at'      => 'Examination Time',
+    'created_at'       => 'Created At',
     'instrument'       => 'Microscope / Instrument',
     'magnification'    => 'Magnification',
     'notes'            => 'Notes',

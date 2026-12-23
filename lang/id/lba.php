@@ -46,6 +46,7 @@ return [
     'mode_hybrid'      => 'Hybrid',
     'status'           => 'Status Pemeriksaan',
     'captured_at'      => 'Waktu Pemeriksaan',
+    'created_at'       => 'Waktu Dibuat',
     'instrument'       => 'Mikroskop / Instrumen',
     'magnification'    => 'Pembesaran',
     'notes'            => 'Catatan',
