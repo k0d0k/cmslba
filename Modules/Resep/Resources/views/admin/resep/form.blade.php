@@ -5,7 +5,88 @@
 @section('content')
     @php
         $action = $record ? route($routeName . '.update', $record->getRouteKey()) : route($routeName . '.store');
+
+        // Blok Data Pendaftar & Informasi Janji Temu ditampilkan saat form
+        // dibuka dari Antrian Resep (tombol "Buat Tiket"), meniru layout
+        // halaman admin/consultations/{id}/review. Variabel ini hanya dikirim
+        // oleh create(); pada edit()/create() tanpa janji temu nilainya null.
+        $appointment = $appointment ?? null;
+        $patient = $patient ?? null;
+        $counter = $counter ?? null;
+
+        $sexLabels = ['male' => __('consultation.sex_male'), 'female' => __('consultation.sex_female')];
+        $fmt = fn ($value, string $format = 'd/m/Y') => $value ? \Illuminate\Support\Carbon::parse($value)->format($format) : '-';
+
+        $patientRows = [
+            [__('common.name'), optional($patient)->name ?: '-'],
+            [__('common.patient_number'), optional($patient)->patient_number ?: '-'],
+            [__('common.sex'), $sexLabels[optional($patient)->sex] ?? (optional($patient)->sex ?: '-')],
+            [__('common.birthday'), $fmt(optional($patient)->date_of_birth ?: optional($patient)->birth_date)],
+            [__('common.phone'), optional($patient)->phone ?: '-'],
+            [__('common.email'), optional($patient)->email ?: '-'],
+            [__('common.address'), optional($patient)->address ?: '-'],
+        ];
+
+        $appointmentRows = [
+            [__('consultation.schedule'), $fmt(optional($appointment)->booking_date ?: optional($appointment)->starts_at, 'd/m/Y H:i')],
+            [__('common.branch'), optional(optional($appointment)->branch)->name ?: '-'],
+            [__('appointments.service_type'), optional(optional($appointment)->serviceType)->name ?: '-'],
+            [__('common.staff'), optional(optional($appointment)->staffUser)->name ?: '-'],
+            [__('events.title'), optional(optional($appointment)->event)->name ?: '-'],
+            [__('common.status'), optional(optional($appointment)->status)->name ?: '-'],
+            [__('appointments.no_urut'), optional($appointment)->no_urut ?: '-'],
+            [__('resep.no_urut'), optional($counter)->no_urut ?: '-'],
+        ];
     @endphp
+
+    {{-- ==================== Data Pendaftar & Informasi Janji Temu ====================
+         Ditampilkan pada form create yang dibuka dari Antrian Resep. --}}
+    @if($appointment)
+        <div class="card max-w-4xl mb-4">
+            <div class="card-header flex items-center gap-2">
+                <i data-lucide="ticket" aria-hidden="true"></i>
+                {{ __('resep.ticket') }}
+            </div>
+            <div class="card-body">
+                <div class="assessment-print-info">
+                    <table>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <table>
+                                        <tbody>
+                                            <tr><th colspan="3" class="assessment-print-section">{{ __('consultation.registrant') }}</th></tr>
+                                            @foreach($patientRows as [$label, $value])
+                                                <tr>
+                                                    <th class="assessment-print-label">{{ $label }}</th>
+                                                    <td class="assessment-print-colon">:</td>
+                                                    <td>{{ $value }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </td>
+                                <td>
+                                    <table>
+                                        <tbody>
+                                            <tr><th colspan="3" class="assessment-print-section">{{ __('consultation.appointment_info') }}</th></tr>
+                                            @foreach($appointmentRows as [$label, $value])
+                                                <tr>
+                                                    <th class="assessment-print-label">{{ $label }}</th>
+                                                    <td class="assessment-print-colon">:</td>
+                                                    <td>{{ $value }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- View kustom menu Resep (namespace resep::admin.resep) --}}
     <div class="card max-w-4xl">

@@ -10,6 +10,7 @@ use Modules\Appointments\Models\Appointment;
 use Modules\Brand\Models\Brand;
 use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
+use Modules\Resep\Models\PatientResepCounter;
 use Modules\Resep\Models\PatientResepDetail;
 
 /**
@@ -135,18 +136,62 @@ class ResepController extends BaseCrudController
         return $brand ? (int) $brand->id : null;
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $this->authorizeAbility('create');
 
+        $fields = $this->fields();
+        $appointment = null;
+        $patient = null;
+        $counter = null;
+
+        // Dibuka dari Antrian Resep (tombol "Buat Tiket"): terbitkan nomor tiket
+        // sekali saja untuk janji temu ini, lalu tampilkan form yang sudah terisi
+        // data pendaftar & informasi janji temu.
+        if ($appointmentId = $request->input('appointment')) {
+            $appointment = Appointment::with([
+                'patient', 'branch', 'serviceType', 'staffUser', 'event', 'status',
+                'examination', 'consultation',
+            ])->find($appointmentId);
+
+            if ($appointment) {
+                $patient = $appointment->patient;
+
+                // firstOrCreate agar nomor tiket tidak terbit ganda.
+                $counter = PatientResepCounter::firstOrCreate(
+                    ['appointments_id' => $appointment->getKey()],
+                    [
+                        'cabang_id'        => (int) $appointment->branch_id,
+                        'patient_id'       => $appointment->patient_id,
+                        'examinations_id'  => optional($appointment->examination)->getKey(),
+                        'consultations_id' => optional($appointment->consultation)->getKey(),
+                        'created_by'       => $this->user()?->id,
+                    ],
+                );
+
+                // Prefill pilihan pasien & janji temu pada form resep.
+                foreach ($fields as &$field) {
+                    if (($field['name'] ?? null) === 'appointment_id') {
+                        $field['default'] = $appointment->getKey();
+                    } elseif (($field['name'] ?? null) === 'pelanggan_id') {
+                        $field['default'] = $appointment->pelanggan_id ?: $appointment->patient_id;
+                    }
+                }
+                unset($field);
+            }
+        }
+
         return view($this->formView, [
-            'fields'         => $this->fields(),
+            'fields'         => $fields,
             'routeName'      => $this->routeName,
             'title'          => $this->title(),
             'record'         => null,
             'details'        => old('details', []),
             'brands'         => $this->brandOptions(),
             'defaultBrandId' => $this->defaultBrandId(),
+            'appointment'    => $appointment,
+            'patient'        => $patient,
+            'counter'        => $counter,
         ]);
     }
 

@@ -2,6 +2,9 @@
 
 return [
     'title'            => 'Resep',
+    'queue_title'      => 'Antrian Resep',
+    'ticket'           => 'Buat Tiket',
+    'no_urut'          => 'No. Resep',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Waktu Minum',
     'saat_minum'       => 'Saat Minum',

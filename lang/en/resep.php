@@ -2,6 +2,9 @@
 
 return [
     'title'            => 'Prescriptions',
+    'queue_title'      => 'Prescription Queue',
+    'ticket'           => 'Create Ticket',
+    'no_urut'          => 'Prescription No.',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Consumption Time',
     'saat_minum'       => 'Consumption Timing',

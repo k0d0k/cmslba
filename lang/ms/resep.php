@@ -2,6 +2,9 @@
 
 return [
     'title'            => 'Preskripsi',
+    'queue_title'      => 'Barisan Preskripsi',
+    'ticket'           => 'Buat Tiket',
+    'no_urut'          => 'No. Preskripsi',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Waktu Minum',
     'saat_minum'       => 'Masa Minum',

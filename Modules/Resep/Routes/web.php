@@ -2,13 +2,14 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Resep\Http\Controllers\ResepController;
+use Modules\Resep\Http\Controllers\ResepQueueController;
 
 /*
 |--------------------------------------------------------------------------
 | Routes modul Resep
 |--------------------------------------------------------------------------
 | Route didaftarkan sendiri oleh modul sehingga bersifat mandiri. Nama route
-| tetap mengikuti konvensi inti: admin.resep.*
+| tetap mengikuti konvensi inti: admin.resep.* dan admin.resep_queue.*
 */
 
 Route::middleware(['web', 'auth', 'tenant'])
@@ -16,6 +17,11 @@ Route::middleware(['web', 'auth', 'tenant'])
     ->name('admin.')
     ->group(function () {
         $controller = ResepController::class;
+        $queue = ResepQueueController::class;
+
+        // Antrian Resep (daftar janji temu yang layak diberi resep).
+        Route::get('antrian-resep', [$queue, 'index'])->name('resep_queue.index');
+        Route::get('antrian-resep/data', [$queue, 'data'])->name('resep_queue.data');
 
         Route::get('resep', [$controller, 'index'])->name('resep.index');
         Route::get('resep/data', [$controller, 'data'])->name('resep.data');
