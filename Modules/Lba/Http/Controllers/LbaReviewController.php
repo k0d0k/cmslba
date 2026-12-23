@@ -19,9 +19,10 @@ use Yajra\DataTables\Facades\DataTables;
  *
  * Menampilkan daftar pemeriksaan LBA (lba_examinations) berstatus
  * "Sedang Berlangsung" (status = 2) sebagai antrian review, dengan filter
- * mitra, cabang, dan periode tanggal (DATE(created_at)) serta kartu ringkasan
- * jumlah per status (lba_examinations_status) yang dapat diklik untuk menyaring
- * tabel — mengikuti pola menu Janji Temu (admin/appointments).
+ * mitra & cabang serta kartu ringkasan jumlah per status
+ * (lba_examinations_status). Saat kartu status diklik, periode tanggal
+ * (awal..akhir created_at) terisi otomatis sehingga tidak perlu filter periode
+ * manual — mengikuti pola menu Janji Temu (admin/appointments).
  *
  * Route didaftarkan oleh LbaServiceProvider (Routes/web.php).
  */
@@ -58,19 +59,17 @@ class LbaReviewController extends BaseCrudController
     }
 
     /**
-     * Filter index. Tanggal (created_at) default = hari ini; status default
-     * "Sedang Berlangsung" (2).
+     * Filter index. Status default "Sedang Berlangsung" (2); periode tanggal
+     * diisi otomatis dari created_at (awal..akhir) sesuai status terpilih.
      */
     protected function filters(Request $request): array
     {
-        $today = now()->toDateString();
-
         return [
             'mitra_uuid' => $request->input('mitra_uuid'),
             'branch_id'  => $request->input('branch_id'),
-            'status_id'  => $request->input('status_id', LbaExamination::STATUS_IN_PROGRESS_ID),
-            'start_date' => $request->input('start_date', $today),
-            'end_date'   => $request->input('end_date', $today),
+            'status_id'  => $request->input('status_id'),
+            'start_date' => $request->input('start_date'),
+            'end_date'   => $request->input('end_date'),
         ];
     }
 
@@ -130,29 +129,39 @@ class LbaReviewController extends BaseCrudController
 
     /**
      * Rekap jumlah pemeriksaan per status (lba_examinations_status) sesuai
-     * filter mitra dan cabang saja (tanpa periode & tanpa filter status).
+     * filter mitra dan cabang saja (tanpa periode & tanpa filter status),
+     * beserta rentang tanggal created_at (awal..akhir) tiap status untuk
+     * mengisi periode secara otomatis saat kartu diklik.
      */
     protected function statusSummary(array $filters): array
     {
-        $counts = $this->applyScopeFilters(LbaExamination::query(), $filters)
-            ->select('status', DB::raw('count(*) as total'))
+        $aggregates = $this->applyScopeFilters(LbaExamination::query(), $filters)
+            ->select(
+                'status',
+                DB::raw('count(*) as total'),
+                DB::raw('MIN(created_at) as min_created_at'),
+                DB::raw('MAX(created_at) as max_created_at')
+            )
             ->groupBy('status')
-            ->pluck('total', 'status');
+            ->get()
+            ->keyBy('status');
 
-        $rows = LbaExaminationStatus::orderBy('id')->get()->map(fn ($status) => [
-            'id'    => $status->id,
-            'name'  => $status->name,
-            'total' => (int) ($counts[$status->id] ?? 0),
-        ]);
+        $rows = LbaExaminationStatus::orderBy('id')->get()->map(function ($status) use ($aggregates) {
+            $agg = $aggregates->get($status->id);
 
-        $start = $this->parseDate($filters['start_date'] ?? null)?->startOfDay() ?? now()->startOfDay();
-        $end   = $this->parseDate($filters['end_date'] ?? null)?->endOfDay() ?? now()->endOfDay();
+            return [
+                'id'    => $status->id,
+                'name'  => $status->name,
+                'total' => (int) ($agg->total ?? 0),
+                // Rentang tanggal created_at (awal..akhir) untuk auto-isi periode.
+                'start' => $agg?->min_created_at ? Carbon::parse($agg->min_created_at)->toDateString() : null,
+                'end'   => $agg?->max_created_at ? Carbon::parse($agg->max_created_at)->toDateString() : null,
+            ];
+        });
 
         return [
             'rows'  => $rows,
-            'total' => (int) $counts->sum(),
-            'start' => $start,
-            'end'   => $end,
+            'total' => (int) $aggregates->sum('total'),
         ];
     }
 
@@ -167,6 +176,22 @@ class LbaReviewController extends BaseCrudController
 
         $summary = $this->statusSummary($filters);
 
+        // Status efektif: default "Sedang Berlangsung" (2) atau pilihan dari kartu.
+        $effectiveStatusId = ($filters['status_id'] !== null && $filters['status_id'] !== '')
+            ? (int) $filters['status_id']
+            : LbaExamination::STATUS_IN_PROGRESS_ID;
+        $filters['status_id'] = $effectiveStatusId;
+
+        // Isi periode (awal..akhir created_at) otomatis sesuai status terpilih,
+        // sehingga pengguna tidak perlu mengisi filter periode manual.
+        $statusRow = $summary['rows']->firstWhere('id', $effectiveStatusId);
+        if (empty($filters['start_date']) && $statusRow) {
+            $filters['start_date'] = $statusRow['start'];
+        }
+        if (empty($filters['end_date']) && $statusRow) {
+            $filters['end_date'] = $statusRow['end'];
+        }
+
         return view($this->view . '.index', [
             'fields'        => $this->fields(),
             'routeName'     => $this->routeName,
@@ -175,9 +200,6 @@ class LbaReviewController extends BaseCrudController
             'hiddenColumns' => $this->hiddenColumns,
             'statusCards'   => $summary['rows'],
             'statusTotal'   => $summary['total'],
-            'rangeStart'    => $summary['start'],
-            'rangeEnd'      => $summary['end'],
-            'filterMitras'  => $mitra ? collect([$mitra]) : Mitra::orderBy('name')->get(),
             'filterCabangs' => Cabang::orderBy('name')->get(),
         ]);
     }
@@ -212,20 +234,6 @@ class LbaReviewController extends BaseCrudController
         $dt->rawColumns(['actions']);
 
         return $dt->toJson();
-    }
-
-    /** Parse tanggal filter (format Y-m-d atau d/m/Y). */
-    protected function parseDate(?string $value): ?Carbon
-    {
-        if (blank($value)) {
-            return null;
-        }
-
-        try {
-            return Carbon::parse($value);
-        } catch (\Throwable) {
-            return null;
-        }
     }
 
     /** Mitra aktif (binding `active_mitra`) atau mitra milik user yang login. */

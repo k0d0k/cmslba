@@ -19,28 +19,18 @@
         })->all();
         // Hanya filter terisi yang diteruskan ke endpoint DataTables.
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
-        $filterQuery = $activeFilters;
+        // Filter dasar untuk tautan kartu: mitra & cabang saja (status dan
+        // periode ditentukan per-kartu, periode otomatis dari created_at).
+        $filterQuery = array_diff_key($activeFilters, array_flip(['status_id', 'start_date', 'end_date']));
         $activeStatusId = (string) ($filters['status_id'] ?? '');
         $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
-        $toPickerDate = function ($value): string {
-            if (blank($value)) {
-                return '';
-            }
-
-            try {
-                return \Illuminate\Support\Carbon::parse($value)->format('Y-m-d');
-            } catch (\Throwable) {
-                return '';
-            }
-        };
     @endphp
 
-    {{-- Filter daftar review LBA: mitra, cabang, dan periode tanggal (created_at) --}}
+    {{-- Filter daftar review LBA: mitra & cabang (periode terisi otomatis dari kartu status) --}}
     <div class="card mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route($routeName . '.index') }}"
                   class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
-               
                 <div>
                     <label class="form-label">{{ __('common.branch') }}</label>
                     <select name="branch_id" class="form-control">
@@ -50,44 +40,26 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label class="form-label" for="lba-review-start-date">{{ __('appointments.date_from') }}</label>
-                    <div class="appointment-date-picker">
-                        <input id="lba-review-start-date" type="date" name="start_date" lang="{{ app()->getLocale() }}"
-                               value="{{ $toPickerDate($filters['start_date'] ?? null) }}" class="form-control appointment-date-input">
-                        <button type="button" class="appointment-date-trigger" data-open-date-picker
-                                aria-label="{{ __('appointments.open_date_picker') }}">
-                            <i data-lucide="calendar-days" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-                <div>
-                    <label class="form-label" for="lba-review-end-date">{{ __('appointments.date_to') }}</label>
-                    <div class="appointment-date-picker">
-                        <input id="lba-review-end-date" type="date" name="end_date" lang="{{ app()->getLocale() }}"
-                               value="{{ $toPickerDate($filters['end_date'] ?? null) }}" class="form-control appointment-date-input">
-                        <button type="button" class="appointment-date-trigger" data-open-date-picker
-                                aria-label="{{ __('appointments.open_date_picker') }}">
-                            <i data-lucide="calendar-days" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="lg:col-span-4 flex items-center gap-2">
+                <div class="flex items-center gap-2">
                     <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>
                     <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary btn-sm"><i data-lucide="rotate-ccw"></i> {{ __('common.reset') }}</a>
-                    <span class="text-xs text-slate-400 ml-auto">
-                        {{ __('common.period') }}: {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}
-                    </span>
                 </div>
             </form>
         </div>
     </div>
 
-    {{-- Dashboard jumlah per status (klik kartu untuk menyaring tabel) --}}
+    {{-- Dashboard jumlah per status (klik kartu untuk menyaring tabel + auto-isi periode) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
         @foreach($statusCards as $i => $card)
-            @php $isActive = $activeStatusId === (string) $card['id']; @endphp
-            <a href="{{ route($routeName . '.index', array_merge($filterQuery, ['status_id' => $card['id']])) }}"
+            @php
+                $isActive = $activeStatusId === (string) $card['id'];
+                $cardQuery = array_filter(array_merge($filterQuery, [
+                    'status_id'  => $card['id'],
+                    'start_date' => $card['start'] ?: ($filters['start_date'] ?? ''),
+                    'end_date'   => $card['end'] ?: ($filters['end_date'] ?? ''),
+                ]), fn ($v) => $v !== null && $v !== '');
+            @endphp
+            <a href="{{ route($routeName . '.index', $cardQuery) }}"
                class="card block transition hover:shadow-md"
                title="{{ $card['name'] }}"
                @if($isActive) style="box-shadow: 0 0 0 2px var(--color-primary);" @endif>
