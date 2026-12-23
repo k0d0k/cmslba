@@ -3,7 +3,7 @@
 return [
     'title'            => 'Preskripsi',
     'queue_title'      => 'Barisan Preskripsi',
-    'ticket'           => 'Buat Tiket',
+    'create_resep'     => 'Buat Preskripsi',
     'no_urut'          => 'No. Preskripsi',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Waktu Minum',

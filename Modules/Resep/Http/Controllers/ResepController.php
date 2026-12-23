@@ -136,7 +136,7 @@ class ResepController extends BaseCrudController
         return $brand ? (int) $brand->id : null;
     }
 
-    public function create(Request $request)
+    public function create()
     {
         $this->authorizeAbility('create');
 
@@ -145,10 +145,10 @@ class ResepController extends BaseCrudController
         $patient = null;
         $counter = null;
 
-        // Dibuka dari Antrian Resep (tombol "Buat Tiket"): terbitkan nomor tiket
+        // Dibuka dari Antrian Resep (tombol "Buat Resep"): terbitkan nomor tiket
         // sekali saja untuk janji temu ini, lalu tampilkan form yang sudah terisi
         // data pendaftar & informasi janji temu.
-        if ($appointmentId = $request->input('appointment')) {
+        if ($appointmentId = request()->input('appointment')) {
             $appointment = Appointment::with([
                 'patient', 'branch', 'serviceType', 'staffUser', 'event', 'status',
                 'examination', 'consultation',

@@ -45,7 +45,7 @@
         <div class="card max-w-4xl mb-4">
             <div class="card-header flex items-center gap-2">
                 <i data-lucide="ticket" aria-hidden="true"></i>
-                {{ __('resep.ticket') }}
+                {{ __('resep.create_resep') }}
             </div>
             <div class="card-body">
                 <div class="assessment-print-info">

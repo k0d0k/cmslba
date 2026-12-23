@@ -227,7 +227,7 @@ class ResepQueueController extends BaseCrudController
 
         $dt->addColumn('actions', function ($row) {
             return '<a href="' . route('admin.resep.create', ['appointment' => $row->getRouteKey()]) . '" class="btn btn-sm btn-primary">'
-                . '<i data-lucide="ticket"></i> ' . __('resep.ticket') . '</a>';
+                . '<i data-lucide="ticket"></i> ' . __('resep.create_resep') . '</a>';
         });
 
         $dt->rawColumns(['actions']);

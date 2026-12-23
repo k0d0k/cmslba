@@ -3,7 +3,7 @@
 return [
     'title'            => 'Prescriptions',
     'queue_title'      => 'Prescription Queue',
-    'ticket'           => 'Create Ticket',
+    'create_resep'     => 'Create Prescription',
     'no_urut'          => 'Prescription No.',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Consumption Time',

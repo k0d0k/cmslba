@@ -45,7 +45,7 @@ class Appointment extends Model
         // Isi no_urut otomatis bila belum ada (saat data dibuat).
         static::saving(function (Appointment $appointment) {
             if (blank($appointment->no_urut)) {
-                $appointment->no_urut = static::generateNoUrut($appointment->booking_date);
+                $appointment->no_urut = static::generateNoUrut($appointment->booking_date, $appointment->branch_id);
             }
         });
     }
@@ -54,15 +54,21 @@ class Appointment extends Model
      * Nomor pendaftaran dengan format `APP-yymmdd-nnn` (mis. APP-261219-001).
      * Nomor urut dimulai dari 1 dan direset setiap hari mengikuti tanggal
      * `$date` (default: tanggal booking, bila kosong memakai tanggal hari ini).
+     * Penomoran dihitung terpisah per cabang (`$cabangId`), sehingga nomor
+     * seperti 001 dapat muncul kembali pada cabang yang berbeda.
      */
-    public static function generateNoUrut($date = null): string
+    public static function generateNoUrut($date = null, $cabangId = null): string
     {
         $prefix = 'APP-' . ($date ? \Illuminate\Support\Carbon::parse($date) : now())->format('ymd');
 
-        $last = static::query()
-            ->where('no_urut', 'like', $prefix . '-%')
-            ->orderByDesc('no_urut')
-            ->value('no_urut');
+        $query = static::query()->where('no_urut', 'like', $prefix . '-%');
+        if ($cabangId === null) {
+            $query->whereNull('branch_id');
+        } else {
+            $query->where('branch_id', $cabangId);
+        }
+
+        $last = $query->orderByDesc('no_urut')->value('no_urut');
 
         $next = 1;
         if ($last && preg_match('/-(\d+)$/', $last, $matches)) {

@@ -58,7 +58,7 @@ class LbaExamination extends Model
         // Isi no_urut otomatis bila belum ada (saat pemeriksaan dimulai).
         static::saving(function (LbaExamination $examination) {
             if (blank($examination->no_urut)) {
-                $examination->no_urut = static::generateNoUrut();
+                $examination->no_urut = static::generateNoUrut(null, $examination->branch_id);
             }
         });
     }
@@ -67,17 +67,23 @@ class LbaExamination extends Model
      * Nomor urut pemeriksaan dengan format `lba-yymmdd-nnn` (mis. lba-261130-001).
      * Nomor urut dimulai dari 1 dan direset setiap hari sesuai tanggal kehadiran.
      * Bila `$date` diberikan (mis. jadwal janji temu), prefix memakai tanggal tsb.
+     * Penomoran dihitung terpisah per cabang (`$cabangId`), sehingga nomor
+     * seperti 001 dapat muncul kembali pada cabang yang berbeda.
      */
-    public static function generateNoUrut($date = null): string
+    public static function generateNoUrut($date = null, $cabangId = null): string
     {
         $date = $date ? \Illuminate\Support\Carbon::parse($date) : now();
 
         $prefix = 'lba-' . $date->format('ymd');
 
-        $last = static::query()
-            ->where('no_urut', 'like', $prefix . '-%')
-            ->orderByDesc('no_urut')
-            ->value('no_urut');
+        $query = static::query()->where('no_urut', 'like', $prefix . '-%');
+        if ($cabangId === null) {
+            $query->whereNull('branch_id');
+        } else {
+            $query->where('branch_id', $cabangId);
+        }
+
+        $last = $query->orderByDesc('no_urut')->value('no_urut');
 
         $next = 1;
         if ($last && preg_match('/-(\d+)$/', $last, $matches)) {

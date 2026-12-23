@@ -384,7 +384,7 @@ class LbaExaminationController extends BaseCrudController
 
         // Nomor urut hanya digenerate sekali, mengikuti tanggal kehadiran.
         if (! $existing) {
-            $attributes['no_urut'] = LbaExamination::generateNoUrut($appointment->starts_at);
+            $attributes['no_urut'] = LbaExamination::generateNoUrut($appointment->starts_at, $attributes['branch_id']);
         }
 
         $examination = LbaExamination::updateOrCreate(
@@ -447,7 +447,7 @@ class LbaExaminationController extends BaseCrudController
         ];
 
         if (! $existing) {
-            $attributes['no_urut'] = LbaExamination::generateNoUrut($appointment->starts_at);
+            $attributes['no_urut'] = LbaExamination::generateNoUrut($appointment->starts_at, $attributes['branch_id']);
         }
 
         $examination = LbaExamination::updateOrCreate(

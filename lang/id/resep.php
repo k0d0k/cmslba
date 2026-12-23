@@ -3,7 +3,7 @@
 return [
     'title'            => 'Resep',
     'queue_title'      => 'Antrian Resep',
-    'ticket'           => 'Buat Tiket',
+    'create_resep'     => 'Buat Resep',
     'no_urut'          => 'No. Resep',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Waktu Minum',
