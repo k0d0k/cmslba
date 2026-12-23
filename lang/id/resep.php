@@ -2,6 +2,7 @@
 
 return [
     'title'            => 'Resep',
+    'status'           => 'Status Resep',
     'queue_title'      => 'Antrian Resep',
     'create_resep'     => 'Buat Resep',
     'view_resep'       => 'Lihat Resep',

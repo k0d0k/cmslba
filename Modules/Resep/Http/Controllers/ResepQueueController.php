@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Modules\Appointments\Models\Appointment;
 use Modules\Appointments\Models\AppointmentServiceType;
-use Modules\Appointments\Models\AppointmentStatus;
 use Modules\Cabang\Models\Cabang;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Consultation\Models\Consultation;
@@ -67,14 +66,27 @@ class ResepQueueController extends BaseCrudController
             ['name' => 'booking_date', 'type' => 'datetime', 'label' => __('consultation.schedule')],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'),
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
-            ['name' => 'status_id', 'type' => 'relation', 'label' => __('common.status'),
-                'relation' => ['name' => 'status', 'model' => AppointmentStatus::class, 'label' => 'name']],
+            // Status yang ditampilkan adalah status RESEP (patient_resep.status),
+            // bukan status janji temu.
+            ['name' => 'resep_status', 'type' => 'text', 'label' => __('resep.status'),
+                'orderable' => false, 'searchable' => false],
             ['name' => 'resep_no_urut', 'type' => 'text', 'label' => __('resep.no_urut'),
                 'orderable' => false, 'searchable' => false],
         ];
     }
 
-    /** Filter index: mitra, cabang, dan periode tanggal (default hari ini). */
+    /** Daftar status resep (patient_resep.status) beserta labelnya. */
+    protected function statusOptions(): array
+    {
+        return [
+            'draft'     => __('resep.status_draft'),
+            'ready'     => __('resep.status_ready'),
+            'dispensed' => __('resep.status_dispensed'),
+            'cancelled' => __('resep.status_cancelled'),
+        ];
+    }
+
+    /** Filter index: mitra, cabang, periode tanggal (default hari ini), dan status resep. */
     protected function filters(Request $request): array
     {
         $today = now()->toDateString();
@@ -84,6 +96,7 @@ class ResepQueueController extends BaseCrudController
             'branch_id'  => $request->input('branch_id'),
             'start_date' => $request->input('start_date', $today),
             'end_date'   => $request->input('end_date', $today),
+            'status'     => $request->input('status'),
         ];
     }
 
@@ -101,7 +114,11 @@ class ResepQueueController extends BaseCrudController
                     ->orWhereHas('consultation', fn ($qq) => $qq->where('status', self::CONSULTATION_STATUS_DONE));
             })
             ->when(! empty($filters['mitra_uuid']), fn ($q) => $q->where('mitra_uuid', $filters['mitra_uuid']))
-            ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
+            ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']))
+            // Filter status resep (patient_resep.status) dari kartu ringkasan.
+            ->when(! empty($filters['status']), fn ($q) => $q->whereIn('appointments.id', PatientResep::query()
+                ->select('appointment_id')
+                ->where('status', $filters['status'])));
 
         if (! empty($filters['start_date'])) {
             $query->where('booking_date', '>=', Carbon::parse($filters['start_date'])->startOfDay());
@@ -118,11 +135,16 @@ class ResepQueueController extends BaseCrudController
         $filters = $this->filters(request());
 
         $query = $this->baseFilteredQuery($filters)
-            ->with(['patient', 'branch', 'serviceType', 'status', 'examination', 'consultation'])
+            ->with(['patient', 'branch', 'serviceType', 'examination', 'consultation'])
             // Nomor tiket (bila sudah diterbitkan) sebagai subquery agar tanpa N+1.
             ->addSelect(['resep_no_urut' => PatientResepCounter::query()
                 ->select('no_urut')
                 ->whereColumn('appointments_id', 'appointments.id')
+                ->limit(1)])
+            // Status resep (patient_resep.status) untuk kolom status pada tabel.
+            ->addSelect(['resep_status' => PatientResep::query()
+                ->select('status')
+                ->whereColumn('appointment_id', 'appointments.id')
                 ->limit(1)])
             // id resep bila resep untuk janji temu ini sudah dibuat (untuk tombol "Lihat Resep").
             ->addSelect(['resep_id' => PatientResep::query()
@@ -131,6 +153,40 @@ class ResepQueueController extends BaseCrudController
                 ->limit(1)]);
 
         return $this->applyDefaultOrder($query, ['booking_date' => 'desc']);
+    }
+
+    /**
+     * Rekap jumlah antrian per status resep (patient_resep.status) sesuai filter
+     * mitra/cabang/periode, tanpa memandang status yang sedang dipilih. Dipakai
+     * untuk kartu ringkasan pada halaman index. Total = seluruh baris antrian.
+     */
+    protected function statusSummary(array $filters): array
+    {
+        $filters = array_diff_key($filters, array_flip(['status']));
+
+        $grouped = $this->baseFilteredQuery($filters)
+            ->leftJoin('patient_resep', 'patient_resep.appointment_id', '=', 'appointments.id')
+            ->selectRaw('patient_resep.status as resep_status, count(*) as total')
+            ->groupBy('patient_resep.status')
+            ->get();
+
+        $counts = [];
+        foreach ($grouped as $row) {
+            if ($row->resep_status !== null) {
+                $counts[$row->resep_status] = (int) $row->total;
+            }
+        }
+
+        $rows = collect($this->statusOptions())->map(fn ($label, $key) => [
+            'key'   => $key,
+            'name'  => $label,
+            'total' => $counts[$key] ?? 0,
+        ])->values();
+
+        return [
+            'rows'  => $rows,
+            'total' => $this->baseFilteredQuery($filters)->count(),
+        ];
     }
 
     /**
@@ -200,12 +256,16 @@ class ResepQueueController extends BaseCrudController
         // Default filter mitra mengikuti mitra yang login.
         $filters['mitra_uuid'] = $filters['mitra_uuid'] ?: $mitra?->uuid;
 
+        $summary = $this->statusSummary($filters);
+
         return view($this->view . '.index', [
             'fields'        => $this->fields(),
             'routeName'     => $this->routeName,
             'title'         => $this->title(),
             'filters'       => $filters,
             'hiddenColumns' => $this->hiddenColumns,
+            'statusCards'   => $summary['rows'],
+            'statusTotal'   => $summary['total'],
             'filterMitras'  => $mitra ? collect([$mitra]) : collect(),
             'filterCabangs' => $this->scopeCabangForUser(Cabang::query())->orderBy('name')->get(),
         ]);
@@ -221,14 +281,17 @@ class ResepQueueController extends BaseCrudController
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
         $dt->editColumn('booking_date', fn ($row) => optional($row->booking_date)->format('d/m/Y H:i'));
         $dt->editColumn('service_type_id', fn ($row) => optional($row->serviceType)->name);
-        $dt->editColumn('status_id', fn ($row) => optional($row->status)->name);
+        // Status resep (patient_resep.status) dengan label yang mudah dibaca.
+        $statusOptions = $this->statusOptions();
+        $dt->editColumn('resep_status', fn ($row) => $row->resep_status
+            ? ($statusOptions[$row->resep_status] ?? $row->resep_status)
+            : '-');
         $dt->editColumn('resep_no_urut', fn ($row) => $row->resep_no_urut ?: '-');
 
         // Pencarian kolom relasi (nama) alih-alih id.
         $dt->filterColumn('patient_id', fn ($q, $kw) => $q->whereHas('patient', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         $dt->filterColumn('branch_id', fn ($q, $kw) => $q->whereHas('branch', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         $dt->filterColumn('service_type_id', fn ($q, $kw) => $q->whereHas('serviceType', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
-        $dt->filterColumn('status_id', fn ($q, $kw) => $q->whereHas('status', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         // Staf berada pada database pusat (users) → tak dipakai; tetap disediakan bila perlu.
 
         // Aksi: resep sudah dibuat → "Lihat Resep"; belum ada → "Buat Resep".

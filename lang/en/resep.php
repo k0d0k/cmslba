@@ -2,6 +2,7 @@
 
 return [
     'title'            => 'Prescriptions',
+    'status'           => 'Prescription Status',
     'queue_title'      => 'Prescription Queue',
     'create_resep'     => 'Create Prescription',
     'view_resep'       => 'View Prescription',

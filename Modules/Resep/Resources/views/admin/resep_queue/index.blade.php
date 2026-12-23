@@ -18,6 +18,10 @@
             return $col;
         })->all();
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+        // Filter dasar untuk tautan kartu: pertahankan mitra/cabang/periode, tanpa status.
+        $filterQuery = array_diff_key($activeFilters, array_flip(['status']));
+        $activeStatus = (string) ($filters['status'] ?? '');
+        $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
         $toPickerDate = function ($value): string {
             if (blank($value)) {
                 return '';
@@ -36,6 +40,8 @@
         <div class="card-body">
             <form method="GET" action="{{ route($routeName . '.index') }}"
                   class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                {{-- Pertahankan status resep terpilih saat filter lain di-submit. --}}
+                <input type="hidden" name="status" value="{{ $filters['status'] ?? '' }}">
                 <div>
                     <label class="form-label">{{ __('common.mitra') }}</label>
                     <select name="mitra_uuid" class="form-control">
@@ -81,6 +87,37 @@
                     <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary btn-sm"><i data-lucide="rotate-ccw"></i> {{ __('common.reset') }}</a>
                 </div>
             </form>
+        </div>
+    </div>
+
+    {{-- Kartu ringkasan jumlah antrian per status resep (klik untuk menyaring tabel) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+        @foreach($statusCards as $i => $card)
+            @php
+                $isActive = $activeStatus === (string) $card['key'];
+                $cardQuery = array_merge($filterQuery, ['status' => $card['key']]);
+            @endphp
+            <a href="{{ route($routeName . '.index', $cardQuery) }}"
+               class="card block transition hover:shadow-md"
+               title="{{ $card['name'] }}"
+               @if($isActive) style="box-shadow: 0 0 0 2px var(--color-primary);" @endif>
+                <div class="card-body">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $palette[$i % count($palette)] }}"></span>
+                        <span class="text-xs text-slate-500 truncate" title="{{ $card['name'] }}">{{ $card['name'] }}</span>
+                    </div>
+                    <div class="mt-1 text-2xl font-semibold text-slate-700">{{ $card['total'] }}</div>
+                </div>
+            </a>
+        @endforeach
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="list-ordered" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-primary)"></i>
+                    <span class="text-xs text-slate-500 truncate">{{ __('common.total') }}</span>
+                </div>
+                <div class="mt-1 text-2xl font-semibold" style="color: var(--color-primary)">{{ $statusTotal }}</div>
+            </div>
         </div>
     </div>
 

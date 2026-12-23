@@ -2,6 +2,7 @@
 
 return [
     'title'            => 'Preskripsi',
+    'status'           => 'Status Preskripsi',
     'queue_title'      => 'Barisan Preskripsi',
     'create_resep'     => 'Buat Preskripsi',
     'view_resep'       => 'Lihat Preskripsi',
