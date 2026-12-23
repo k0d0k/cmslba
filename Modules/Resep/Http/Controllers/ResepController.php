@@ -57,7 +57,9 @@ class ResepController extends BaseCrudController
                 'relation' => ['model' => Appointment::class, 'label' => 'no_urut']],
             ['name' => 'diagnosis', 'type' => 'text', 'label' => __('resep.diagnosis'), 'nullable' => true],
             ['name' => 'notes', 'type' => 'text', 'label' => __('common.note'), 'nullable' => true, 'hide_in_table' => true],
-            // Field tanda tangan & penyiapan disembunyikan; diisi otomatis dari user yang login (lihat signatureData()).
+            // Field tanda tangan & penyiapan: default dari user yang login (lihat
+            // signatureData()); pada form "Buat Resep" dari Antrian Resep kolom
+            // signed_by/signed_date ditampilkan terisi (user & waktu klik).
             ['name' => 'signed_by', 'type' => 'string', 'label' => __('resep.signed_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
             ['name' => 'signed_date', 'type' => 'datetime', 'label' => __('resep.signed_date'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
             ['name' => 'dispensing_by', 'type' => 'string', 'label' => __('resep.dispensing_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
@@ -172,13 +174,23 @@ class ResepController extends BaseCrudController
 
                 // Field identitas terisi otomatis dari janji temu, sehingga
                 // disembunyikan dari form (nilainya dikirim sebagai hidden input).
+                // Kolom tanda tangan diisi default dari user & waktu saat tombol
+                // "Buat Resep" ditekan, dan ditampilkan agar dapat disesuaikan.
                 foreach ($fields as &$field) {
-                    if (($field['name'] ?? null) === 'appointment_id') {
+                    $fieldName = $field['name'] ?? null;
+
+                    if ($fieldName === 'appointment_id') {
                         $field['default'] = $appointment->getKey();
                         $field['hide_in_form'] = true;
-                    } elseif (($field['name'] ?? null) === 'pelanggan_id') {
+                    } elseif ($fieldName === 'pelanggan_id') {
                         $field['default'] = $appointment->pelanggan_id ?: $appointment->patient_id;
                         $field['hide_in_form'] = true;
+                    } elseif ($fieldName === 'signed_by') {
+                        $field['default'] = $this->user()?->name;
+                        $field['hide_in_form'] = false;
+                    } elseif ($fieldName === 'signed_date') {
+                        $field['default'] = now();
+                        $field['hide_in_form'] = false;
                     }
                 }
                 unset($field);
@@ -300,11 +312,16 @@ class ResepController extends BaseCrudController
     {
         $data = $this->values($request);
 
-        // Field tanda tangan & penyiapan tidak dikirim form (hidden); nilainya
-        // ditentukan otomatis agar tidak menimpa data yang sudah ada dengan null.
-        unset($data['signed_by'], $data['signed_date'], $data['dispensing_by'], $data['dispensing_date']);
+        // Nilai tanda tangan & penyiapan yang dikirim form (mis. saat "Buat Resep"
+        // dari Antrian Resep) diprioritaskan; kolom yang kosong diisi otomatis
+        // mengikuti user yang login agar tidak menimpa data dengan null.
+        foreach ($this->signatureData() as $key => $value) {
+            if (($data[$key] ?? null) === null || $data[$key] === '') {
+                $data[$key] = $value;
+            }
+        }
 
-        return array_merge($data, $this->signatureData());
+        return $data;
     }
 
     /**
