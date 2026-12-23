@@ -75,19 +75,27 @@ class LbaReviewController extends BaseCrudController
     }
 
     /**
-     * Terapkan filter mitra, cabang, dan periode tanggal ke query.
+     * Terapkan filter mitra dan cabang ke query.
      *
      * `lba_examinations` tidak memiliki kolom `mitra_uuid`; mitra diturunkan
      * dari relasi cabang (cabangs.mitra_uuid). Mitra aktif selalu diutamakan
      * agar tidak dapat membaca data mitra lain lewat query string.
      */
-    protected function applyFilters($query, array $filters)
+    protected function applyScopeFilters($query, array $filters)
     {
         $mitraUuid = $this->currentMitra()?->uuid ?: ($filters['mitra_uuid'] ?? null);
 
-        $query
+        return $query
             ->when(! empty($mitraUuid), fn ($q) => $q->whereHas('branch', fn ($b) => $b->where('mitra_uuid', $mitraUuid)))
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
+    }
+
+    /**
+     * Terapkan filter mitra, cabang, dan periode tanggal ke query (dipakai tabel).
+     */
+    protected function applyFilters($query, array $filters)
+    {
+        $query = $this->applyScopeFilters($query, $filters);
 
         if (! empty($filters['start_date'])) {
             $query->whereDate('created_at', '>=', Carbon::parse($filters['start_date'])->toDateString());
@@ -122,11 +130,11 @@ class LbaReviewController extends BaseCrudController
 
     /**
      * Rekap jumlah pemeriksaan per status (lba_examinations_status) sesuai
-     * filter mitra/cabang/periode yang aktif (tanpa filter status).
+     * filter mitra dan cabang saja (tanpa periode & tanpa filter status).
      */
     protected function statusSummary(array $filters): array
     {
-        $counts = $this->applyFilters(LbaExamination::query(), $filters)
+        $counts = $this->applyScopeFilters(LbaExamination::query(), $filters)
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
