@@ -197,7 +197,7 @@ class LbaReviewController extends BaseCrudController
         });
 
         $dt->addColumn('actions', function ($row) {
-            return '<a href="' . route('admin.lba_assessments.review', $row->getRouteKey()) . '" class="btn btn-sm btn-primary">'
+            return '<a href="' . route('admin.lba_assessments.workspace', $row->getRouteKey()) . '" class="btn btn-sm btn-primary">'
                 . '<i data-lucide="clipboard-check"></i> ' . __('lba.review_title') . '</a>';
         });
 

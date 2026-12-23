@@ -1192,9 +1192,7 @@
                 <a class="lba-ws__btn lba-ws__btn--primary" href="{{ route($routeName . '.review', $examination->getRouteKey()) }}">
                     <i data-lucide="clipboard-check"></i> {{ __('lba.ws_assessment_form') }}
                 </a>
-                <a class="lba-ws__btn" href="{{ route($routeName . '.index') }}">
-                    <i data-lucide="arrow-left"></i> {{ __('lba.ws_back') }}
-                </a>
+               
             </div>
         </div>
 
