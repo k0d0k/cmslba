@@ -95,12 +95,13 @@
                 @csrf
                 <input type="hidden" name="status" value="">
 
-                {{-- Nama & tanggal penyiapan (signed_by & signed_date) untuk status "Sudah Siap". --}}
+                {{-- Status "Sudah Siap": ditandatangani oleh user yang login (signed_by)
+                     & tanggal penyiapan (signed_date). --}}
                 <div data-resep-signed-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
                     <div>
                         <label class="form-label" for="resep-signed-by">{{ __('resep.signed_by') }}</label>
-                        <input id="resep-signed-by" type="text" name="signed_by" maxlength="255"
-                               class="form-control" value="{{ auth()->user()?->name }}">
+                        <input id="resep-signed-by" type="text" class="form-control bg-slate-50 text-slate-600"
+                               value="{{ auth()->user()?->name }}" readonly>
                     </div>
                     <div>
                         <label class="form-label" for="resep-signed-date">{{ __('resep.signed_date') }}</label>
@@ -109,12 +110,13 @@
                     </div>
                 </div>
 
-                {{-- Tanggal & nama pengambil (dispensing_by & dispensing_date) untuk "Diambil". --}}
+                {{-- Status "Diserahkan": diserahkan oleh user yang login (dispensing_by)
+                     & tanggal penyerahan (dispensing_date). --}}
                 <div data-resep-dispensing-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
                     <div>
                         <label class="form-label" for="resep-dispensing-by">{{ __('resep.dispensing_by') }}</label>
-                        <input id="resep-dispensing-by" type="text" name="dispensing_by" maxlength="255"
-                               class="form-control" value="{{ auth()->user()?->name }}">
+                        <input id="resep-dispensing-by" type="text" class="form-control bg-slate-50 text-slate-600"
+                               value="{{ auth()->user()?->name }}" readonly>
                     </div>
                     <div>
                         <label class="form-label" for="resep-dispensing-date">{{ __('resep.dispensing_date') }}</label>

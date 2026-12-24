@@ -164,9 +164,9 @@ class ResepController extends BaseCrudController
 
             // Tombol status hanya untuk resep yang belum final (draft/ready).
             if ($this->can('update') && ! in_array($row->status, [self::STATUS_DISPENSED, self::STATUS_CANCELLED], true)) {
-                $signedBy = e((string) $row->signed_by);
+                // signed_by/dispensing_by kini diisi otomatis dari user yang
+                // login, sehingga hanya tanggal yang dikirim ke modal.
                 $signedDate = e(optional($row->signed_date)->format('Y-m-d\TH:i'));
-                $dispensingBy = e((string) $row->dispensing_by);
                 $dispensingDate = e(optional($row->dispensing_date)->format('Y-m-d\TH:i'));
 
                 // "Sudah Siap" hanya dari status "Dibuat" (mencatat signed_by & signed_date).
@@ -176,10 +176,7 @@ class ResepController extends BaseCrudController
                         . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
                         . ' data-status="ready"'
                         . ' data-status-label="' . e(__('resep.status_ready')) . '"'
-                        . ' data-signed-by="' . $signedBy . '"'
-                        . ' data-signed-date="' . $signedDate . '"'
-                        . ' data-dispensing-by="' . $dispensingBy . '"'
-                        . ' data-dispensing-date="' . $dispensingDate . '">'
+                        . ' data-signed-date="' . $signedDate . '">'
                         . '<i data-lucide="check-circle"></i> ' . __('resep.status_ready') . '</button>';
                 }
 
@@ -188,9 +185,6 @@ class ResepController extends BaseCrudController
                     . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
                     . ' data-status="dispensed"'
                     . ' data-status-label="' . e(__('resep.status_dispensed')) . '"'
-                    . ' data-signed-by="' . $signedBy . '"'
-                    . ' data-signed-date="' . $signedDate . '"'
-                    . ' data-dispensing-by="' . $dispensingBy . '"'
                     . ' data-dispensing-date="' . $dispensingDate . '">'
                     . '<i data-lucide="package-check"></i> ' . __('resep.status_dispensed') . '</button>';
 
@@ -198,11 +192,7 @@ class ResepController extends BaseCrudController
                     . ' data-modal-target="resep-status-modal"'
                     . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
                     . ' data-status="cancelled"'
-                    . ' data-status-label="' . e(__('resep.status_cancelled')) . '"'
-                    . ' data-signed-by="' . $signedBy . '"'
-                    . ' data-signed-date="' . $signedDate . '"'
-                    . ' data-dispensing-by="' . $dispensingBy . '"'
-                    . ' data-dispensing-date="' . $dispensingDate . '">'
+                    . ' data-status-label="' . e(__('resep.status_cancelled')) . '">'
                     . '<i data-lucide="x-circle"></i> ' . __('resep.status_cancelled') . '</button>';
             }
 
@@ -217,10 +207,10 @@ class ResepController extends BaseCrudController
     }
 
     /**
-     * Ubah status resep dari tombol aksi (Sudah Siap / Diambil / Dibatalkan).
-     * "Sudah Siap" mencatat nama & tanggal penyiapan (signed_by & signed_date);
-     * "Diambil" mencatat nama pengambil & tanggal pengambilan (dispensing_by &
-     * dispensing_date).
+     * Ubah status resep dari tombol aksi (Sudah Siap / Diserahkan / Dibatalkan).
+     * "Sudah Siap" mencatat user yang login (signed_by = users.id) & tanggal
+     * penyiapan; "Diserahkan" mencatat user yang login sebagai penyerah
+     * (dispensing_by = users.id) & tanggal penyerahan.
      */
     public function updateStatus(Request $request, $slug)
     {
@@ -229,9 +219,7 @@ class ResepController extends BaseCrudController
 
         $request->validate([
             'status'          => ['required', Rule::in([self::STATUS_READY, self::STATUS_DISPENSED, self::STATUS_CANCELLED])],
-            'signed_by'       => ['nullable', 'string', 'max:255'],
             'signed_date'     => ['nullable', 'date'],
-            'dispensing_by'   => ['nullable', 'string', 'max:255'],
             'dispensing_date' => ['nullable', 'date'],
         ]);
 
@@ -239,18 +227,16 @@ class ResepController extends BaseCrudController
         $data = ['status' => $status];
 
         if ($status === self::STATUS_READY) {
-            $data['signed_by'] = $request->filled('signed_by')
-                ? $request->input('signed_by')
-                : $this->user()?->name;
+            // Diisi dari user yang login (relasi ke users.id).
+            $data['signed_by'] = $this->user()?->id;
             $data['signed_date'] = $request->filled('signed_date')
                 ? Carbon::parse($request->input('signed_date'))
                 : now();
         }
 
         if ($status === self::STATUS_DISPENSED) {
-            $data['dispensing_by'] = $request->filled('dispensing_by')
-                ? $request->input('dispensing_by')
-                : $this->user()?->name;
+            // Diisi dari user yang login (relasi ke users.id).
+            $data['dispensing_by'] = $this->user()?->id;
             $data['dispensing_date'] = $request->filled('dispensing_date')
                 ? Carbon::parse($request->input('dispensing_date'))
                 : now();
@@ -271,12 +257,12 @@ class ResepController extends BaseCrudController
                 'relation' => ['model' => Appointment::class, 'label' => 'no_urut']],
             ['name' => 'diagnosis', 'type' => 'text', 'label' => __('resep.diagnosis'), 'nullable' => true],
             ['name' => 'notes', 'type' => 'text', 'label' => __('common.note'), 'nullable' => true, 'hide_in_table' => true],
-            // Field tanda tangan & penyiapan: default dari user yang login (lihat
-            // signatureData()); pada form "Buat Resep" dari Antrian Resep kolom
-            // signed_by/signed_date ditampilkan terisi (user & waktu klik).
-            ['name' => 'signed_by', 'type' => 'string', 'label' => __('resep.signed_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
+            // Field tanda tangan & penyerahan: diisi otomatis dari user yang
+            // login (lihat signatureData()) sebagai relasi ke users.id, sehingga
+            // disembunyikan dari form.
+            ['name' => 'signed_by', 'type' => 'integer', 'label' => __('resep.signed_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
             ['name' => 'signed_date', 'type' => 'datetime', 'label' => __('resep.signed_date'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
-            ['name' => 'dispensing_by', 'type' => 'string', 'label' => __('resep.dispensing_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
+            ['name' => 'dispensing_by', 'type' => 'integer', 'label' => __('resep.dispensing_by'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
             ['name' => 'dispensing_date', 'type' => 'datetime', 'label' => __('resep.dispensing_date'), 'nullable' => true, 'hide_in_table' => true, 'hide_in_form' => true],
             ['name' => 'status', 'type' => 'select', 'label' => __('common.status'), 'nullable' => false, 'default' => 'draft',
                 'options' => [
@@ -388,8 +374,8 @@ class ResepController extends BaseCrudController
 
                 // Field identitas terisi otomatis dari janji temu, sehingga
                 // disembunyikan dari form (nilainya dikirim sebagai hidden input).
-                // Kolom tanda tangan diisi default dari user & waktu saat tombol
-                // "Buat Resep" ditekan, dan ditampilkan agar dapat disesuaikan.
+                // Tanggal tanda tangan diisi default waktu saat tombol "Buat
+                // Resep" ditekan; signed_by diisi otomatis dari user yang login.
                 foreach ($fields as &$field) {
                     $fieldName = $field['name'] ?? null;
 
@@ -399,9 +385,6 @@ class ResepController extends BaseCrudController
                     } elseif ($fieldName === 'pelanggan_id') {
                         $field['default'] = $appointment->pelanggan_id ?: $appointment->patient_id;
                         $field['hide_in_form'] = true;
-                    } elseif ($fieldName === 'signed_by') {
-                        $field['default'] = $this->user()?->name;
-                        $field['hide_in_form'] = false;
                     } elseif ($fieldName === 'signed_date') {
                         $field['default'] = now();
                         $field['hide_in_form'] = false;
@@ -432,6 +415,7 @@ class ResepController extends BaseCrudController
         $record = ($this->model)::with([
             'details.brand',
             'pelanggan',
+            'signedBy', 'dispensingBy',
             'appointment.patient', 'appointment.branch', 'appointment.serviceType',
             'appointment.staffUser', 'appointment.event', 'appointment.status',
         ])->where($this->routeKeyName(), $slug)->firstOrFail();
@@ -545,7 +529,8 @@ class ResepController extends BaseCrudController
     }
 
     /**
-     * Tanda tangan & penyiapan diisi mengikuti user yang login:
+     * Tanda tangan & penyerahan diisi mengikuti user yang login (relasi ke
+     * users.id):
      *  - role 7 (operator/dokter): signed_by + signed_date.
      *  - role 6 & 8 (staff admin, keuangan & penjualan): dispensing_by + dispensing_date.
      */
@@ -559,12 +544,12 @@ class ResepController extends BaseCrudController
         $data = [];
 
         if ($user->hasRole('operator')) {
-            $data['signed_by'] = $user->name;
+            $data['signed_by'] = $user->id;
             $data['signed_date'] = now();
         }
 
         if ($user->hasAnyRole(['staff_admin', 'keuangan_penjualan'])) {
-            $data['dispensing_by'] = $user->name;
+            $data['dispensing_by'] = $user->id;
             $data['dispensing_date'] = now();
         }
 

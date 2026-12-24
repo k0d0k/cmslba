@@ -5,6 +5,7 @@ namespace Modules\Resep\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Resep pasien pada database mitra (tenant).
@@ -29,6 +30,21 @@ class PatientResep extends Model
         'dispensing_date' => 'datetime',
     ];
 
+    /** UUID dipakai sebagai route key (edit/show) agar tidak memakai id. */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $resep) {
+            if (blank($resep->uuid)) {
+                $resep->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
     public function pelanggan(): BelongsTo
     {
         return $this->belongsTo(\Modules\Pelanggan\Models\Pelanggan::class, 'pelanggan_id');
@@ -49,5 +65,17 @@ class PatientResep extends Model
     public function details(): HasMany
     {
         return $this->hasMany(PatientResepDetail::class, 'resep_id');
+    }
+
+    /** User (operator) yang menandatangani/menyiapkan resep (users.id, database pusat). */
+    public function signedBy(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\User\Models\User::class, 'signed_by');
+    }
+
+    /** User yang menyerahkan resep ke pasien (users.id, database pusat). */
+    public function dispensingBy(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\User\Models\User::class, 'dispensing_by');
     }
 }

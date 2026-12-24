@@ -38,7 +38,7 @@ return [
     'dispensing_date'  => 'Dispensing Date',
     'status_draft'     => 'Created',
     'status_ready'     => 'Ready',
-    'status_dispensed' => 'Collected',
+    'status_dispensed' => 'Handed Over',
     'status_cancelled' => 'Cancelled',
     'status_confirm_title'  => 'Prescription Status Confirmation',
     'status_confirm_button' => 'Confirm',

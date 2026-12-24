@@ -109,7 +109,7 @@
                 </div>
                 <div>
                     <label class="form-label">{{ __('resep.signed_by') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ $record->signed_by ?: '-' }}</div>
+                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($record->signedBy)->name ?: '-' }}</div>
                 </div>
                 <div>
                     <label class="form-label">{{ __('resep.signed_date') }}</label>
@@ -117,7 +117,7 @@
                 </div>
                 <div>
                     <label class="form-label">{{ __('resep.dispensing_by') }}</label>
-                    <div class="form-control bg-slate-50 text-slate-600">{{ $record->dispensing_by ?: '-' }}</div>
+                    <div class="form-control bg-slate-50 text-slate-600">{{ optional($record->dispensingBy)->name ?: '-' }}</div>
                 </div>
                 <div>
                     <label class="form-label">{{ __('resep.dispensing_date') }}</label>
