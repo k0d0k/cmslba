@@ -3,11 +3,13 @@
 namespace Modules\Pelanggan\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Pelanggan\Mail\PelangganPasswordReset;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Appointments\Models\Appointment;
 use Modules\Assessment\Entities\PatientAssessment;
 use Modules\Brand\Models\Brand;
+use Modules\Cabang\Models\Cabang;
 use Modules\Consultation\Models\Consultation;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Mitra\Models\Mitra;
@@ -38,6 +40,71 @@ class PelangganController extends BaseCrudController
     protected function title(): string
     {
         return __('common.customer');
+    }
+
+    /** Filter index: cabang terpilih pada form filter. */
+    protected function filters(Request $request): array
+    {
+        return ['cabang_id' => $request->input('cabang_id')];
+    }
+
+    /**
+     * Batasi pilihan cabang pada filter index sesuai role pengguna:
+     * - principal : semua cabang.
+     * - pemilik_mitra / admin_mitra / user_mitra : seluruh cabang mitranya.
+     * - staff_admin / operator / keuangan_penjualan : hanya cabangnya.
+     */
+    protected function scopeCabangForUser(Builder $query): Builder
+    {
+        $user = $this->user();
+
+        if ($user && ! $user->isPrincipal()
+            && $user->hasAnyRole(['staff_admin', 'operator', 'keuangan_penjualan'])) {
+            return $user->cabang_id
+                ? $query->where('id', $user->cabang_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        if ($user && ! $user->isPrincipal() && ($uuid = $this->currentMitra()?->uuid)) {
+            return $query->where('mitra_uuid', $uuid);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Query daftar pelanggan: pembatasan cabang bawaan (cabang aktif / cabang
+     * user) tetap berlaku, ditambah filter cabang dari form filter.
+     */
+    protected function query()
+    {
+        $query = parent::query();
+
+        $cabangId = $this->filters(request())['cabang_id'] ?? null;
+        if (! empty($cabangId)) {
+            $query->where('cabang_id', $cabangId);
+        }
+
+        return $query;
+    }
+
+    public function index()
+    {
+        $this->authorizeAbility('view');
+
+        return view('pelanggan::index', [
+            'fields'         => $this->fields(),
+            'routeName'      => $this->routeName,
+            'title'          => $this->title(),
+            'canCreate'      => $this->can('create'),
+            'canUpdate'      => $this->can('update'),
+            'canDelete'      => $this->can('delete'),
+            'canViewActions' => $this->rowActionsVisibleToView(),
+            'indexActions'   => $this->indexActions(),
+            'hiddenColumns'  => $this->hiddenColumns,
+            'filters'        => $this->filters(request()),
+            'filterCabangs'  => $this->scopeCabangForUser(Cabang::query())->orderBy('name')->get(),
+        ]);
     }
 
     protected function mitraRoleOptions(): array

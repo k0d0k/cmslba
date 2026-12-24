@@ -80,7 +80,7 @@
         </div>
     </div>
 
-    {{-- Modal konfirmasi status resep (Diambil / Dibatalkan) --}}
+    {{-- Modal konfirmasi status resep (Sudah Siap / Diambil / Dibatalkan) --}}
     <div id="resep-status-modal" class="modal-overlay" data-modal>
         <div class="modal-box w-full max-w-lg">
             <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
@@ -95,8 +95,22 @@
                 @csrf
                 <input type="hidden" name="status" value="">
 
-                {{-- Tanggal & nama pengambil (dispensing_by & dispensing_date). --}}
-                <div data-resep-dispensing-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {{-- Nama & tanggal penyiapan (signed_by & signed_date) untuk status "Sudah Siap". --}}
+                <div data-resep-signed-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
+                    <div>
+                        <label class="form-label" for="resep-signed-by">{{ __('resep.signed_by') }}</label>
+                        <input id="resep-signed-by" type="text" name="signed_by" maxlength="255"
+                               class="form-control" value="{{ auth()->user()?->name }}">
+                    </div>
+                    <div>
+                        <label class="form-label" for="resep-signed-date">{{ __('resep.signed_date') }}</label>
+                        <input id="resep-signed-date" type="datetime-local" name="signed_date"
+                               class="form-control" value="{{ now()->format('Y-m-d\TH:i') }}">
+                    </div>
+                </div>
+
+                {{-- Tanggal & nama pengambil (dispensing_by & dispensing_date) untuk "Diambil". --}}
+                <div data-resep-dispensing-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
                     <div>
                         <label class="form-label" for="resep-dispensing-by">{{ __('resep.dispensing_by') }}</label>
                         <input id="resep-dispensing-by" type="text" name="dispensing_by" maxlength="255"

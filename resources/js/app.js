@@ -635,13 +635,27 @@ function initResepStatusModal() {
         const label = modal.querySelector('[data-resep-status-label]');
         if (label) label.textContent = trigger.dataset.statusLabel || '-';
 
-        // Kolom tanggal & nama pengambil hanya relevan untuk status "Diambil".
+        const status = trigger.dataset.status || '';
+
+        // Kolom penyiapan (signed_by/signed_date) hanya untuk "Sudah Siap".
+        const signedFields = modal.querySelector('[data-resep-signed-fields]');
+        if (signedFields) {
+            signedFields.classList.toggle('hidden', status !== 'ready');
+        }
+
+        // Kolom tanggal & nama pengambil (dispensing_by/dispensing_date) hanya untuk "Diambil".
         const dispensingFields = modal.querySelector('[data-resep-dispensing-fields]');
         if (dispensingFields) {
-            dispensingFields.classList.toggle('hidden', trigger.dataset.status === 'cancelled');
+            dispensingFields.classList.toggle('hidden', status !== 'dispensed');
         }
 
         // Isi nilai awal dari data baris bila tersedia.
+        if (form.elements.signed_by && trigger.dataset.signedBy) {
+            form.elements.signed_by.value = trigger.dataset.signedBy;
+        }
+        if (form.elements.signed_date && trigger.dataset.signedDate) {
+            form.elements.signed_date.value = trigger.dataset.signedDate;
+        }
         if (form.elements.dispensing_by && trigger.dataset.dispensingBy) {
             form.elements.dispensing_by.value = trigger.dataset.dispensingBy;
         }

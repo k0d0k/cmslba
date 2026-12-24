@@ -45,6 +45,12 @@ class ResepController extends BaseCrudController
      */
     private const DETAIL_CONTENT_FIELDS = ['brand_id', 'note'];
 
+    /** Status resep pada kolom patient_resep.status. */
+    protected const STATUS_DRAFT = 'draft';
+    protected const STATUS_READY = 'ready';
+    protected const STATUS_DISPENSED = 'dispensed';
+    protected const STATUS_CANCELLED = 'cancelled';
+
     protected function title(): string
     {
         return __('resep.title');
@@ -146,24 +152,44 @@ class ResepController extends BaseCrudController
             $matching ? $q->whereIn('status', $matching) : $q->whereRaw('1 = 0');
         });
 
-        // Aksi: Edit + tombol Diambil/Dibatalkan (modal konfirmasi) + Hapus.
+        // Aksi: Edit (hanya status "Dibuat") + tombol Sudah Siap / Diambil /
+        // Dibatalkan (modal konfirmasi). Tombol Hapus tidak ditampilkan.
         $dt->addColumn('actions', function ($row) {
             $html = '<div class="flex flex-wrap items-center gap-2">';
 
-            if ($this->can('update')) {
+            // Tombol Edit hanya muncul untuk resep yang masih "Dibuat" (draft).
+            if ($this->can('update') && $row->status === self::STATUS_DRAFT) {
                 $html .= '<a href="' . route($this->routeName . '.edit', $row->getRouteKey()) . '" class="btn btn-sm btn-primary"><i data-lucide="pencil"></i> ' . __('common.edit') . '</a>';
             }
 
             // Tombol status hanya untuk resep yang belum final (draft/ready).
-            if ($this->can('update') && ! in_array($row->status, ['dispensed', 'cancelled'], true)) {
+            if ($this->can('update') && ! in_array($row->status, [self::STATUS_DISPENSED, self::STATUS_CANCELLED], true)) {
+                $signedBy = e((string) $row->signed_by);
+                $signedDate = e(optional($row->signed_date)->format('Y-m-d\TH:i'));
                 $dispensingBy = e((string) $row->dispensing_by);
                 $dispensingDate = e(optional($row->dispensing_date)->format('Y-m-d\TH:i'));
+
+                // "Sudah Siap" hanya dari status "Dibuat" (mencatat signed_by & signed_date).
+                if ($row->status === self::STATUS_DRAFT) {
+                    $html .= '<button type="button" class="js-resep-status btn btn-sm btn-info"'
+                        . ' data-modal-target="resep-status-modal"'
+                        . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
+                        . ' data-status="ready"'
+                        . ' data-status-label="' . e(__('resep.status_ready')) . '"'
+                        . ' data-signed-by="' . $signedBy . '"'
+                        . ' data-signed-date="' . $signedDate . '"'
+                        . ' data-dispensing-by="' . $dispensingBy . '"'
+                        . ' data-dispensing-date="' . $dispensingDate . '">'
+                        . '<i data-lucide="check-circle"></i> ' . __('resep.status_ready') . '</button>';
+                }
 
                 $html .= '<button type="button" class="js-resep-status btn btn-sm btn-success"'
                     . ' data-modal-target="resep-status-modal"'
                     . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
                     . ' data-status="dispensed"'
                     . ' data-status-label="' . e(__('resep.status_dispensed')) . '"'
+                    . ' data-signed-by="' . $signedBy . '"'
+                    . ' data-signed-date="' . $signedDate . '"'
                     . ' data-dispensing-by="' . $dispensingBy . '"'
                     . ' data-dispensing-date="' . $dispensingDate . '">'
                     . '<i data-lucide="package-check"></i> ' . __('resep.status_dispensed') . '</button>';
@@ -173,13 +199,11 @@ class ResepController extends BaseCrudController
                     . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
                     . ' data-status="cancelled"'
                     . ' data-status-label="' . e(__('resep.status_cancelled')) . '"'
+                    . ' data-signed-by="' . $signedBy . '"'
+                    . ' data-signed-date="' . $signedDate . '"'
                     . ' data-dispensing-by="' . $dispensingBy . '"'
                     . ' data-dispensing-date="' . $dispensingDate . '">'
                     . '<i data-lucide="x-circle"></i> ' . __('resep.status_cancelled') . '</button>';
-            }
-
-            if ($this->can('delete')) {
-                $html .= '<button type="button" class="js-delete btn btn-sm btn-danger" data-url="' . route($this->routeName . '.destroy', $row->getRouteKey()) . '"><i data-lucide="trash-2"></i> ' . __('common.delete') . '</button>';
             }
 
             $html .= '</div>';
@@ -193,8 +217,10 @@ class ResepController extends BaseCrudController
     }
 
     /**
-     * Ubah status resep dari tombol aksi (Diambil / Dibatalkan).
-     * Saat "Diambil" (dispensed), catat nama pengambil & tanggal pengambilan.
+     * Ubah status resep dari tombol aksi (Sudah Siap / Diambil / Dibatalkan).
+     * "Sudah Siap" mencatat nama & tanggal penyiapan (signed_by & signed_date);
+     * "Diambil" mencatat nama pengambil & tanggal pengambilan (dispensing_by &
+     * dispensing_date).
      */
     public function updateStatus(Request $request, $slug)
     {
@@ -202,14 +228,26 @@ class ResepController extends BaseCrudController
         $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
 
         $request->validate([
-            'status'          => ['required', Rule::in(['dispensed', 'cancelled'])],
+            'status'          => ['required', Rule::in([self::STATUS_READY, self::STATUS_DISPENSED, self::STATUS_CANCELLED])],
+            'signed_by'       => ['nullable', 'string', 'max:255'],
+            'signed_date'     => ['nullable', 'date'],
             'dispensing_by'   => ['nullable', 'string', 'max:255'],
             'dispensing_date' => ['nullable', 'date'],
         ]);
 
-        $data = ['status' => $request->input('status')];
+        $status = $request->input('status');
+        $data = ['status' => $status];
 
-        if ($request->input('status') === 'dispensed') {
+        if ($status === self::STATUS_READY) {
+            $data['signed_by'] = $request->filled('signed_by')
+                ? $request->input('signed_by')
+                : $this->user()?->name;
+            $data['signed_date'] = $request->filled('signed_date')
+                ? Carbon::parse($request->input('signed_date'))
+                : now();
+        }
+
+        if ($status === self::STATUS_DISPENSED) {
             $data['dispensing_by'] = $request->filled('dispensing_by')
                 ? $request->input('dispensing_by')
                 : $this->user()?->name;
