@@ -153,10 +153,16 @@ class ResepController extends BaseCrudController
             $matching ? $q->whereIn('status', $matching) : $q->whereRaw('1 = 0');
         });
 
-        // Aksi: Edit (hanya status "Dibuat") + tombol Sudah Siap / Diambil /
-        // Dibatalkan (modal konfirmasi). Tombol Hapus tidak ditampilkan.
+        // Aksi: Riwayat + Edit (hanya status "Dibuat") + tombol Sudah Siap /
+        // Diserahkan / Dibatalkan (modal konfirmasi). Tombol Hapus tidak ditampilkan.
         $dt->addColumn('actions', function ($row) {
             $html = '<div class="flex flex-wrap items-center gap-2">';
+
+            // Tombol riwayat status (dapat dilihat untuk semua status).
+            $html .= '<button type="button" class="js-resep-history btn btn-sm btn-secondary"'
+                . ' data-modal-target="resep-history-modal"'
+                . ' data-history-url="' . route($this->routeName . '.history', $row->getRouteKey()) . '">'
+                . '<i data-lucide="history"></i> ' . __('resep.history') . '</button>';
 
             // Tombol Edit hanya muncul untuk resep yang masih "Dibuat" (draft).
             if ($this->can('update') && $row->status === self::STATUS_DRAFT) {
@@ -222,6 +228,7 @@ class ResepController extends BaseCrudController
             'status'          => ['required', Rule::in([self::STATUS_READY, self::STATUS_DISPENSED, self::STATUS_CANCELLED])],
             'signed_date'     => ['nullable', 'date'],
             'dispensing_date' => ['nullable', 'date'],
+            'note'            => ['nullable', 'string', 'max:5000'],
         ]);
 
         $status = $request->input('status');
@@ -246,10 +253,43 @@ class ResepController extends BaseCrudController
 
         $record->update($data);
 
-        $this->recordStatusHistory($record, $oldStatus, $status);
+        $this->recordStatusHistory($record, $oldStatus, $status, $request->input('note'));
 
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.updated'));
+    }
+
+    /**
+     * Riwayat status resep (JSON) untuk modal "Riwayat" pada admin/resep.
+     */
+    public function history($slug)
+    {
+        $this->authorizeAbility('view');
+        $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
+
+        $statusLabels = $this->statusOptions();
+
+        $histories = $record->statusHistories()
+            ->with('changedBy')
+            ->orderBy('changed_at')
+            ->orderBy('created_at')
+            ->get()
+            ->map(function ($history) use ($statusLabels) {
+                return [
+                    'from_status' => $history->from_status,
+                    'from_label'  => $history->from_status ? ($statusLabels[$history->from_status] ?? $history->from_status) : null,
+                    'to_status'   => $history->to_status,
+                    'to_label'    => $history->to_status ? ($statusLabels[$history->to_status] ?? $history->to_status) : ($history->to_status ?: '-'),
+                    'changed_by'  => optional($history->changedBy)->name,
+                    'changed_at'  => optional($history->changed_at)->format('d/m/Y H:i'),
+                    'note'        => $history->note,
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'html' => view('resep::admin.resep.history', ['histories' => $histories])->render(),
+        ]);
     }
 
     /**
@@ -257,7 +297,7 @@ class ResepController extends BaseCrudController
      * setiap kali status berubah (aksi tombol maupun form edit) agar seluruh
      * riwayat status tersimpan.
      */
-    protected function recordStatusHistory($resep, ?string $fromStatus, ?string $toStatus): void
+    protected function recordStatusHistory($resep, ?string $fromStatus, ?string $toStatus, ?string $note = null): void
     {
         if ((string) $fromStatus === (string) $toStatus) {
             return;
@@ -268,6 +308,7 @@ class ResepController extends BaseCrudController
             'from_status'      => $fromStatus,
             'to_status'        => $toStatus,
             'changed_by'       => $this->user()?->id,
+            'note'             => $note ?: null,
             'changed_at'       => now(),
         ]);
     }

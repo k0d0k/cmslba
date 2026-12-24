@@ -42,4 +42,8 @@ return [
     'status_cancelled' => 'Dibatalkan',
     'status_confirm_title'  => 'Konfirmasi Status Resep',
     'status_confirm_button' => 'Konfirmasi',
+    'status_note_placeholder' => 'Catatan (mis. alasan pembatalan / nama pengambil).',
+    'history'          => 'Riwayat',
+    'history_title'    => 'Riwayat Status Resep',
+    'history_empty'    => 'Belum ada riwayat status.',
 ];

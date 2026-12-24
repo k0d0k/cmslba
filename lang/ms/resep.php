@@ -42,4 +42,8 @@ return [
     'status_cancelled' => 'Dibatalkan',
     'status_confirm_title'  => 'Pengesahan Status Preskripsi',
     'status_confirm_button' => 'Sahkan',
+    'status_note_placeholder' => 'Nota (cth. sebab pembatalan / nama penerima).',
+    'history'          => 'Sejarah',
+    'history_title'    => 'Sejarah Status Preskripsi',
+    'history_empty'    => 'Tiada sejarah status lagi.',
 ];

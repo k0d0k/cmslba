@@ -652,6 +652,12 @@ function initResepStatusModal() {
         const dispensingFields = modal.querySelector('[data-resep-dispensing-fields]');
         if (dispensingFields) dispensingFields.classList.toggle('hidden', status !== 'dispensed');
 
+        // Catatan hanya relevan untuk "Diserahkan" & "Dibatalkan".
+        const noteFields = modal.querySelector('[data-resep-note-fields]');
+        if (noteFields) noteFields.classList.toggle('hidden', status !== 'dispensed' && status !== 'cancelled');
+        const noteInput = modal.querySelector('#resep-status-note');
+        if (noteInput) noteInput.value = '';
+
         // Isi nama pengguna (readonly) & tanggal dari data baris bila tersedia;
         // bila kosong, nilai default (user login & waktu sekarang) dipertahankan.
         const setValue = (selector, value) => {
@@ -666,6 +672,32 @@ function initResepStatusModal() {
 }
 
 window.initResepStatusModal = initResepStatusModal;
+
+/**
+ * Modal riwayat status resep (tombol "Riwayat" pada admin/resep). Mengambil
+ * HTML riwayat dari endpoint data-history-url lalu menampilkannya di modal.
+ */
+function initResepHistoryModal() {
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('.js-resep-history');
+        if (!trigger) return;
+
+        const modal = document.getElementById('resep-history-modal');
+        const body = modal?.querySelector('[data-resep-history-body]');
+        if (!modal || !body) return;
+
+        body.innerHTML = '';
+        fetch(trigger.dataset.historyUrl, { headers: { Accept: 'application/json' } })
+            .then((res) => res.json())
+            .then((data) => {
+                body.innerHTML = data.html || '';
+                if (window.initIcons) window.initIcons(body);
+            })
+            .catch(() => { body.innerHTML = ''; });
+    });
+}
+
+window.initResepHistoryModal = initResepHistoryModal;
 
 /**
  * Modal generic (bukan image preview).
@@ -1017,6 +1049,7 @@ function boot() {
     initFileImagePreview();
     initAppointmentStatusModal();
     initResepStatusModal();
+    initResepHistoryModal();
     initModal();
     initPasswordToggles();
     initIconPickers();

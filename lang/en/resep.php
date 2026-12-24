@@ -42,4 +42,8 @@ return [
     'status_cancelled' => 'Cancelled',
     'status_confirm_title'  => 'Prescription Status Confirmation',
     'status_confirm_button' => 'Confirm',
+    'status_note_placeholder' => 'Note (e.g. cancellation reason / receiver name).',
+    'history'          => 'History',
+    'history_title'    => 'Prescription Status History',
+    'history_empty'    => 'No status history yet.',
 ];

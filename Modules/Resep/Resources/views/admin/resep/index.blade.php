@@ -133,11 +133,37 @@
                     </div>
                 </div>
 
+                {{-- Catatan status: ditampilkan untuk "Diserahkan" & "Dibatalkan"
+                     agar diketahui siapa/alasan penyerahan atau pembatalan. --}}
+                <div data-resep-note-fields class="hidden">
+                    <label class="form-label" for="resep-status-note">{{ __('common.note') }}</label>
+                    <textarea id="resep-status-note" name="note" rows="2" maxlength="5000"
+                              class="form-control" placeholder="{{ __('resep.status_note_placeholder') }}"></textarea>
+                </div>
+
                 <div class="flex justify-end gap-2">
                     <button type="button" class="btn btn-secondary" data-modal-close>{{ __('common.cancel') }}</button>
                     <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> {{ __('resep.status_confirm_button') }}</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    {{-- Modal riwayat status resep (tombol "Riwayat" pada tiap baris) --}}
+    <div id="resep-history-modal" class="modal-overlay" data-modal>
+        <div class="modal-box w-full max-w-2xl">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                <h3 class="text-lg font-semibold text-slate-800">{{ __('resep.history_title') }}</h3>
+                <button type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none" data-modal-close>&times;</button>
+            </div>
+
+            <div data-resep-history-body class="max-h-[60vh] overflow-y-auto pr-1">
+                <p class="text-sm text-slate-400">{{ __('resep.history_empty') }}</p>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-4">
+                <button type="button" class="btn btn-secondary" data-modal-close>{{ __('common.close') }}</button>
+            </div>
         </div>
     </div>
 @endsection
