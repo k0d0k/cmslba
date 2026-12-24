@@ -52,6 +52,9 @@ class LbaExaminationController extends BaseCrudController
     /** id jenis layanan janji temu "Pemeriksaan LBA" (appointments_service_type). */
     protected const EXAM_SERVICE_TYPE_ID = 2;
 
+    /** id status konsultasi yang ikut menampilkan janji temu di sini (consultation_status). */
+    protected const CONSULTATION_STATUS_ID = 4;
+
     /** id status janji temu "Hadir" (appointments_status). */
     protected const APPOINTMENT_STATUS_HADIR = 3;
 
@@ -97,8 +100,10 @@ class LbaExaminationController extends BaseCrudController
     }
 
     /**
-     * Query janji temu jenis layanan "Pemeriksaan LBA" (service_type_id = 2)
-     * dengan semua status, dibatasi sesuai role pengguna + filter index.
+     * Query janji temu yang ditampilkan pada menu Pemeriksaan LBA:
+     * - jenis layanan "Pemeriksaan LBA" (service_type_id = 2), ATAU
+     * - memiliki konsultasi dengan status = 4 (consultation_status),
+     * dengan semua status janji temu, dibatasi sesuai role pengguna + filter index.
      */
     protected function query()
     {
@@ -106,9 +111,12 @@ class LbaExaminationController extends BaseCrudController
 
         $query = $this->applyAccessScope(
             Appointment::query()
-                ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'examination.examinationStatus'])
+                ->with(['patient', 'branch', 'serviceType', 'staffUser', 'status', 'consultation', 'examination.examinationStatus'])
         )
-            ->where('service_type_id', self::EXAM_SERVICE_TYPE_ID)
+            ->where(function ($q) {
+                $q->where('service_type_id', self::EXAM_SERVICE_TYPE_ID)
+                    ->orWhereHas('consultation', fn ($qq) => $qq->where('status', self::CONSULTATION_STATUS_ID));
+            })
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
 
         if (! empty($filters['start_date'])) {
