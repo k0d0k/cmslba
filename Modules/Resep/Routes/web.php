@@ -29,6 +29,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::post('resep', [$controller, 'store'])->name('resep.store');
         Route::get('resep/{resep}/show', [$controller, 'show'])->name('resep.show');
         Route::get('resep/{resep}/edit', [$controller, 'edit'])->name('resep.edit');
+        Route::post('resep/{resep}/status', [$controller, 'updateStatus'])->name('resep.status');
         Route::put('resep/{resep}', [$controller, 'update'])->name('resep.update');
         Route::delete('resep/{resep}', [$controller, 'destroy'])->name('resep.destroy');
     });

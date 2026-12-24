@@ -4,6 +4,7 @@ namespace Modules\Resep\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Appointments\Models\Appointment;
@@ -12,6 +13,7 @@ use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Resep\Models\PatientResepCounter;
 use Modules\Resep\Models\PatientResepDetail;
+use Yajra\DataTables\Facades\DataTables;
 
 /**
  * Menu Resep (grup Data Mitra).
@@ -27,7 +29,7 @@ class ResepController extends BaseCrudController
     protected array $hiddenColumns = [];
 
     protected string $model = \Modules\Resep\Models\PatientResep::class;
-    protected string $view = 'admin.crud';
+    protected string $view = 'resep::admin.resep';
     protected string $formView = 'resep::admin.resep.form';
     protected string $routeName = 'admin.resep';
     protected string $menuKey = 'resep';
@@ -46,6 +48,180 @@ class ResepController extends BaseCrudController
     protected function title(): string
     {
         return __('resep.title');
+    }
+
+    /** Daftar status resep (patient_resep.status) beserta labelnya. */
+    protected function statusOptions(): array
+    {
+        return [
+            'draft'     => __('resep.status_draft'),
+            'ready'     => __('resep.status_ready'),
+            'dispensed' => __('resep.status_dispensed'),
+            'cancelled' => __('resep.status_cancelled'),
+        ];
+    }
+
+    /** Filter index: status resep (dari kartu ringkasan). */
+    protected function filters(Request $request): array
+    {
+        return ['status' => $request->input('status')];
+    }
+
+    public function index()
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->filters(request());
+        $summary = $this->statusSummary($filters);
+
+        return view($this->view . '.index', [
+            'fields'         => $this->fields(),
+            'routeName'      => $this->routeName,
+            'title'          => $this->title(),
+            'canCreate'      => $this->can('create'),
+            'canUpdate'      => $this->can('update'),
+            'canDelete'      => $this->can('delete'),
+            'canViewActions' => true,
+            'hiddenColumns'  => $this->hiddenColumns,
+            'filters'        => $filters,
+            'statusCards'    => $summary['rows'],
+            'statusTotal'    => $summary['total'],
+        ]);
+    }
+
+    /**
+     * Rekap jumlah resep per status. Kartu ringkasan menampilkan seluruh resep
+     * tanpa memandang status yang sedang dipilih, total = seluruh baris.
+     */
+    protected function statusSummary(array $filters): array
+    {
+        $grouped = ($this->model)::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $rows = collect($this->statusOptions())->map(fn ($label, $key) => [
+            'key'   => $key,
+            'name'  => $label,
+            'total' => (int) ($grouped[$key] ?? 0),
+        ])->values();
+
+        return [
+            'rows'  => $rows,
+            'total' => ($this->model)::query()->count(),
+        ];
+    }
+
+    public function data()
+    {
+        $this->authorizeAbility('view');
+
+        $filters = $this->filters(request());
+
+        $query = ($this->model)::query()
+            ->with(['pelanggan', 'appointment', 'counter'])
+            ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']));
+
+        $query = $this->applyDefaultOrder($query, ['id' => 'desc']);
+
+        $dt = DataTables::eloquent($query)->addIndexColumn();
+
+        // Nomor antrian resep (patient_resep_counter.no_urut) via relasi counter.
+        $dt->addColumn('resep_no_urut', fn ($row) => optional($row->counter)->no_urut ?: '-');
+        $dt->editColumn('pelanggan_id', fn ($row) => optional($row->pelanggan)->name);
+        $dt->editColumn('appointment_id', fn ($row) => optional($row->appointment)->no_urut);
+
+        $statusOptions = $this->statusOptions();
+        $dt->editColumn('status', fn ($row) => $statusOptions[$row->status] ?? $row->status);
+
+        // Pencarian kolom relasi (nama) alih-alih id.
+        $dt->filterColumn('pelanggan_id', fn ($q, $kw) => $q->whereHas('pelanggan', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
+        $dt->filterColumn('appointment_id', fn ($q, $kw) => $q->whereHas('appointment', fn ($qq) => $qq->where('no_urut', 'like', "%{$kw}%")));
+        $dt->filterColumn('status', function ($q, $kw) use ($statusOptions) {
+            $matching = collect($statusOptions)
+                ->filter(fn ($label, $value) => mb_stripos((string) $label, $kw) !== false
+                    || mb_stripos((string) $value, $kw) !== false)
+                ->keys()
+                ->all();
+            $matching ? $q->whereIn('status', $matching) : $q->whereRaw('1 = 0');
+        });
+
+        // Aksi: Edit + tombol Diambil/Dibatalkan (modal konfirmasi) + Hapus.
+        $dt->addColumn('actions', function ($row) {
+            $html = '<div class="flex flex-wrap items-center gap-2">';
+
+            if ($this->can('update')) {
+                $html .= '<a href="' . route($this->routeName . '.edit', $row->getRouteKey()) . '" class="btn btn-sm btn-primary"><i data-lucide="pencil"></i> ' . __('common.edit') . '</a>';
+            }
+
+            // Tombol status hanya untuk resep yang belum final (draft/ready).
+            if ($this->can('update') && ! in_array($row->status, ['dispensed', 'cancelled'], true)) {
+                $dispensingBy = e((string) $row->dispensing_by);
+                $dispensingDate = e(optional($row->dispensing_date)->format('Y-m-d\TH:i'));
+
+                $html .= '<button type="button" class="js-resep-status btn btn-sm btn-success"'
+                    . ' data-modal-target="resep-status-modal"'
+                    . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
+                    . ' data-status="dispensed"'
+                    . ' data-status-label="' . e(__('resep.status_dispensed')) . '"'
+                    . ' data-dispensing-by="' . $dispensingBy . '"'
+                    . ' data-dispensing-date="' . $dispensingDate . '">'
+                    . '<i data-lucide="package-check"></i> ' . __('resep.status_dispensed') . '</button>';
+
+                $html .= '<button type="button" class="js-resep-status btn btn-sm btn-warning"'
+                    . ' data-modal-target="resep-status-modal"'
+                    . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
+                    . ' data-status="cancelled"'
+                    . ' data-status-label="' . e(__('resep.status_cancelled')) . '"'
+                    . ' data-dispensing-by="' . $dispensingBy . '"'
+                    . ' data-dispensing-date="' . $dispensingDate . '">'
+                    . '<i data-lucide="x-circle"></i> ' . __('resep.status_cancelled') . '</button>';
+            }
+
+            if ($this->can('delete')) {
+                $html .= '<button type="button" class="js-delete btn btn-sm btn-danger" data-url="' . route($this->routeName . '.destroy', $row->getRouteKey()) . '"><i data-lucide="trash-2"></i> ' . __('common.delete') . '</button>';
+            }
+
+            $html .= '</div>';
+
+            return $html;
+        });
+
+        $dt->rawColumns(['actions']);
+
+        return $dt->toJson();
+    }
+
+    /**
+     * Ubah status resep dari tombol aksi (Diambil / Dibatalkan).
+     * Saat "Diambil" (dispensed), catat nama pengambil & tanggal pengambilan.
+     */
+    public function updateStatus(Request $request, $slug)
+    {
+        $this->authorizeAbility('update');
+        $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
+
+        $request->validate([
+            'status'          => ['required', Rule::in(['dispensed', 'cancelled'])],
+            'dispensing_by'   => ['nullable', 'string', 'max:255'],
+            'dispensing_date' => ['nullable', 'date'],
+        ]);
+
+        $data = ['status' => $request->input('status')];
+
+        if ($request->input('status') === 'dispensed') {
+            $data['dispensing_by'] = $request->filled('dispensing_by')
+                ? $request->input('dispensing_by')
+                : $this->user()?->name;
+            $data['dispensing_date'] = $request->filled('dispensing_date')
+                ? Carbon::parse($request->input('dispensing_date'))
+                : now();
+        }
+
+        $record->update($data);
+
+        return redirect()->route($this->routeName . '.index')
+            ->with('success', __('messages.updated'));
     }
 
     protected function fields(): array
@@ -311,6 +487,12 @@ class ResepController extends BaseCrudController
     protected function saveAttributes(Request $request): array
     {
         $data = $this->values($request);
+
+        // Kaitkan resep dengan nomor antrian/tiket (patient_resep_counter) bila
+        // resep dibuat dari sebuah janji temu dan counter_id belum diisi.
+        if (empty($data['counter_id']) && ! empty($data['appointment_id'])) {
+            $data['counter_id'] = PatientResepCounter::where('appointments_id', $data['appointment_id'])->value('id');
+        }
 
         // Nilai tanda tangan & penyiapan yang dikirim form (mis. saat "Buat Resep"
         // dari Antrian Resep) diprioritaskan; kolom yang kosong diisi otomatis

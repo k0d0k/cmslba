@@ -1,0 +1,119 @@
+@extends('layouts.admin')
+
+@section('title', $title)
+
+@section('content')
+    @php
+        // Kolom tabel resep: nomor antrian resep (patient_resep_counter.no_urut),
+        // pasien, janji temu, diagnosis, dan status.
+        $columns = [
+            ['data' => 'resep_no_urut', 'name' => 'resep_no_urut', 'searchable' => false, 'orderable' => false],
+            ['data' => 'pelanggan_id', 'name' => 'pelanggan_id'],
+            ['data' => 'appointment_id', 'name' => 'appointment_id'],
+            ['data' => 'diagnosis', 'name' => 'diagnosis'],
+            ['data' => 'status', 'name' => 'status'],
+        ];
+        $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+        $filterQuery = array_diff_key($activeFilters, array_flip(['status']));
+        $activeStatus = (string) ($filters['status'] ?? '');
+        $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
+    @endphp
+
+    {{-- Kartu ringkasan jumlah resep per status (klik untuk menyaring tabel) --}}
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+        @foreach($statusCards as $i => $card)
+            @php
+                $isActive = $activeStatus === (string) $card['key'];
+                $cardQuery = array_merge($filterQuery, ['status' => $card['key']]);
+            @endphp
+            <a href="{{ route($routeName . '.index', $cardQuery) }}"
+               class="card block transition hover:shadow-md"
+               title="{{ $card['name'] }}"
+               @if($isActive) style="box-shadow: 0 0 0 2px var(--color-primary);" @endif>
+                <div class="card-body">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {{ $palette[$i % count($palette)] }}"></span>
+                        <span class="text-xs text-slate-500 truncate" title="{{ $card['name'] }}">{{ $card['name'] }}</span>
+                    </div>
+                    <div class="mt-1 text-2xl font-semibold text-slate-700">{{ $card['total'] }}</div>
+                </div>
+            </a>
+        @endforeach
+        <div class="card">
+            <div class="card-body">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0" style="color: var(--color-primary)"></i>
+                    <span class="text-xs text-slate-500 truncate">{{ __('common.total') }}</span>
+                </div>
+                <div class="mt-1 text-2xl font-semibold" style="color: var(--color-primary)">{{ $statusTotal }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header flex items-center justify-between gap-3">
+            <span>{{ $title }}</span>
+            @if($canCreate)
+                <a href="{{ route($routeName . '.create') }}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> {{ __('common.add') }}</a>
+            @endif
+        </div>
+
+        <div class="card-body !p-0">
+            <table class="js-datatable w-full display"
+                   data-dt-url="{{ route($routeName . '.data', $activeFilters) }}"
+                   data-dt-columns='@json($columns)'
+                   data-dt-hidden-columns='@json($hiddenColumns ?? [])'
+                   data-dt-actions="1">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{{ __('resep.no_urut') }}</th>
+                        <th>{{ __('common.patient') }}</th>
+                        <th>{{ __('common.appointment') }}</th>
+                        <th>{{ __('resep.diagnosis') }}</th>
+                        <th>{{ __('common.status') }}</th>
+                        <th>{{ __('common.actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Modal konfirmasi status resep (Diambil / Dibatalkan) --}}
+    <div id="resep-status-modal" class="modal-overlay" data-modal>
+        <div class="modal-box w-full max-w-lg">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    {{ __('resep.status_confirm_title') }} &ndash;
+                    <span data-resep-status-label>-</span>
+                </h3>
+                <button type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none" data-modal-close>&times;</button>
+            </div>
+
+            <form method="POST" action="#" data-resep-status-form class="space-y-4">
+                @csrf
+                <input type="hidden" name="status" value="">
+
+                {{-- Tanggal & nama pengambil (dispensing_by & dispensing_date). --}}
+                <div data-resep-dispensing-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="form-label" for="resep-dispensing-by">{{ __('resep.dispensing_by') }}</label>
+                        <input id="resep-dispensing-by" type="text" name="dispensing_by" maxlength="255"
+                               class="form-control" value="{{ auth()->user()?->name }}">
+                    </div>
+                    <div>
+                        <label class="form-label" for="resep-dispensing-date">{{ __('resep.dispensing_date') }}</label>
+                        <input id="resep-dispensing-date" type="datetime-local" name="dispensing_date"
+                               class="form-control" value="{{ now()->format('Y-m-d\TH:i') }}">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn btn-secondary" data-modal-close>{{ __('common.cancel') }}</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> {{ __('resep.status_confirm_button') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endsection

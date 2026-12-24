@@ -38,6 +38,8 @@ return [
     'dispensing_date'  => 'Tarikh Penyediaan',
     'status_draft'     => 'Dibuat',
     'status_ready'     => 'Sedia',
-    'status_dispensed' => 'Diserahkan',
+    'status_dispensed' => 'Diambil',
     'status_cancelled' => 'Dibatalkan',
+    'status_confirm_title'  => 'Pengesahan Status Preskripsi',
+    'status_confirm_button' => 'Sahkan',
 ];

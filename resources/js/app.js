@@ -616,6 +616,44 @@ function initAppointmentStatusModal() {
 }
 
 /**
+ * Modal konfirmasi status resep (tombol Diambil / Dibatalkan pada admin/resep).
+ * Mengisi aksi form, status tersembunyi, label judul, dan nilai awal
+ * dispensing_by/dispensing_date dari data baris yang diklik.
+ */
+function initResepStatusModal() {
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('.js-resep-status');
+        if (!trigger) return;
+
+        const modal = document.getElementById('resep-status-modal');
+        const form = modal?.querySelector('[data-resep-status-form]');
+        if (!modal || !form) return;
+
+        form.action = trigger.dataset.statusUrl;
+        if (form.elements.status) form.elements.status.value = trigger.dataset.status || '';
+
+        const label = modal.querySelector('[data-resep-status-label]');
+        if (label) label.textContent = trigger.dataset.statusLabel || '-';
+
+        // Kolom tanggal & nama pengambil hanya relevan untuk status "Diambil".
+        const dispensingFields = modal.querySelector('[data-resep-dispensing-fields]');
+        if (dispensingFields) {
+            dispensingFields.classList.toggle('hidden', trigger.dataset.status === 'cancelled');
+        }
+
+        // Isi nilai awal dari data baris bila tersedia.
+        if (form.elements.dispensing_by && trigger.dataset.dispensingBy) {
+            form.elements.dispensing_by.value = trigger.dataset.dispensingBy;
+        }
+        if (form.elements.dispensing_date && trigger.dataset.dispensingDate) {
+            form.elements.dispensing_date.value = trigger.dataset.dispensingDate;
+        }
+    });
+}
+
+window.initResepStatusModal = initResepStatusModal;
+
+/**
  * Modal generic (bukan image preview).
  *   - Pemicu: elemen dengan atribut `data-modal-target="<id-modal>"`
  *   - Penutup: elemen dengan `data-modal-close` (di dalam modal)
@@ -964,6 +1002,7 @@ function boot() {
     initImagePreview();
     initFileImagePreview();
     initAppointmentStatusModal();
+    initResepStatusModal();
     initModal();
     initPasswordToggles();
     initIconPickers();

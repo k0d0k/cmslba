@@ -38,6 +38,8 @@ return [
     'dispensing_date'  => 'Tanggal Penyiapan',
     'status_draft'     => 'Dibuat',
     'status_ready'     => 'Sudah Siap',
-    'status_dispensed' => 'Diserahkan',
+    'status_dispensed' => 'Diambil',
     'status_cancelled' => 'Dibatalkan',
+    'status_confirm_title'  => 'Konfirmasi Status Resep',
+    'status_confirm_button' => 'Konfirmasi',
 ];

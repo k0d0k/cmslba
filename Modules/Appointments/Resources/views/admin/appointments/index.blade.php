@@ -48,16 +48,7 @@
     <div class="card mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route($routeName . '.index') }}"
-                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-                <div>
-                    <label class="form-label">{{ __('common.mitra') }}</label>
-                    <select name="mitra_uuid" class="form-control">
-                        <option value="">{{ __('common.all') }}</option>
-                        @foreach($filterMitras as $m)
-                            <option value="{{ $m->uuid }}" @selected((string) ($filters['mitra_uuid'] ?? '') === (string) $m->uuid)>{{ $m->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 <div>
                     <label class="form-label">{{ __('common.branch') }}</label>
                     <select name="cabang_id" class="form-control">
@@ -98,7 +89,7 @@
                         </button>
                     </div>
                 </div>
-                <div class="lg:col-span-5 flex items-center gap-2">
+                <div class="lg:col-span-4 flex items-center gap-2">
                     <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>
                     <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary btn-sm"><i data-lucide="rotate-ccw"></i> {{ __('common.reset') }}</a>
                     <span class="text-xs text-slate-400 ml-auto">

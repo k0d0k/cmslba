@@ -20,7 +20,7 @@ class PatientResep extends Model
     protected $table = 'patient_resep';
 
     protected $fillable = [
-        'pelanggan_id', 'appointment_id', 'diagnosis', 'notes',
+        'pelanggan_id', 'appointment_id', 'counter_id', 'diagnosis', 'notes',
         'signed_by', 'signed_date', 'dispensing_by', 'dispensing_date', 'status',
     ];
 
@@ -37,6 +37,12 @@ class PatientResep extends Model
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(\Modules\Appointments\Models\Appointment::class, 'appointment_id');
+    }
+
+    /** Tiket/antrian resep (nomor urut) yang terkait dengan resep ini. */
+    public function counter(): BelongsTo
+    {
+        return $this->belongsTo(PatientResepCounter::class, 'counter_id');
     }
 
     /** Rincian obat pada resep ini (satu resep dapat memuat banyak obat). */
