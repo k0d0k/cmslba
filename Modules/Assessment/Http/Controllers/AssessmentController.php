@@ -4,7 +4,6 @@ namespace Modules\Assessment\Http\Controllers;
 
 use App\Http\Controllers\Admin\BaseCrudController;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -39,19 +38,15 @@ class AssessmentController extends BaseCrudController
         return __('assessment.title');
     }
 
-    /** Filter index: cabang + periode tanggal (default hari ini). */
+    /** Filter index: cabang. */
     protected function filters(Request $request): array
     {
-        $today = now()->toDateString();
-
         return [
-            'branch_id'  => $request->input('branch_id'),
-            'start_date' => $request->input('start_date', $today),
-            'end_date'   => $request->input('end_date', $today),
+            'branch_id' => $request->input('branch_id'),
         ];
     }
 
-    /** Query daftar assessment dengan filter cabang + periode tanggal. */
+    /** Query daftar assessment dengan filter cabang. */
     protected function query()
     {
         $filters = $this->filters(request());
@@ -59,13 +54,6 @@ class AssessmentController extends BaseCrudController
         $query = PatientAssessment::query()
             ->with(['pelanggan', 'template.category', 'branch'])
             ->when(! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']));
-
-        if (! empty($filters['start_date'])) {
-            $query->where('assessment_date', '>=', Carbon::parse($filters['start_date'])->startOfDay());
-        }
-        if (! empty($filters['end_date'])) {
-            $query->where('assessment_date', '<=', Carbon::parse($filters['end_date'])->endOfDay());
-        }
 
         return $this->applyDefaultOrder($query, ['assessment_date' => 'desc']);
     }
