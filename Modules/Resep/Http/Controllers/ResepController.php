@@ -13,6 +13,7 @@ use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Resep\Models\PatientResepCounter;
 use Modules\Resep\Models\PatientResepDetail;
+use Modules\Resep\Models\PatientResepStatusHistory;
 use Yajra\DataTables\Facades\DataTables;
 
 /**
@@ -173,7 +174,7 @@ class ResepController extends BaseCrudController
                 if ($row->status === self::STATUS_DRAFT) {
                     $html .= '<button type="button" class="js-resep-status btn btn-sm btn-info"'
                         . ' data-modal-target="resep-status-modal"'
-                        . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
+                        . ' data-status-url="' . route($this->routeName . '.status', [$row->getRouteKey(), 'status' => 'ready']) . '"'
                         . ' data-status="ready"'
                         . ' data-status-label="' . e(__('resep.status_ready')) . '"'
                         . ' data-signed-date="' . $signedDate . '">'
@@ -182,7 +183,7 @@ class ResepController extends BaseCrudController
 
                 $html .= '<button type="button" class="js-resep-status btn btn-sm btn-success"'
                     . ' data-modal-target="resep-status-modal"'
-                    . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
+                    . ' data-status-url="' . route($this->routeName . '.status', [$row->getRouteKey(), 'status' => 'dispensed']) . '"'
                     . ' data-status="dispensed"'
                     . ' data-status-label="' . e(__('resep.status_dispensed')) . '"'
                     . ' data-dispensing-date="' . $dispensingDate . '">'
@@ -190,7 +191,7 @@ class ResepController extends BaseCrudController
 
                 $html .= '<button type="button" class="js-resep-status btn btn-sm btn-warning"'
                     . ' data-modal-target="resep-status-modal"'
-                    . ' data-status-url="' . route($this->routeName . '.status', $row->getRouteKey()) . '"'
+                    . ' data-status-url="' . route($this->routeName . '.status', [$row->getRouteKey(), 'status' => 'cancelled']) . '"'
                     . ' data-status="cancelled"'
                     . ' data-status-label="' . e(__('resep.status_cancelled')) . '">'
                     . '<i data-lucide="x-circle"></i> ' . __('resep.status_cancelled') . '</button>';
@@ -224,6 +225,7 @@ class ResepController extends BaseCrudController
         ]);
 
         $status = $request->input('status');
+        $oldStatus = $record->status;
         $data = ['status' => $status];
 
         if ($status === self::STATUS_READY) {
@@ -244,8 +246,30 @@ class ResepController extends BaseCrudController
 
         $record->update($data);
 
+        $this->recordStatusHistory($record, $oldStatus, $status);
+
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.updated'));
+    }
+
+    /**
+     * Catat perubahan status resep ke patient_resep_status_histories. Dipanggil
+     * setiap kali status berubah (aksi tombol maupun form edit) agar seluruh
+     * riwayat status tersimpan.
+     */
+    protected function recordStatusHistory($resep, ?string $fromStatus, ?string $toStatus): void
+    {
+        if ((string) $fromStatus === (string) $toStatus) {
+            return;
+        }
+
+        PatientResepStatusHistory::create([
+            'patient_resep_id' => $resep->getKey(),
+            'from_status'      => $fromStatus,
+            'to_status'        => $toStatus,
+            'changed_by'       => $this->user()?->id,
+            'changed_at'       => now(),
+        ]);
     }
 
     protected function fields(): array
@@ -466,6 +490,9 @@ class ResepController extends BaseCrudController
         DB::connection('tenant')->transaction(function () use ($request) {
             $resep = ($this->model)::create($this->saveAttributes($request));
             $this->syncDetails($resep, (array) $request->input('details', []));
+
+            // Catat status awal resep (from = null) ke riwayat status.
+            $this->recordStatusHistory($resep, null, $resep->status);
         });
 
         // Tombol "Simpan & Tambah Lagi": kembali ke halaman create.
@@ -489,10 +516,15 @@ class ResepController extends BaseCrudController
         $record = ($this->model)::where($this->routeKeyName(), $slug)->firstOrFail();
         $request->validate($this->rules($record->id) + $this->detailRules());
 
+        $oldStatus = $record->status;
+
         DB::connection('tenant')->transaction(function () use ($record, $request) {
             $record->update($this->saveAttributes($request));
             $this->syncDetails($record, (array) $request->input('details', []));
         });
+
+        // Catat perubahan status bila status berubah lewat form edit.
+        $this->recordStatusHistory($record, $oldStatus, $record->status);
 
         // Form yang menyertakan `_redirect` (mis. dashboard pasien) kembali ke asal.
         if ($target = $this->safeRedirectTarget($request)) {

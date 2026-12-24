@@ -93,7 +93,15 @@
 
             <form method="POST" action="#" data-resep-status-form class="space-y-4">
                 @csrf
-                <input type="hidden" name="status" value="">
+
+                {{-- Status yang akan diterapkan, mengikuti tombol yang diklik.
+                     Nilainya juga dibawa pada query string action (lihat
+                     data-status-url), sehingga tidak bergantung input tersembunyi. --}}
+                <div>
+                    <label class="form-label" for="resep-status-display">{{ __('common.status') }}</label>
+                    <input id="resep-status-display" type="text" readonly data-resep-status-field
+                           class="form-control bg-slate-50 text-slate-600" value="">
+                </div>
 
                 {{-- Status "Sudah Siap": ditandatangani oleh user yang login (signed_by)
                      & tanggal penyiapan (signed_date). --}}

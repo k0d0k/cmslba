@@ -78,4 +78,10 @@ class PatientResep extends Model
     {
         return $this->belongsTo(\Modules\User\Models\User::class, 'dispensing_by');
     }
+
+    /** Riwayat setiap perubahan status resep (audit). */
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(PatientResepStatusHistory::class, 'patient_resep_id');
+    }
 }

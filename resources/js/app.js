@@ -616,9 +616,9 @@ function initAppointmentStatusModal() {
 }
 
 /**
- * Modal konfirmasi status resep (tombol Diambil / Dibatalkan pada admin/resep).
- * Mengisi aksi form, status tersembunyi, label judul, dan nilai awal
- * dispensing_by/dispensing_date dari data baris yang diklik.
+ * Modal konfirmasi status resep (tombol Sudah Siap / Diserahkan / Dibatalkan
+ * pada admin/resep). Mengisi aksi form (status via query string), menampilkan
+ * status yang dipilih, serta nilai awal pengguna & tanggal dari data baris.
  */
 function initResepStatusModal() {
     document.addEventListener('click', (event) => {
@@ -629,39 +629,39 @@ function initResepStatusModal() {
         const form = modal?.querySelector('[data-resep-status-form]');
         if (!modal || !form) return;
 
-        form.action = trigger.dataset.statusUrl;
-        if (form.elements.status) form.elements.status.value = trigger.dataset.status || '';
+        // Status dibawa pada query string action (mis. .../status?status=ready)
+        // sehingga tidak bergantung pada input tersembunyi yang bisa kosong.
+        form.action = trigger.dataset.statusUrl || '#';
 
-        const label = modal.querySelector('[data-resep-status-label]');
-        if (label) label.textContent = trigger.dataset.statusLabel || '-';
-
+        const label = trigger.dataset.statusLabel || '-';
         const status = trigger.dataset.status || '';
 
-        // Kolom penyiapan (signed_by/signed_date) hanya untuk "Sudah Siap".
+        // Tampilkan status yang akan diterapkan (sesuai tombol yang diklik).
+        const statusField = modal.querySelector('[data-resep-status-field]');
+        if (statusField) statusField.value = label;
+
+        const titleLabel = modal.querySelector('[data-resep-status-label]');
+        if (titleLabel) titleLabel.textContent = label;
+
+        // Hanya tampilkan grup field yang relevan dengan status.
+        // "Sudah Siap" (ready) -> signed_by/signed_date.
         const signedFields = modal.querySelector('[data-resep-signed-fields]');
-        if (signedFields) {
-            signedFields.classList.toggle('hidden', status !== 'ready');
-        }
+        if (signedFields) signedFields.classList.toggle('hidden', status !== 'ready');
 
-        // Kolom tanggal & nama pengambil (dispensing_by/dispensing_date) hanya untuk "Diambil".
+        // "Diserahkan" (dispensed) -> dispensing_by/dispensing_date.
         const dispensingFields = modal.querySelector('[data-resep-dispensing-fields]');
-        if (dispensingFields) {
-            dispensingFields.classList.toggle('hidden', status !== 'dispensed');
-        }
+        if (dispensingFields) dispensingFields.classList.toggle('hidden', status !== 'dispensed');
 
-        // Isi nilai awal dari data baris bila tersedia.
-        if (form.elements.signed_by && trigger.dataset.signedBy) {
-            form.elements.signed_by.value = trigger.dataset.signedBy;
-        }
-        if (form.elements.signed_date && trigger.dataset.signedDate) {
-            form.elements.signed_date.value = trigger.dataset.signedDate;
-        }
-        if (form.elements.dispensing_by && trigger.dataset.dispensingBy) {
-            form.elements.dispensing_by.value = trigger.dataset.dispensingBy;
-        }
-        if (form.elements.dispensing_date && trigger.dataset.dispensingDate) {
-            form.elements.dispensing_date.value = trigger.dataset.dispensingDate;
-        }
+        // Isi nama pengguna (readonly) & tanggal dari data baris bila tersedia;
+        // bila kosong, nilai default (user login & waktu sekarang) dipertahankan.
+        const setValue = (selector, value) => {
+            const el = modal.querySelector(selector);
+            if (el && value) el.value = value;
+        };
+        setValue('#resep-signed-by', trigger.dataset.signedBy);
+        setValue('#resep-signed-date', trigger.dataset.signedDate);
+        setValue('#resep-dispensing-by', trigger.dataset.dispensingBy);
+        setValue('#resep-dispensing-date', trigger.dataset.dispensingDate);
     });
 }
 
