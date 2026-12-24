@@ -46,4 +46,10 @@ return [
     'history'          => 'Sejarah',
     'history_title'    => 'Sejarah Status Preskripsi',
     'history_empty'    => 'Tiada sejarah status lagi.',
+    'visit_no'           => 'No. Kunjungan',
+    'visit_date'         => 'Tarikh Kunjungan',
+    'service_type'       => 'Jenis Perkhidmatan',
+    'patient_number'     => 'No. Pesakit',
+    'patient_name'       => 'Nama Pesakit',
+    'patient_birth_date' => 'Tarikh Lahir',
 ];

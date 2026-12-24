@@ -643,6 +643,16 @@ function initResepStatusModal() {
         const titleLabel = modal.querySelector('[data-resep-status-label]');
         if (titleLabel) titleLabel.textContent = label;
 
+        // Info pasien & kunjungan dari data baris (JSON pada elemen pembungkus).
+        const infoWrapper = trigger.closest('[data-resep-info-json]');
+        if (infoWrapper) {
+            let info = {};
+            try { info = JSON.parse(infoWrapper.dataset.resepInfoJson || '{}') || {}; } catch (e) { info = {}; }
+            modal.querySelectorAll('[data-resep-info]').forEach((el) => {
+                el.textContent = info[el.dataset.resepInfo] || '-';
+            });
+        }
+
         // Hanya tampilkan grup field yang relevan dengan status.
         // "Sudah Siap" (ready) -> signed_by/signed_date.
         const signedFields = modal.querySelector('[data-resep-signed-fields]');

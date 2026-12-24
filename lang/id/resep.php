@@ -46,4 +46,10 @@ return [
     'history'          => 'Riwayat',
     'history_title'    => 'Riwayat Status Resep',
     'history_empty'    => 'Belum ada riwayat status.',
+    'visit_no'           => 'No. Kunjungan',
+    'visit_date'         => 'Tanggal Kunjungan',
+    'service_type'       => 'Jenis Layanan',
+    'patient_number'     => 'No. Pasien',
+    'patient_name'       => 'Nama Pasien',
+    'patient_birth_date' => 'Tanggal Lahir',
 ];

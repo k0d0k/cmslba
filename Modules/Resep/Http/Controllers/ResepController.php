@@ -126,7 +126,7 @@ class ResepController extends BaseCrudController
         $filters = $this->filters(request());
 
         $query = ($this->model)::query()
-            ->with(['pelanggan', 'appointment', 'counter'])
+            ->with(['pelanggan', 'appointment.serviceType', 'counter'])
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']));
 
         $query = $this->applyDefaultOrder($query, ['id' => 'desc']);
@@ -156,7 +156,24 @@ class ResepController extends BaseCrudController
         // Aksi: Riwayat + Edit (hanya status "Dibuat") + tombol Sudah Siap /
         // Diserahkan / Dibatalkan (modal konfirmasi). Tombol Hapus tidak ditampilkan.
         $dt->addColumn('actions', function ($row) {
-            $html = '<div class="flex flex-wrap items-center gap-2">';
+            // Info pasien & kunjungan untuk modal konfirmasi status (dikirim
+            // sebagai JSON pada elemen pembungkus agar tidak diulang per tombol).
+            $appointment = $row->appointment;
+            $patient = $row->pelanggan;
+            $visitDate = optional($appointment)->booking_date ?: optional($appointment)->starts_at;
+            $birthDate = optional($patient)->date_of_birth ?: optional($patient)->birth_date;
+
+            $info = [
+                'no_kunjungan'  => optional($appointment)->no_urut,
+                'tgl_kunjungan' => $visitDate ? Carbon::parse($visitDate)->format('d/m/Y H:i') : null,
+                'jenis_layanan' => optional(optional($appointment)->serviceType)->name,
+                'no_pasien'     => optional($patient)->patient_number,
+                'nama_pasien'   => optional($patient)->name,
+                'tgl_lahir'     => $birthDate ? Carbon::parse($birthDate)->format('d/m/Y') : null,
+            ];
+
+            $html = '<div class="flex flex-wrap items-center gap-2"'
+                . ' data-resep-info-json="' . e(json_encode($info)) . '">';
 
             // Tombol riwayat status (dapat dilihat untuk semua status).
             $html .= '<button type="button" class="js-resep-history btn btn-sm btn-secondary"'

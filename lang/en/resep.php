@@ -46,4 +46,10 @@ return [
     'history'          => 'History',
     'history_title'    => 'Prescription Status History',
     'history_empty'    => 'No status history yet.',
+    'visit_no'           => 'Visit No.',
+    'visit_date'         => 'Visit Date',
+    'service_type'       => 'Service Type',
+    'patient_number'     => 'Patient No.',
+    'patient_name'       => 'Patient Name',
+    'patient_birth_date' => 'Date of Birth',
 ];

@@ -103,6 +103,34 @@
                            class="form-control bg-slate-50 text-slate-600" value="">
                 </div>
 
+                {{-- Info pasien & kunjungan (diisi dari data baris oleh JS). --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-slate-50 p-3 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.visit_no') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="no_kunjungan">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.visit_date') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="tgl_kunjungan">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.service_type') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="jenis_layanan">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.patient_number') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="no_pasien">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.patient_name') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="nama_pasien">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.patient_birth_date') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="tgl_lahir">-</div>
+                    </div>
+                </div>
+
                 {{-- Status "Sudah Siap": ditandatangani oleh user yang login (signed_by)
                      & tanggal penyiapan (signed_date). --}}
                 <div data-resep-signed-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
