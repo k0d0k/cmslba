@@ -185,6 +185,34 @@
                 <button type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none" data-modal-close>&times;</button>
             </div>
 
+            {{-- Info pasien & kunjungan (diisi dari data baris oleh JS). --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-slate-50 p-3 text-sm mb-4">
+                <div>
+                    <div class="text-xs text-slate-400">{{ __('resep.visit_no') }}</div>
+                    <div class="font-medium text-slate-700" data-resep-info="no_kunjungan">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">{{ __('resep.visit_date') }}</div>
+                    <div class="font-medium text-slate-700" data-resep-info="tgl_kunjungan">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">{{ __('resep.service_type') }}</div>
+                    <div class="font-medium text-slate-700" data-resep-info="jenis_layanan">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">{{ __('resep.patient_number') }}</div>
+                    <div class="font-medium text-slate-700" data-resep-info="no_pasien">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">{{ __('resep.patient_name') }}</div>
+                    <div class="font-medium text-slate-700" data-resep-info="nama_pasien">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">{{ __('resep.patient_birth_date') }}</div>
+                    <div class="font-medium text-slate-700" data-resep-info="tgl_lahir">-</div>
+                </div>
+            </div>
+
             <div data-resep-history-body class="max-h-[60vh] overflow-y-auto pr-1">
                 <p class="text-sm text-slate-400">{{ __('resep.history_empty') }}</p>
             </div>

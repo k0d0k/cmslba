@@ -696,6 +696,16 @@ function initResepHistoryModal() {
         const body = modal?.querySelector('[data-resep-history-body]');
         if (!modal || !body) return;
 
+        // Info pasien & kunjungan dari data baris (JSON pada elemen pembungkus).
+        const infoWrapper = trigger.closest('[data-resep-info-json]');
+        if (infoWrapper) {
+            let info = {};
+            try { info = JSON.parse(infoWrapper.dataset.resepInfoJson || '{}') || {}; } catch (e) { info = {}; }
+            modal.querySelectorAll('[data-resep-info]').forEach((el) => {
+                el.textContent = info[el.dataset.resepInfo] || '-';
+            });
+        }
+
         body.innerHTML = '';
         fetch(trigger.dataset.historyUrl, { headers: { Accept: 'application/json' } })
             .then((res) => res.json())
