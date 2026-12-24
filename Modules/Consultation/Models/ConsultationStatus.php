@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Master status konsultasi pada database mitra (tenant).
- * Contoh isi: Terjadwal, Sedang Berlangsung, Selesai, Dibatalkan.
+ * Contoh isi: Terjadwal, Sedang Berlangsung, Selesai, Pemeriksaan LBA, Dibatalkan.
  */
 class ConsultationStatus extends Model
 {

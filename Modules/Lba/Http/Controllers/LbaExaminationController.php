@@ -52,7 +52,7 @@ class LbaExaminationController extends BaseCrudController
     /** id jenis layanan janji temu "Pemeriksaan LBA" (appointments_service_type). */
     protected const EXAM_SERVICE_TYPE_ID = 2;
 
-    /** id status konsultasi yang ikut menampilkan janji temu di sini (consultation_status). */
+    /** id status konsultasi "Pemeriksaan LBA" yang ikut menampilkan janji temu di sini (consultation_status). */
     protected const CONSULTATION_STATUS_ID = 4;
 
     /** id status janji temu "Hadir" (appointments_status). */
@@ -102,7 +102,7 @@ class LbaExaminationController extends BaseCrudController
     /**
      * Query janji temu yang ditampilkan pada menu Pemeriksaan LBA:
      * - jenis layanan "Pemeriksaan LBA" (service_type_id = 2), ATAU
-     * - memiliki konsultasi dengan status = 4 (consultation_status),
+     * - memiliki konsultasi berstatus "Pemeriksaan LBA" (status = 4, consultation_status),
      * dengan semua status janji temu, dibatasi sesuai role pengguna + filter index.
      */
     protected function query()
