@@ -882,50 +882,122 @@ function initIconPickers(root = document) {
 window.initIconPickers = initIconPickers;
 
 /**
- * Editor teks kaya (TinyMCE) untuk textarea bertanda `.js-richtext`
- * (mis. field "Jawaban" pada Product Knowledge). Skrip TinyMCE dimuat dari
- * CDN secara lazy — hanya saat halaman memang memiliki editor — agar tidak
- * membebani halaman lain. Sebelum form dikirim, isi editor disinkronkan
- * kembali ke textarea sehingga nilainya ikut ter-submit.
+ * Komponen Visual WYSIWYG untuk textarea bertanda `.js-richtext`
+ * (mis. field "Teks Laporan" pada Template Resep dan field "Jawaban" pada
+ * Product Knowledge). Editor dibuat mandiri — tanpa dependensi CDN — memakai
+ * `contenteditable` + `document.execCommand`, dilengkapi toolbar visual.
+ * Textarea asli disembunyikan; isi editor disinkronkan ke textarea setiap kali
+ * berubah dan sebelum form dikirim, sehingga nilainya tetap ter-submit.
  */
 function initRichText() {
     const textareas = document.querySelectorAll('textarea.js-richtext');
     if (!textareas.length || window.__richTextBooted) return;
     window.__richTextBooted = true;
 
-    const initEditors = () => {
-        if (!window.tinymce) return;
-        window.tinymce.init({
-            selector: 'textarea.js-richtext',
-            height: 420,
-            menubar: 'edit insert format table view',
-            plugins: 'lists link image media table code fullscreen preview wordcount',
-            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | '
-                + 'alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | '
-                + 'link image media table | code fullscreen preview',
-            branding: false,
-            promotion: false,
-            convert_urls: false,
-            content_style: 'body { font-family: inherit; font-size: 14px; }',
-            setup: (editor) => {
-                editor.on('change keyup', () => editor.save());
-            },
-        });
-    };
-
-    if (window.tinymce) {
-        initEditors();
-        return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js';
-    script.referrerPolicy = 'origin';
-    script.onload = initEditors;
-    document.head.appendChild(script);
+    textareas.forEach((textarea) => buildRichTextEditor(textarea));
 }
 
 window.initRichText = initRichText;
+
+/** Bangun satu komponen editor teks kaya untuk sebuah textarea `.js-richtext`. */
+function buildRichTextEditor(textarea) {
+    if (textarea.dataset.richtextReady) return;
+    textarea.dataset.richtextReady = '1';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'richtext';
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'richtext-toolbar';
+
+    const buttons = [
+        { cmd: 'undo', label: 'undo', title: 'Batalkan' },
+        { cmd: 'redo', label: 'redo', title: 'Ulangi' },
+        { sep: true },
+        { cmd: 'bold', label: 'B', title: 'Tebal', style: 'font-weight:700' },
+        { cmd: 'italic', label: 'I', title: 'Miring', style: 'font-style:italic' },
+        { cmd: 'underline', label: 'U', title: 'Garis bawah', style: 'text-decoration:underline' },
+        { cmd: 'strikeThrough', label: 'S', title: 'Coret', style: 'text-decoration:line-through' },
+        { sep: true },
+        { cmd: 'formatBlock', value: 'h2', label: 'H2', title: 'Judul 2' },
+        { cmd: 'formatBlock', value: 'h3', label: 'H3', title: 'Judul 3' },
+        { cmd: 'formatBlock', value: 'p', label: 'Paragraf', title: 'Paragraf' },
+        { cmd: 'formatBlock', value: 'blockquote', label: 'Kutipan', title: 'Kutipan' },
+        { sep: true },
+        { cmd: 'insertUnorderedList', label: '\u2022', title: 'Daftar butir' },
+        { cmd: 'insertOrderedList', label: '1.', title: 'Daftar bernomor' },
+        { sep: true },
+        { cmd: 'createLink', label: 'Tautan', title: 'Sisipkan tautan' },
+        { cmd: 'unlink', label: 'Putus', title: 'Hapus tautan' },
+        { sep: true },
+        { cmd: 'removeFormat', label: 'Bersih', title: 'Hapus format' },
+    ];
+
+    buttons.forEach((b) => {
+        if (b.sep) {
+            const sep = document.createElement('span');
+            sep.className = 'richtext-sep';
+            toolbar.appendChild(sep);
+            return;
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.cmd = b.cmd;
+        if (b.value) btn.dataset.value = b.value;
+        btn.title = b.title;
+        btn.textContent = b.label;
+        if (b.style) btn.setAttribute('style', b.style);
+        toolbar.appendChild(btn);
+    });
+
+    const area = document.createElement('div');
+    area.className = 'richtext-area';
+    area.setAttribute('contenteditable', 'true');
+    area.innerHTML = textarea.value || '';
+
+    const sync = () => { textarea.value = area.innerHTML; };
+
+    // Pertahankan seleksi di dalam area saat tombol toolbar ditekan.
+    toolbar.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button[data-cmd]')) e.preventDefault();
+    });
+
+    toolbar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-cmd]');
+        if (!btn) return;
+
+        const cmd = btn.dataset.cmd;
+        const value = btn.dataset.value;
+
+        area.focus();
+
+        if (cmd === 'createLink') {
+            const url = window.prompt('URL', 'https://');
+            if (url) document.execCommand('createLink', false, url);
+        } else if (cmd === 'removeFormat') {
+            document.execCommand('removeFormat');
+            document.execCommand('formatBlock', false, 'p');
+        } else if (cmd === 'formatBlock') {
+            document.execCommand('formatBlock', false, '<' + value + '>');
+        } else {
+            document.execCommand(cmd, false, value || null);
+        }
+
+        sync();
+    });
+
+    area.addEventListener('input', sync);
+    area.addEventListener('blur', sync);
+
+    const form = textarea.closest('form');
+    if (form) form.addEventListener('submit', sync);
+
+    textarea.style.display = 'none';
+    textarea.parentNode.insertBefore(wrapper, textarea);
+    wrapper.appendChild(toolbar);
+    wrapper.appendChild(area);
+}
 
 /**
  * Editor website/frontpage: tab bahasa + baris berulang (layanan/fitur/FAQ/media).
