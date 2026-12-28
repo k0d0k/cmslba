@@ -50,7 +50,7 @@
             <tbody>
                 @forelse($assessmentResults as $r)
                     <tr>
-                        <td>{{ optional($r->itemPemeriksaan)->name ?: '-' }}</td>
+                        <td>{{ optional($r->itemPemeriksaan)->translatedName() ?: '-' }}</td>
                         <td style="text-align: center; text-transform: uppercase;">{{ $r->result ?: '-' }}</td>
                         <td class="appointment-report-note">{{ $r->note ?: '-' }}</td>
                         <td>{{ optional($r->staffUser)->name ?: '-' }}</td>

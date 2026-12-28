@@ -286,6 +286,8 @@ class ItemPemeriksaanSeeder extends Seeder
             foreach ($rows as $row) {
                 // Kolom `short` belum diisi pada data awal; default sementara memakai id.
                 $row['short'] ??= (string) $row['id'];
+                // Terjemahan bahasa Indonesia diisi dari nama lama.
+                $row['name_id'] ??= $row['name'];
 
                 DB::table('item_pemeriksaans')->updateOrInsert(
                     ['id' => $row['id']],

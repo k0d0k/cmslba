@@ -358,7 +358,7 @@
                         <tbody>
                             @foreach($assessmentResults as $r)
                                 <tr>
-                                    <td>{{ optional($r->itemPemeriksaan)->name ?: '-' }}</td>
+                                    <td>{{ optional($r->itemPemeriksaan)->translatedName() ?: '-' }}</td>
                                     <td class="lba-rv-center">
                                         @if($r->result)
                                             <span class="lba-rv-badge lba-rv-badge--{{ $r->result }}">{{ $r->result }}</span>

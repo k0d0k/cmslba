@@ -1608,7 +1608,7 @@
                     <select class="js-select2 lba-ws__input" id="lba-ws-result-indicator" data-ws-result-indicator data-placeholder="{{ __('lba.ws_results_search_indicator_placeholder') }}">
                         <option value="">&nbsp;</option>
                         @foreach($itemPemeriksaans as $ip)
-                            <option value="{{ $ip->id }}">{{ $ip->name }}</option>
+                            <option value="{{ $ip->id }}">{{ $ip->translatedName() }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -1687,7 +1687,7 @@
                              data-rate-date="{{ optional($r->rate_date)->format('d/m/Y H:i') }}"
                              data-note="{{ $r->note }}">
                             <div class="lba-ws__result-head">
-                                <span class="lba-ws__result-name">{{ optional($r->itemPemeriksaan)->name ?: '-' }}</span>
+                                <span class="lba-ws__result-name">{{ optional($r->itemPemeriksaan)->translatedName() ?: '-' }}</span>
                                 @if($r->result)
                                     <span class="lba-ws__badge-result" data-value="{{ $r->result }}">{{ $r->result }}</span>
                                 @endif

@@ -16,7 +16,11 @@ class ItemPemeriksaanController extends BaseCrudController
     protected string $menuKey = 'item_pemeriksaans';
     protected bool $hasCabang = false;
     protected array $fields = [
-        ['name' => 'name', 'type' => 'string', 'label' => 'Item Pemeriksaan', 'nullable' => false],
+        // Nama indikator dalam 3 bahasa (id/en/ms). Terjemahan Indonesia wajib
+        // diisi; dua lainnya opsional (fallback ke Indonesia bila kosong).
+        ['name' => 'name_id', 'type' => 'string', 'label' => 'Item Pemeriksaan (ID)', 'nullable' => false],
+        ['name' => 'name_en', 'type' => 'string', 'label' => 'Item Pemeriksaan (EN)', 'nullable' => true, 'hide_in_table' => true],
+        ['name' => 'name_ms', 'type' => 'string', 'label' => 'Item Pemeriksaan (MS)', 'nullable' => true, 'hide_in_table' => true],
         ['name' => 'short', 'type' => 'integer', 'label' => 'Short', 'nullable' => false],
         [
                 'name' => 'is_active',

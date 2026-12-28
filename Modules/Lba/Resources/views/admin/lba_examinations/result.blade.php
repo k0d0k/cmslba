@@ -436,7 +436,7 @@
                                     <tbody>
                                         @foreach($assessmentResults as $r)
                                             <tr class="border-t border-slate-100 align-top">
-                                                <td class="px-3 py-2 font-medium text-slate-700">{{ optional($r->itemPemeriksaan)->name ?: '-' }}</td>
+                                                <td class="px-3 py-2 font-medium text-slate-700">{{ optional($r->itemPemeriksaan)->translatedName() ?: '-' }}</td>
                                                 <td class="px-3 py-2">
                                                     @if($r->result)
                                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase

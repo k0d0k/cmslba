@@ -481,7 +481,7 @@ class LbaAssessmentController extends BaseCrudController
                 'assessments_id'      => $result->assessments_id,
                 'examinations_id'     => $result->examinations_id,
                 'item_pemeriksaans_id' => $result->item_pemeriksaans_id,
-                'item_pemeriksaan_name' => optional($result->itemPemeriksaan)->name,
+                'item_pemeriksaan_name' => optional($result->itemPemeriksaan)->translatedName(),
                 'result'              => $result->result,
                 'rate'                => (int) $result->rate,
                 'rate_by'             => $result->rate_by,
@@ -721,7 +721,7 @@ class LbaAssessmentController extends BaseCrudController
 
         $resultLines = [];
         foreach ($results as $r) {
-            $resultLines[] = '- ' . (optional($r->itemPemeriksaan)->name ?: ('#' . $r->item_pemeriksaans_id))
+            $resultLines[] = '- ' . (optional($r->itemPemeriksaan)->translatedName() ?: ('#' . $r->item_pemeriksaans_id))
                 . ' | ' . __('lba.ws_results_result') . ': ' . ($r->result ?: '-')
                 . ' | ' . __('lba.ws_results_note') . ': ' . ($r->note ?: '-');
         }
