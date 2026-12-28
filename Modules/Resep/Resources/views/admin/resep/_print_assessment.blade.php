@@ -41,19 +41,19 @@
         <table class="appointment-report-table">
             <thead>
                 <tr>
-                    <th style="width: auto;">{{ __('lba.ws_results_search_indicator') }}</th>
+                    <th style="width: 2.5rem;">{{ __('lba.ws_results_no') }}</th>
+                    <th style="width: auto;">{{ __('lba.ws_results_indicator') }}</th>
                     <th style="width: 6rem;">{{ __('lba.ws_results_result') }}</th>
                     <th style="width: 14rem;">{{ __('lba.ws_results_note') }}</th>
-                    <th style="width: 8rem;">{{ __('common.staff') }}</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($assessmentResults as $r)
                     <tr>
+                        <td style="text-align: center;">{{ $loop->iteration }}</td>
                         <td>{{ optional($r->itemPemeriksaan)->translatedName() ?: '-' }}</td>
                         <td style="text-align: center; text-transform: uppercase;">{{ $r->result ?: '-' }}</td>
                         <td class="appointment-report-note">{{ $r->note ?: '-' }}</td>
-                        <td>{{ optional($r->staffUser)->name ?: '-' }}</td>
                     </tr>
                 @empty
                     <tr>

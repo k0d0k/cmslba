@@ -222,6 +222,8 @@ return [
     'ws_results_no_assessment'      => 'Tanpa asesmen',
     'ws_results_search_indicator'   => 'Cari Indikator',
     'ws_results_search_indicator_placeholder' => 'Ketik nama indikator untuk mencari...',
+    'ws_results_no'                 => 'Nomor',
+    'ws_results_indicator'          => 'Indikator',
     'ws_results_result'             => 'Hasil',
     'ws_results_color_hijau'        => 'Hijau',
     'ws_results_color_kuning'       => 'Kuning',

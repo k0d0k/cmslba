@@ -222,6 +222,8 @@ return [
     'ws_results_no_assessment'      => 'No assessment',
     'ws_results_search_indicator'   => 'Search Indicator',
     'ws_results_search_indicator_placeholder' => 'Type indicator name to search...',
+    'ws_results_no'                 => 'No.',
+    'ws_results_indicator'          => 'Indicator',
     'ws_results_result'             => 'Result',
     'ws_results_color_hijau'        => 'Green',
     'ws_results_color_kuning'       => 'Yellow',
