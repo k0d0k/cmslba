@@ -111,6 +111,11 @@
             @if($appointment)
                 <input type="hidden" name="appointment_id" value="{{ $appointment->getKey() }}">
                 <input type="hidden" name="pelanggan_id" value="{{ $appointment->pelanggan_id ?: $appointment->patient_id }}">
+                {{-- Form dibuka dari Antrian Resep (Buat Resep): setelah simpan
+                     langsung diarahkan kembali ke halaman Antrian Resep. --}}
+                @unless($record)
+                    <input type="hidden" name="_redirect" value="{{ route('admin.resep_queue.index') }}">
+                @endunless
             @endif
 
             @foreach($fields as $f)

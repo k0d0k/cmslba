@@ -1333,6 +1333,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-13 00:00:00',
     'updated_at' => '2026-12-13 00:00:00',
   ),
+  63 => 
+  array (
+    'id' => 67,
+    'parent_id' => 7,
+    'key' => 'resep_template',
+    'title' => '{"en": "Prescription Template", "id": "Template Resep", "ms": "Templat Preskripsi"}',
+    'icon' => 'receipt-text',
+    'type' => 'link',
+    'route_name' => 'admin.resep_template.index',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 6,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => NULL,
+    'created_at' => '2026-12-28 00:00:00',
+    'updated_at' => '2026-12-28 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

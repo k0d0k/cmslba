@@ -150,6 +150,12 @@ class ResepQueueController extends BaseCrudController
             ->addSelect(['resep_id' => PatientResep::query()
                 ->select('id')
                 ->whereColumn('appointment_id', 'appointments.id')
+                ->limit(1)])
+            // uuid resep (route key) untuk tombol aksi status (Sudah Siap /
+            // Diserahkan / Dibatalkan) dan tombol Print Resep.
+            ->addSelect(['resep_uuid' => PatientResep::query()
+                ->select('uuid')
+                ->whereColumn('appointment_id', 'appointments.id')
                 ->limit(1)]);
 
         return $this->applyDefaultOrder($query, ['booking_date' => 'desc']);
@@ -294,15 +300,81 @@ class ResepQueueController extends BaseCrudController
         $dt->filterColumn('service_type_id', fn ($q, $kw) => $q->whereHas('serviceType', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         // Staf berada pada database pusat (users) → tak dipakai; tetap disediakan bila perlu.
 
-        // Aksi: resep sudah dibuat → "Lihat Resep"; belum ada → "Buat Resep".
+        // Aksi per baris. Belum ada resep → "Buat Resep"; sudah ada resep →
+        // tombol status (sesuai patient_resep.status) + Print Resep.
+        //   - draft : hanya tombol "Sudah Siap".
+        //   - ready : tombol "Diserahkan", "Dibatalkan", dan "Print Resep".
+        //   - lain  : resep final (diserahkan/dibatalkan) → hanya "Print Resep".
         $dt->addColumn('actions', function ($row) {
-            if (! empty($row->resep_id)) {
-                return '<a href="' . route('admin.resep.show', $row->resep_id) . '" class="btn btn-sm btn-secondary">'
-                    . '<i data-lucide="eye"></i> ' . __('resep.view_resep') . '</a>';
+            if (empty($row->resep_uuid)) {
+                return '<a href="' . route('admin.resep.create', ['appointment' => $row->getRouteKey()]) . '" class="btn btn-sm btn-primary">'
+                    . '<i data-lucide="ticket"></i> ' . __('resep.create_resep') . '</a>';
             }
 
-            return '<a href="' . route('admin.resep.create', ['appointment' => $row->getRouteKey()]) . '" class="btn btn-sm btn-primary">'
-                . '<i data-lucide="ticket"></i> ' . __('resep.create_resep') . '</a>';
+            $status = (string) ($row->resep_status ?? '');
+            $uuid = $row->resep_uuid;
+
+            // Info pasien & kunjungan untuk modal konfirmasi status (JSON pada
+            // elemen pembungkus agar tidak diulang per tombol).
+            $patient = $row->patient;
+            $visitDate = optional($row)->booking_date ?: optional($row)->starts_at;
+            $birthDate = optional($patient)->date_of_birth ?: optional($patient)->birth_date;
+
+            $info = [
+                'no_kunjungan'  => optional($row)->no_urut,
+                'tgl_kunjungan' => $visitDate ? Carbon::parse($visitDate)->format('d/m/Y H:i') : null,
+                'jenis_layanan' => optional(optional($row)->serviceType)->name,
+                'no_pasien'     => optional($patient)->patient_number,
+                'nama_pasien'   => optional($patient)->name,
+                'tgl_lahir'     => $birthDate ? Carbon::parse($birthDate)->format('d/m/Y') : null,
+            ];
+
+            // Setelah aksi status tersimpan, kembali ke halaman Antrian Resep.
+            $redirect = route('admin.resep_queue.index');
+
+            // URL aksi status (membawa status pada query string & tujuan kembali).
+            $statusUrl = fn (string $status) => route('admin.resep.status', [
+                $uuid, 'status' => $status, '_redirect' => $redirect,
+            ]);
+
+            $html = '<div class="flex flex-wrap items-center gap-2"'
+                . ' data-resep-info-json="' . e(json_encode($info)) . '">';
+
+            if ($status === 'draft') {
+                // "Sudah Siap": catat signed_by/signed_date oleh user yang login.
+                $html .= '<button type="button" class="js-resep-status btn btn-sm btn-info"'
+                    . ' data-modal-target="resep-status-modal"'
+                    . ' data-status-url="' . $statusUrl('ready') . '"'
+                    . ' data-status="ready"'
+                    . ' data-status-label="' . e(__('resep.status_ready')) . '">'
+                    . '<i data-lucide="check-circle"></i> ' . __('resep.status_ready') . '</button>';
+            } elseif ($status === 'ready') {
+                // "Diserahkan": catat dispensing_by/dispensing_date.
+                $html .= '<button type="button" class="js-resep-status btn btn-sm btn-success"'
+                    . ' data-modal-target="resep-status-modal"'
+                    . ' data-status-url="' . $statusUrl('dispensed') . '"'
+                    . ' data-status="dispensed"'
+                    . ' data-status-label="' . e(__('resep.status_dispensed')) . '">'
+                    . '<i data-lucide="package-check"></i> ' . __('resep.status_dispensed') . '</button>';
+
+                // "Dibatalkan".
+                $html .= '<button type="button" class="js-resep-status btn btn-sm btn-warning"'
+                    . ' data-modal-target="resep-status-modal"'
+                    . ' data-status-url="' . $statusUrl('cancelled') . '"'
+                    . ' data-status="cancelled"'
+                    . ' data-status-label="' . e(__('resep.status_cancelled')) . '">'
+                    . '<i data-lucide="x-circle"></i> ' . __('resep.status_cancelled') . '</button>';
+            }
+
+            // Print Resep (template A4) — aktif saat resep sudah siap.
+            if ($status === 'ready' || $status === 'dispensed' || $status === 'cancelled') {
+                $html .= '<a href="' . route('admin.resep.print', $uuid) . '" target="_blank" class="btn btn-sm btn-secondary">'
+                    . '<i data-lucide="printer"></i> ' . __('resep.print_resep') . '</a>';
+            }
+
+            $html .= '</div>';
+
+            return $html;
         });
 
         $dt->rawColumns(['actions']);

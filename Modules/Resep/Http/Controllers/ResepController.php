@@ -14,6 +14,7 @@ use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Resep\Models\PatientResepCounter;
 use Modules\Resep\Models\PatientResepDetail;
 use Modules\Resep\Models\PatientResepStatusHistory;
+use Modules\Resep\Services\ResepTemplateService;
 use Yajra\DataTables\Facades\DataTables;
 
 /**
@@ -272,6 +273,12 @@ class ResepController extends BaseCrudController
 
         $this->recordStatusHistory($record, $oldStatus, $status, $request->input('note'));
 
+        // Bila aksi dipicu dari halaman lain (mis. Antrian Resep) yang menyertakan
+        // `_redirect`, kembalikan pengguna ke halaman asal.
+        if ($target = $this->safeRedirectTarget($request)) {
+            return redirect()->to($target)->with('success', __('messages.updated'));
+        }
+
         return redirect()->route($this->routeName . '.index')
             ->with('success', __('messages.updated'));
     }
@@ -515,6 +522,32 @@ class ResepController extends BaseCrudController
             'appointment' => $appointment,
             'patient'     => $patient,
             'counter'     => $counter,
+        ]);
+    }
+
+    /**
+     * Cetak resep (template A4) memakai konfigurasi Template Resep milik mitra.
+     * Dibuka dari tombol "Print Resep" pada halaman Antrian Resep.
+     */
+    public function print($slug)
+    {
+        $this->authorizeAbility('view');
+
+        $record = ($this->model)::with([
+            'details.brand',
+            'pelanggan',
+            'signedBy', 'dispensingBy',
+            'counter',
+            'appointment.patient', 'appointment.serviceType',
+        ])->where($this->routeKeyName(), $slug)->firstOrFail();
+
+        return view('resep::admin.resep.print', [
+            'routeName' => $this->routeName,
+            'title'     => __('resep.print_title'),
+            'resep'     => $record,
+            'config'    => ResepTemplateService::config(),
+            'mitra'     => $this->currentMitra(),
+            'cabang'    => $this->currentCabang(),
         ]);
     }
 

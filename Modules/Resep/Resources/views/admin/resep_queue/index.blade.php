@@ -136,4 +136,101 @@
             </table>
         </div>
     </div>
+
+    {{-- Modal konfirmasi status resep (Sudah Siap / Diserahkan / Dibatalkan),
+         sama seperti pada halaman admin/resep. --}}
+    <div id="resep-status-modal" class="modal-overlay" data-modal>
+        <div class="modal-box w-full max-w-lg">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    {{ __('resep.status_confirm_title') }} &ndash;
+                    <span data-resep-status-label>-</span>
+                </h3>
+                <button type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none" data-modal-close>&times;</button>
+            </div>
+
+            <form method="POST" action="#" data-resep-status-form class="space-y-4">
+                @csrf
+
+                {{-- Status yang akan diterapkan, mengikuti tombol yang diklik.
+                     Nilainya juga dibawa pada query string action (lihat
+                     data-status-url), sehingga tidak bergantung input tersembunyi. --}}
+                <div>
+                    <label class="form-label" for="resep-status-display">{{ __('common.status') }}</label>
+                    <input id="resep-status-display" type="text" readonly data-resep-status-field
+                           class="form-control bg-slate-50 text-slate-600" value="">
+                </div>
+
+                {{-- Info pasien & kunjungan (diisi dari data baris oleh JS). --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-slate-50 p-3 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.visit_no') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="no_kunjungan">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.visit_date') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="tgl_kunjungan">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.service_type') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="jenis_layanan">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.patient_number') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="no_pasien">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.patient_name') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="nama_pasien">-</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">{{ __('resep.patient_birth_date') }}</div>
+                        <div class="font-medium text-slate-700" data-resep-info="tgl_lahir">-</div>
+                    </div>
+                </div>
+
+                {{-- Status "Sudah Siap": ditandatangani oleh user yang login (signed_by)
+                     & tanggal penyiapan (signed_date). --}}
+                <div data-resep-signed-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
+                    <div>
+                        <label class="form-label" for="resep-signed-by">{{ __('resep.signed_by') }}</label>
+                        <input id="resep-signed-by" type="text" class="form-control bg-slate-50 text-slate-600"
+                               value="{{ auth()->user()?->name }}" readonly>
+                    </div>
+                    <div>
+                        <label class="form-label" for="resep-signed-date">{{ __('resep.signed_date') }}</label>
+                        <input id="resep-signed-date" type="datetime-local" name="signed_date"
+                               class="form-control" value="{{ now()->format('Y-m-d\TH:i') }}">
+                    </div>
+                </div>
+
+                {{-- Status "Diserahkan": diserahkan oleh user yang login (dispensing_by)
+                     & tanggal penyerahan (dispensing_date). --}}
+                <div data-resep-dispensing-fields class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden">
+                    <div>
+                        <label class="form-label" for="resep-dispensing-by">{{ __('resep.dispensing_by') }}</label>
+                        <input id="resep-dispensing-by" type="text" class="form-control bg-slate-50 text-slate-600"
+                               value="{{ auth()->user()?->name }}" readonly>
+                    </div>
+                    <div>
+                        <label class="form-label" for="resep-dispensing-date">{{ __('resep.dispensing_date') }}</label>
+                        <input id="resep-dispensing-date" type="datetime-local" name="dispensing_date"
+                               class="form-control" value="{{ now()->format('Y-m-d\TH:i') }}">
+                    </div>
+                </div>
+
+                {{-- Catatan status: ditampilkan untuk "Diserahkan" & "Dibatalkan". --}}
+                <div data-resep-note-fields class="hidden">
+                    <label class="form-label" for="resep-status-note">{{ __('common.note') }}</label>
+                    <textarea id="resep-status-note" name="note" rows="2" maxlength="5000"
+                              class="form-control" placeholder="{{ __('resep.status_note_placeholder') }}"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn btn-secondary" data-modal-close>{{ __('common.cancel') }}</button>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="check"></i> {{ __('resep.status_confirm_button') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
