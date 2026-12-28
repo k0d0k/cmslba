@@ -63,6 +63,8 @@ return [
     'template_sections'          => 'Bagian yang Ditampilkan',
     'template_preview'           => 'Pratinjau Lembar A4',
     'template_field_title'       => 'Judul',
+    'template_field_report'      => 'Teks Laporan (di atas daftar obat)',
+    'template_field_report_hint' => 'Teks ini dicetak di atas daftar obat. Mendukung format teks kaya.',
     'template_field_header_note' => 'Catatan Header',
     'template_field_footer_note' => 'Catatan Footer',
     'template_show_logo'         => 'Tampilkan Logo',

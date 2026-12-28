@@ -54,6 +54,12 @@
                                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
+                            <div class="sm:col-span-2">
+                                <label class="form-label" for="report-html-{{ $locale }}">{{ __('resep.template_field_report') }}</label>
+                                <textarea id="report-html-{{ $locale }}" name="report_html_{{ $locale }}" rows="6"
+                                          class="form-control js-richtext">{{ old('report_html_' . $locale, $config['report_html_' . $locale] ?? '') }}</textarea>
+                                <p class="text-xs text-slate-400 mt-1">{{ __('resep.template_field_report_hint') }}</p>
+                            </div>
                             <div>
                                 <label class="form-label" for="header-note-{{ $locale }}">{{ __('resep.template_field_header_note') }}</label>
                                 <input id="header-note-{{ $locale }}" type="text" name="header_note_{{ $locale }}" maxlength="255"
@@ -101,10 +107,12 @@
         <div class="card-body overflow-x-auto bg-slate-100">
             <div class="appointment-report-wrapper" style="max-width: 210mm; margin: 0 auto; background: #fff;">
                 @include('resep::admin.resep._print_sheet', [
-                    'config' => $preview['config'],
-                    'resep'  => $preview['resep'],
-                    'mitra'  => $preview['mitra'],
-                    'cabang' => $preview['cabang'],
+                    'config'            => $preview['config'],
+                    'resep'             => $preview['resep'],
+                    'mitra'             => $preview['mitra'],
+                    'cabang'            => $preview['cabang'],
+                    'assessmentResults' => $preview['assessmentResults'],
+                    'totalIndicators'   => $preview['totalIndicators'],
                 ])
             </div>
         </div>

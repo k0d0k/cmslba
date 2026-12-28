@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Modules\Brand\Models\Brand;
 use Modules\Cabang\Models\Cabang;
+use Modules\ItemPemeriksaan\Models\ItemPemeriksaan;
+use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Modules\Mitra\Models\Mitra;
@@ -13,6 +15,7 @@ use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Resep\Models\PatientResep;
 use Modules\Resep\Models\PatientResepDetail;
 use Modules\Resep\Services\ResepTemplateService;
+use Modules\User\Models\User;
 
 /**
  * Menu Template Resep (grup Data Master).
@@ -81,6 +84,7 @@ class ResepTemplateController extends Controller
         foreach (ResepTemplateService::LOCALES as $locale) {
             $rules['title_' . $locale] = ['required', 'string', 'max:80'];
             $rules['header_note_' . $locale] = ['nullable', 'string', 'max:255'];
+            $rules['report_html_' . $locale] = ['nullable', 'string', 'max:20000'];
             $rules['footer_note_' . $locale] = ['nullable', 'string', 'max:255'];
         }
 
@@ -136,11 +140,33 @@ class ResepTemplateController extends Controller
         });
         $resep->setRelation('details', $details);
 
+        // Contoh hasil asesmen indikator (halaman kedua) — hanya untuk pratinjau,
+        // tidak disimpan. Strukturnya mengikuti hasil asesmen pada
+        // admin/lba_examinations/{id}/result bagian 7.
+        $staffName = auth()->user()?->name;
+        $assessmentResults = collect([
+            ['name' => 'ASAM URAT (GOUT)', 'result' => 'hijau', 'note' => ''],
+            ['name' => 'KOLESTROL (LDL)', 'result' => 'kuning', 'note' => 'Perlu pemantauan.'],
+            ['name' => 'DIABETES (GULA) BIBIT GULA', 'result' => 'merah', 'note' => 'Di atas rentang normal.'],
+        ])->map(function (array $row) use ($staffName) {
+            $result = new LbaAssessmentResult([
+                'result' => $row['result'],
+                'note'   => $row['note'],
+                'rate'   => true,
+            ]);
+            $result->setRelation('itemPemeriksaan', new ItemPemeriksaan(['name' => $row['name']]));
+            $result->setRelation('staffUser', new User(['name' => $staffName]));
+
+            return $result;
+        });
+
         return [
-            'config' => $config,
-            'resep'  => $resep,
-            'mitra'  => $this->currentMitra(),
-            'cabang' => $this->currentCabang(),
+            'config'            => $config,
+            'resep'             => $resep,
+            'mitra'             => $this->currentMitra(),
+            'cabang'            => $this->currentCabang(),
+            'assessmentResults' => $assessmentResults,
+            'totalIndicators'   => 30,
         ];
     }
 

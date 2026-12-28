@@ -10,6 +10,7 @@
     $title = ResepTemplateService::pick($config, 'title');
     $headerNote = ResepTemplateService::pick($config, 'header_note');
     $footerNote = ResepTemplateService::pick($config, 'footer_note');
+    $reportHtml = ResepTemplateService::pick($config, 'report_html');
 
     $waktuOptions = (array) __('resep.waktu_minum_options');
     $saatOptions = (array) __('resep.saat_minum_options');
@@ -115,6 +116,13 @@
         </table>
     </div>
 
+    {{-- Teks laporan bebas (rich text) — ditampilkan di atas daftar obat. --}}
+    @if($reportHtml !== '')
+        <section class="appointment-report-branch">
+            <div class="js-richtext-view">{!! $reportHtml !!}</div>
+        </section>
+    @endif
+
     {{-- Rincian obat. --}}
     <section class="appointment-report-branch">
         <div class="appointment-report-branch-title">
@@ -196,3 +204,11 @@
         <p class="appointment-report-total" style="text-align: center;">{{ $footerNote }}</p>
     @endif
 </article>
+
+{{-- Halaman kedua: hasil asesmen indikator (jika ada). --}}
+@if(!empty($assessmentResults) && $assessmentResults->isNotEmpty())
+    @include('resep::admin.resep._print_assessment', [
+        'assessmentResults' => $assessmentResults,
+        'totalIndicators'   => $totalIndicators ?? null,
+    ])
+@endif

@@ -24,10 +24,12 @@
 
     <div class="appointment-report-wrapper">
         @include('resep::admin.resep._print_sheet', [
-            'config' => $config,
-            'resep'  => $resep,
-            'mitra'  => $mitra,
-            'cabang' => $cabang,
+            'config'            => $config,
+            'resep'             => $resep,
+            'mitra'             => $mitra,
+            'cabang'            => $cabang,
+            'assessmentResults' => $assessmentResults ?? collect(),
+            'totalIndicators'   => $totalIndicators ?? null,
         ])
     </div>
 @endsection

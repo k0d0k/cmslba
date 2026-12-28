@@ -63,6 +63,8 @@ return [
     'template_sections'          => 'Bahagian yang Dipaparkan',
     'template_preview'           => 'Pratonton Lembaran A4',
     'template_field_title'       => 'Tajuk',
+    'template_field_report'      => 'Teks Laporan (di atas senarai ubat)',
+    'template_field_report_hint' => 'Teks ini dicetak di atas senarai ubat. Menyokong format teks kaya.',
     'template_field_header_note' => 'Nota Pengepala',
     'template_field_footer_note' => 'Nota Pengaki',
     'template_show_logo'         => 'Papar Logo',

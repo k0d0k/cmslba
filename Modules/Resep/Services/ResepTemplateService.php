@@ -56,6 +56,12 @@ class ResepTemplateService
             'show_diagnosis' => true,
             'show_note'      => true,
 
+            // Teks laporan bebas (rich text / WYSIWYG) per bahasa, ditampilkan
+            // di atas daftar obat. Bila kosong, bagian ini tidak dicetak.
+            'report_html_id' => '',
+            'report_html_en' => '',
+            'report_html_ms' => '',
+
             // Catatan footer per bahasa (mis. ucapan penutup).
             'footer_note_id' => 'Semoga lekas sembuh.',
             'footer_note_en' => 'Get well soon.',

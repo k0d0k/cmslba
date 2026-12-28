@@ -1,0 +1,66 @@
+@php
+    // Halaman kedua lembar resep: hasil asesmen indikator (mengikuti bagian 7
+    // pada admin/lba_examinations/{id}/result). Variabel: $assessmentResults,
+    // $totalIndicators.
+    $assessmentResults = $assessmentResults ?? collect();
+    $totalIndicators = $totalIndicators ?? (int) $assessmentResults->count();
+
+    $countHijau = $assessmentResults->where('result', 'hijau')->count();
+    $countKuning = $assessmentResults->where('result', 'kuning')->count();
+    $countMerah = $assessmentResults->where('result', 'merah')->count();
+    $countRated = (int) $assessmentResults->sum('rate');
+    $countUnrated = max(0, (int) $totalIndicators - $countRated);
+@endphp
+
+<article class="appointment-report-sheet appointment-report-page appointment-report-page-break">
+    <div class="appointment-report-heading" style="text-align: center;">
+        <h1>{{ __('lba.ws_tab_results') }}</h1>
+    </div>
+
+    {{-- Ringkasan jumlah indikator per hasil. --}}
+    <div class="resep-assessment-summary">
+        <div class="resep-assessment-card">
+            <span>{{ __('lba.ws_results_summary_hijau') }}</span>
+            <strong style="color: #16a34a;">{{ $countHijau }}</strong>
+        </div>
+        <div class="resep-assessment-card">
+            <span>{{ __('lba.ws_results_summary_kuning') }}</span>
+            <strong style="color: #f59e0b;">{{ $countKuning }}</strong>
+        </div>
+        <div class="resep-assessment-card">
+            <span>{{ __('lba.ws_results_summary_merah') }}</span>
+            <strong style="color: #ef4444;">{{ $countMerah }}</strong>
+        </div>
+        <div class="resep-assessment-card">
+            <span>{{ __('lba.ws_results_summary_unrated') }}</span>
+            <strong style="color: #06b6d4;">{{ $countUnrated }}</strong>
+        </div>
+    </div>
+
+    <div class="appointment-report-table-wrap">
+        <table class="appointment-report-table">
+            <thead>
+                <tr>
+                    <th style="width: auto;">{{ __('lba.ws_results_search_indicator') }}</th>
+                    <th style="width: 6rem;">{{ __('lba.ws_results_result') }}</th>
+                    <th style="width: 14rem;">{{ __('lba.ws_results_note') }}</th>
+                    <th style="width: 8rem;">{{ __('common.staff') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($assessmentResults as $r)
+                    <tr>
+                        <td>{{ optional($r->itemPemeriksaan)->name ?: '-' }}</td>
+                        <td style="text-align: center; text-transform: uppercase;">{{ $r->result ?: '-' }}</td>
+                        <td class="appointment-report-note">{{ $r->note ?: '-' }}</td>
+                        <td>{{ optional($r->staffUser)->name ?: '-' }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="appointment-report-empty">{{ __('lba.ws_results_empty') }}</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</article>

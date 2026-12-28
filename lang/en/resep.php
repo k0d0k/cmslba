@@ -63,6 +63,8 @@ return [
     'template_sections'          => 'Displayed Sections',
     'template_preview'           => 'A4 Sheet Preview',
     'template_field_title'       => 'Title',
+    'template_field_report'      => 'Report Text (above the medicine list)',
+    'template_field_report_hint' => 'This text is printed above the medicine list. Rich text formatting is supported.',
     'template_field_header_note' => 'Header Note',
     'template_field_footer_note' => 'Footer Note',
     'template_show_logo'         => 'Show Logo',

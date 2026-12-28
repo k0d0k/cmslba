@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Appointments\Models\Appointment;
 use Modules\Brand\Models\Brand;
+use Modules\ItemPemeriksaan\Models\ItemPemeriksaan;
+use Modules\Lba\Models\LbaAssessmentResult;
+use Modules\Lba\Models\LbaExamination;
 use Modules\Mitra\Models\Mitra;
 use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Resep\Models\PatientResepCounter;
@@ -541,13 +544,29 @@ class ResepController extends BaseCrudController
             'appointment.patient', 'appointment.serviceType',
         ])->where($this->routeKeyName(), $slug)->firstOrFail();
 
+        // Halaman kedua: hasil asesmen indikator dari pemeriksaan LBA yang
+        // terhubung ke janji temu resep ini (bila ada) — lihat bagian 7 pada
+        // admin/lba_examinations/{id}/result.
+        $examination = $record->appointment_id
+            ? LbaExamination::where('appointment_id', $record->appointment_id)->first()
+            : null;
+
+        $assessmentResults = $examination
+            ? LbaAssessmentResult::with(['itemPemeriksaan', 'staffUser'])
+                ->where('examinations_id', $examination->getKey())
+                ->orderByDesc('created_at')
+                ->get()
+            : collect();
+
         return view('resep::admin.resep.print', [
-            'routeName' => $this->routeName,
-            'title'     => __('resep.print_title'),
-            'resep'     => $record,
-            'config'    => ResepTemplateService::config(),
-            'mitra'     => $this->currentMitra(),
-            'cabang'    => $this->currentCabang(),
+            'routeName'         => $this->routeName,
+            'title'             => __('resep.print_title'),
+            'resep'             => $record,
+            'config'            => ResepTemplateService::config(),
+            'mitra'             => $this->currentMitra(),
+            'cabang'            => $this->currentCabang(),
+            'assessmentResults' => $assessmentResults,
+            'totalIndicators'   => ItemPemeriksaan::where('is_active', 1)->count(),
         ]);
     }
 
