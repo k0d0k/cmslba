@@ -882,24 +882,67 @@ function initIconPickers(root = document) {
 window.initIconPickers = initIconPickers;
 
 /**
- * Komponen Visual WYSIWYG untuk textarea bertanda `.js-richtext`
+ * Komponen Visual WYSIWYG (TinyMCE) untuk textarea bertanda `.js-richtext`
  * (mis. field "Teks Laporan" pada Template Resep dan field "Jawaban" pada
- * Product Knowledge). Editor dibuat mandiri — tanpa dependensi CDN — memakai
- * `contenteditable` + `document.execCommand`, dilengkapi toolbar visual.
- * Textarea asli disembunyikan; isi editor disinkronkan ke textarea setiap kali
- * berubah dan sebelum form dikirim, sehingga nilainya tetap ter-submit.
+ * Product Knowledge). Skrip TinyMCE dimuat dari CDN secara lazy — hanya saat
+ * halaman memang memiliki editor — agar tidak membebani halaman lain. Bila CDN
+ * gagal dimuat, otomatis memakai editor bawaan (lihat buildRichTextEditor).
+ * Sebelum form dikirim, isi editor disinkronkan kembali ke textarea sehingga
+ * nilainya ikut ter-submit.
  */
 function initRichText() {
     const textareas = document.querySelectorAll('textarea.js-richtext');
     if (!textareas.length || window.__richTextBooted) return;
     window.__richTextBooted = true;
 
-    textareas.forEach((textarea) => buildRichTextEditor(textarea));
+    // Cadangan: editor bawaan bila TinyMCE (CDN) tidak tersedia.
+    const bootFallback = () => {
+        if (window.__richTextFallbackBooted) return;
+        window.__richTextFallbackBooted = true;
+        textareas.forEach((textarea) => buildRichTextEditor(textarea));
+    };
+
+    const initEditors = () => {
+        if (window.__richTextFallbackBooted) return;
+        if (!window.tinymce) { bootFallback(); return; }
+        window.tinymce.init({
+            selector: 'textarea.js-richtext',
+            license_key: 'gpl',
+            height: 420,
+            menubar: 'edit insert format table view',
+            plugins: 'lists link image media table code fullscreen preview wordcount',
+            toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | '
+                + 'alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | '
+                + 'link image media table | code fullscreen preview',
+            branding: false,
+            promotion: false,
+            convert_urls: false,
+            content_style: 'body { font-family: inherit; font-size: 14px; }',
+            setup: (editor) => {
+                editor.on('change keyup', () => editor.save());
+            },
+        });
+    };
+
+    if (window.tinymce) {
+        initEditors();
+        return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js';
+    script.referrerPolicy = 'origin';
+    script.onload = initEditors;
+    script.onerror = bootFallback;
+    document.head.appendChild(script);
+
+    // Bila CDN tidak merespons dalam waktu wajar, aktifkan editor bawaan.
+    window.setTimeout(() => { if (!window.tinymce) bootFallback(); }, 4000);
 }
 
 window.initRichText = initRichText;
 
-/** Bangun satu komponen editor teks kaya untuk sebuah textarea `.js-richtext`. */
+/** Editor teks kaya bawaan (cadangan bila TinyMCE tidak dapat dimuat). */
 function buildRichTextEditor(textarea) {
     if (textarea.dataset.richtextReady) return;
     textarea.dataset.richtextReady = '1';
