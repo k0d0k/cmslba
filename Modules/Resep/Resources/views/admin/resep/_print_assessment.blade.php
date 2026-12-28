@@ -12,7 +12,7 @@
     $countUnrated = max(0, (int) $totalIndicators - $countRated);
 @endphp
 
-<article class="appointment-report-sheet appointment-report-page appointment-report-page-break">
+<article class="appointment-report-sheet appointment-report-page appointment-report-page-break resep-print-sheet">
     <div class="appointment-report-heading" style="text-align: center;">
         <h1>{{ __('lba.ws_tab_results') }}</h1>
     </div>

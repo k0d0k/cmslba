@@ -330,6 +330,17 @@ body {
        ke halaman berikutnya. */
     .resep-print-sheet .appointment-report-branch { break-inside: auto; }
     .resep-print-sheet .assessment-print-info { break-inside: avoid; }
+    /* Lembar cetak resep (admin/resep/{id}/print & pratinjau admin/template-resep):
+       samakan jenis huruf dan besarnya pada hasil cetak dengan ukuran minimal
+       12px, agar tampilan konsisten dan mudah dibaca (termasuk teks kaya yang
+       mungkin membawa ukuran/jenis huruf sendiri). Ditarget khusus
+       .resep-print-sheet agar tidak mengubah tampilan report lain. */
+    .resep-print-sheet,
+    .resep-print-sheet * {
+        font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif !important;
+        font-size: 12px !important;
+    }
+    .resep-print-sheet { line-height: 1.45; }
     .appointment-report-table thead { display: table-header-group; }
     .appointment-report-page-break { page-break-before: always; break-before: page; }
 }
