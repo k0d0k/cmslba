@@ -208,7 +208,9 @@
 {{-- Halaman kedua: hasil asesmen indikator (jika ada). --}}
 @if(!empty($assessmentResults) && $assessmentResults->isNotEmpty())
     @include('resep::admin.resep._print_assessment', [
-        'assessmentResults' => $assessmentResults,
-        'totalIndicators'   => $totalIndicators ?? null,
+        'assessmentResults'     => $assessmentResults,
+        'totalIndicators'       => $totalIndicators ?? null,
+        'examinationNoUrut'     => $examinationNoUrut ?? null,
+        'examinationCapturedAt' => $examinationCapturedAt ?? null,
     ])
 @endif

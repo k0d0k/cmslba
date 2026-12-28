@@ -567,6 +567,8 @@ class ResepController extends BaseCrudController
             'cabang'            => $this->currentCabang(),
             'assessmentResults' => $assessmentResults,
             'totalIndicators'   => ItemPemeriksaan::where('is_active', 1)->count(),
+            'examinationNoUrut' => optional($examination)->no_urut,
+            'examinationCapturedAt' => optional($examination)->captured_at,
         ]);
     }
 

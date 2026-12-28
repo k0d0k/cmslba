@@ -113,6 +113,8 @@
                     'cabang'            => $preview['cabang'],
                     'assessmentResults' => $preview['assessmentResults'],
                     'totalIndicators'   => $preview['totalIndicators'],
+                    'examinationNoUrut' => $preview['examinationNoUrut'] ?? null,
+                    'examinationCapturedAt' => $preview['examinationCapturedAt'] ?? null,
                 ])
             </div>
         </div>

@@ -30,6 +30,8 @@
             'cabang'            => $cabang,
             'assessmentResults' => $assessmentResults ?? collect(),
             'totalIndicators'   => $totalIndicators ?? null,
+            'examinationNoUrut' => $examinationNoUrut ?? null,
+            'examinationCapturedAt' => $examinationCapturedAt ?? null,
         ])
     </div>
 @endsection

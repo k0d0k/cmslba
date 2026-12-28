@@ -302,6 +302,17 @@ body {
 .resep-assessment-card span { font-size: .7rem; font-weight: 600; text-transform: uppercase; color: #64748b; }
 .resep-assessment-card strong { font-size: 1.25rem; }
 
+/* Baris info pemeriksaan (no. urut & waktu pemeriksaan), 2 kolom sejajar di
+   bawah judul hasil asesmen dan di atas kartu ringkasan. */
+.resep-assessment-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem 1rem;
+    margin: .75rem 0 0;
+    text-align: left;
+}
+.resep-assessment-meta span { color: #64748b; }
+
 @media print {
     @page { size: A4 portrait; margin: 10mm; }
     body { background: #fff !important; }

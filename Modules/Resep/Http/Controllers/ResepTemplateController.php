@@ -167,6 +167,8 @@ class ResepTemplateController extends Controller
             'cabang'            => $this->currentCabang(),
             'assessmentResults' => $assessmentResults,
             'totalIndicators'   => 30,
+            'examinationNoUrut' => 'LBA-' . now()->format('ymd') . '-001',
+            'examinationCapturedAt' => now(),
         ];
     }
 
