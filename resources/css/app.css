@@ -324,6 +324,12 @@ body {
     .appointment-report-table th:nth-child(3) { width: 3.5rem; }
     .appointment-report-status { width: 1.8rem; }
     .appointment-report-branch { break-inside: avoid; }
+    /* Lembar cetak resep (termasuk pratinjau di admin/template-resep): biarkan
+       konten mengalir alami antar halaman agar Teks Laporan tetap berada di
+       halaman yang sama dengan data pasien & detail resep, tidak terdorong utuh
+       ke halaman berikutnya. */
+    .resep-print-sheet .appointment-report-branch { break-inside: auto; }
+    .resep-print-sheet .assessment-print-info { break-inside: avoid; }
     .appointment-report-table thead { display: table-header-group; }
     .appointment-report-page-break { page-break-before: always; break-before: page; }
 }
