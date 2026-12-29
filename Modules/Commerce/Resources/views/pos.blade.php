@@ -50,7 +50,7 @@
                         <option value="0">{{ __('commerce.general') }}</option>
                         @foreach($customers as $customer)
                             <option value="{{ $customer->id }}">
-                                {{ $customer->name }}@if($customer->phone) — {{ $customer->phone }}@endif
+                                {{ $customer->name }}@if($customer->patient_number) — {{ $customer->patient_number }}@endif@if($customer->phone) — {{ $customer->phone }}@endif
                             </option>
                         @endforeach
                     </select>

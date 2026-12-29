@@ -75,7 +75,7 @@ class PosController extends Controller
 
         return view('commerce::pos', [
             'canCheckout'     => $this->can('create'),
-            'customers'       => Pelanggan::query()->orderBy('name')->get(['id', 'name', 'phone']),
+            'customers'       => Pelanggan::query()->orderBy('name')->get(['id', 'name', 'phone', 'patient_number']),
             'canChooseCabang' => $canChooseCabang,
             'cabangs'         => $cabangs,
             'defaultCabangId' => $defaultCabangId,
