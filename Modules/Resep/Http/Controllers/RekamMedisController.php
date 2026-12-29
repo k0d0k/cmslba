@@ -2,13 +2,10 @@
 
 namespace Modules\Resep\Http\Controllers;
 
-use Illuminate\Support\Carbon;
 use Modules\Consultation\Models\Consultation;
-use Modules\ItemPemeriksaan\Models\ItemPemeriksaan;
 use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaExamination;
 use Modules\Resep\Models\PatientResep;
-use Modules\Resep\Services\ResepTemplateService;
 use Yajra\DataTables\Facades\DataTables;
 
 /**
@@ -105,9 +102,11 @@ class RekamMedisController extends ResepQueueController
     }
 
     /**
-     * Cetak Rekam Medis (A4). Isi & format lembar resep mengikuti
-     * admin/resep/{id}/print, ditambah bagian konsultasi, pemeriksaan LBA,
-     * asesmen LBA, hasil analisis AI, dan gambar pemeriksaan LBA bila ada.
+     * Cetak Rekam Medis (A4). Laporan mandiri siap cetak: header identitas
+     * mitra & cabang (logo, telepon, email, alamat), data pasien, data janji
+     * temu, data resep, ditambah data asesmen LBA (konsultasi, pemeriksaan LBA,
+     * hasil asesmen indikator, gambar pemeriksaan, dan hasil analisis AI) bila
+     * datanya ada.
      */
     public function print($slug)
     {
@@ -118,9 +117,11 @@ class RekamMedisController extends ResepQueueController
             'pelanggan',
             'signedBy', 'dispensingBy',
             'counter',
-            'appointment.patient', 'appointment.serviceType',
+            'appointment.patient', 'appointment.branch', 'appointment.status', 'appointment.serviceType',
         ])->where('uuid', $slug)->firstOrFail();
 
+        $appointment = $record->appointment;
+        $patient = $record->pelanggan ?: optional($appointment)->patient;
         $appointmentId = $record->appointment_id;
 
         // Pemeriksaan LBA terkait janji temu resep ini (bila ada).
@@ -149,22 +150,20 @@ class RekamMedisController extends ResepQueueController
         $lbaImages = $examination ? $examination->images : collect();
 
         return view('resep::admin.rekam_medis.print', [
-            'routeName'             => $this->routeName,
-            'title'                 => __('resep.print_rekam_medis'),
-            'resep'                 => $record,
-            'config'                => ResepTemplateService::config(),
-            'mitra'                 => $this->currentMitra(),
-            'cabang'                => $this->currentCabang(),
-            'assessmentResults'     => $assessmentResults,
-            'totalIndicators'       => ItemPemeriksaan::where('is_active', 1)->count(),
-            'examinationNoUrut'     => optional($examination)->no_urut,
-            'examinationCapturedAt' => optional($examination)->captured_at,
-            // Komponen tambahan rekam medis LBA.
-            'consultation'          => $consultation,
-            'examination'           => $examination,
-            'assessment'            => $assessment,
-            'aiAnalyses'            => $aiAnalyses,
-            'lbaImages'             => $lbaImages,
+            'routeName'         => $this->routeName,
+            'title'             => __('resep.print_rekam_medis'),
+            'resep'             => $record,
+            'appointment'       => $appointment,
+            'patient'           => $patient,
+            'mitra'             => $this->currentMitra(),
+            'cabang'            => $this->currentCabang(),
+            'assessmentResults' => $assessmentResults,
+            // Komponen asesmen LBA.
+            'consultation'      => $consultation,
+            'examination'       => $examination,
+            'assessment'        => $assessment,
+            'aiAnalyses'        => $aiAnalyses,
+            'lbaImages'         => $lbaImages,
         ]);
     }
 }

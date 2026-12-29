@@ -120,6 +120,8 @@ return [
     'patient_number'           => 'No. Pasien',
     'patient_number_auto'      => 'Digenerate otomatis saat disimpan.',
     'sex'           => 'Jenis Kelamin',
+    'male'          => 'Laki-laki',
+    'female'        => 'Perempuan',
     'birthday'           => 'Tanggal Lahir',
     'address'           => 'Alamat',
     'notes'           => 'Catatan',

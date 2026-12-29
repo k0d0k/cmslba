@@ -120,6 +120,8 @@ return [
     'patient_number'           => 'Patient Number',
     'patient_number_auto'      => 'Generated automatically on save.',
     'sex'           => 'Sex',
+    'male'          => 'Male',
+    'female'        => 'Female',
     'birthday'           => 'Birthday',
     'address'           => 'Addres',
     'notes'           => 'Notes',
