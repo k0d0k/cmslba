@@ -89,6 +89,7 @@ class ResepQueueController extends BaseCrudController
             'draft'     => __('resep.status_draft'),
             'ready'     => __('resep.status_ready'),
             'dispensed' => __('resep.status_dispensed'),
+            'redeemed'  => __('resep.status_redeemed'),
             'cancelled' => __('resep.status_cancelled'),
         ];
     }
@@ -375,7 +376,7 @@ class ResepQueueController extends BaseCrudController
             }
 
             // Print Resep (template A4) — aktif saat resep sudah siap.
-            if ($status === 'ready' || $status === 'dispensed' || $status === 'cancelled') {
+            if (in_array($status, ['ready', 'dispensed', 'redeemed', 'cancelled'], true)) {
                 $html .= '<a href="' . route('admin.resep.print', $uuid) . '" target="_blank" class="btn btn-sm btn-secondary">'
                     . '<i data-lucide="printer"></i> ' . __('resep.print_resep') . '</a>';
             }

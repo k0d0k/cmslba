@@ -23,7 +23,7 @@
     @endphp
 
     {{-- Kartu ringkasan jumlah resep per status (klik untuk menyaring tabel) --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
         @foreach($statusCards as $i => $card)
             @php
                 $isActive = $activeStatus === (string) $card['key'];

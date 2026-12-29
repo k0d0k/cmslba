@@ -144,6 +144,7 @@ return [
     // ==================== Juruwang (POS) ====================
     'pos_search_placeholder'      => 'Cari produk / imbas barkod...',
     'pos_product_not_found'       => 'Produk tidak dijumpai.',
+    'pos_no_resep'                => 'No. Preskripsi',
     'cart'                        => 'Troli',
     'clear'                       => 'Kosongkan',
     'general'                     => 'Awam',

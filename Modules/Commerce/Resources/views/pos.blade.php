@@ -56,6 +56,14 @@
                     </select>
                 </div>
 
+                {{-- No. Resep (opsional): bila diisi, resep ditandai "Ditebus"
+                     setelah transaksi disimpan. --}}
+                <div>
+                    <label class="form-label" for="pos-no-resep">{{ __('commerce.pos_no_resep') }}</label>
+                    <input type="text" id="pos-no-resep" class="form-control" autocomplete="off"
+                           placeholder="RES-YYYYMMDD-000">
+                </div>
+
                 <div class="flex items-center justify-between text-sm">
                     <span class="text-slate-500">{{ __('commerce.subtotal') }}</span>
                     <span id="pos-subtotal" class="font-semibold">Rp 0</span>
@@ -177,6 +185,7 @@
                 cart: $('pos-cart'),
                 cabang: $('pos-cabang'),
                 customer: $('pos-customer'),
+                noResep: $('pos-no-resep'),
                 subtotal: $('pos-subtotal'),
                 discount: $('pos-discount'),
                 tax: $('pos-tax'),
@@ -348,6 +357,7 @@
                 const payload = {
                     items: cart.map((c) => ({ product_id: c.id, qty: c.qty, price: c.price })),
                     customer_id: Number(els.customer.value) || 0,
+                    no_resep: (els.noResep?.value || '').trim(),
                     discount: Number(els.discount.value) || 0,
                     tax: Number(els.tax.value) || 0,
                     paid_amount: parseMoney(els.paid.value),
@@ -387,6 +397,7 @@
                     els.discount.value = 0;
                     els.tax.value = 0;
                     els.paid.value = '0';
+                    if (els.noResep) els.noResep.value = '';
                     renderCart();
                     loadProducts(els.search.value.trim());
 

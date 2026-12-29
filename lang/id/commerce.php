@@ -144,6 +144,7 @@ return [
     // ==================== Kasir (POS) ====================
     'pos_search_placeholder'      => 'Cari produk / scan barcode...',
     'pos_product_not_found'       => 'Produk tidak ditemukan.',
+    'pos_no_resep'                => 'No. Resep',
     'cart'                        => 'Keranjang',
     'clear'                       => 'Kosongkan',
     'general'                     => 'Umum',

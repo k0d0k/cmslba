@@ -40,6 +40,7 @@ return [
     'status_draft'     => 'Created',
     'status_ready'     => 'Ready',
     'status_dispensed' => 'Handed Over',
+    'status_redeemed'  => 'Redeemed',
     'status_cancelled' => 'Cancelled',
     'status_confirm_title'  => 'Prescription Status Confirmation',
     'status_confirm_button' => 'Confirm',

@@ -40,6 +40,7 @@ return [
     'status_draft'     => 'Dibuat',
     'status_ready'     => 'Sedia',
     'status_dispensed' => 'Diserahkan',
+    'status_redeemed'  => 'Ditebus',
     'status_cancelled' => 'Dibatalkan',
     'status_confirm_title'  => 'Pengesahan Status Preskripsi',
     'status_confirm_button' => 'Sahkan',

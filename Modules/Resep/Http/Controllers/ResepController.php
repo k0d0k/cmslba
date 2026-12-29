@@ -54,6 +54,7 @@ class ResepController extends BaseCrudController
     protected const STATUS_DRAFT = 'draft';
     protected const STATUS_READY = 'ready';
     protected const STATUS_DISPENSED = 'dispensed';
+    protected const STATUS_REDEEMED = 'redeemed';
     protected const STATUS_CANCELLED = 'cancelled';
 
     protected function title(): string
@@ -68,6 +69,7 @@ class ResepController extends BaseCrudController
             'draft'     => __('resep.status_draft'),
             'ready'     => __('resep.status_ready'),
             'dispensed' => __('resep.status_dispensed'),
+            'redeemed'  => __('resep.status_redeemed'),
             'cancelled' => __('resep.status_cancelled'),
         ];
     }
@@ -197,7 +199,7 @@ class ResepController extends BaseCrudController
             }
 
             // Tombol status hanya untuk resep yang belum final (draft/ready).
-            if ($this->can('update') && ! in_array($row->status, [self::STATUS_DISPENSED, self::STATUS_CANCELLED], true)) {
+            if ($this->can('update') && ! in_array($row->status, [self::STATUS_DISPENSED, self::STATUS_REDEEMED, self::STATUS_CANCELLED], true)) {
                 // signed_by/dispensing_by kini diisi otomatis dari user yang
                 // login, sehingga hanya tanggal yang dikirim ke modal.
                 $signedDate = e(optional($row->signed_date)->format('Y-m-d\TH:i'));
@@ -367,6 +369,7 @@ class ResepController extends BaseCrudController
                     'draft'     => __('resep.status_draft'),
                     'ready'     => __('resep.status_ready'),
                     'dispensed' => __('resep.status_dispensed'),
+                    'redeemed'  => __('resep.status_redeemed'),
                     'cancelled' => __('resep.status_cancelled'),
                 ]],
         ];

@@ -144,6 +144,7 @@ return [
     // ==================== Cashier (POS) ====================
     'pos_search_placeholder'      => 'Search product / scan barcode...',
     'pos_product_not_found'       => 'Product not found.',
+    'pos_no_resep'                => 'Prescription No.',
     'cart'                        => 'Cart',
     'clear'                       => 'Clear',
     'general'                     => 'General',

@@ -35,12 +35,14 @@
         'draft'     => ['bg' => '#f1f5f9', 'fg' => '#475569'],
         'ready'     => ['bg' => '#fef3c7', 'fg' => '#b45309'],
         'dispensed' => ['bg' => '#d1fae5', 'fg' => '#047857'],
+        'redeemed'  => ['bg' => '#dbeafe', 'fg' => '#1d4ed8'],
         'cancelled' => ['bg' => '#fee2e2', 'fg' => '#b91c1c'],
     ];
     $resepStatusLabels = [
         'draft'     => __('resep.status_draft'),
         'ready'     => __('resep.status_ready'),
         'dispensed' => __('resep.status_dispensed'),
+        'redeemed'  => __('resep.status_redeemed'),
         'cancelled' => __('resep.status_cancelled'),
     ];
     $resepStatus = (string) ($resep->status ?? '');

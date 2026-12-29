@@ -14,6 +14,8 @@ use Modules\Commerce\Services\ReceiptService;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Modules\Pelanggan\Models\Pelanggan;
+use Modules\Resep\Models\PatientResep;
+use Modules\Resep\Models\PatientResepStatusHistory;
 
 /**
  * Kasir / POS (Point of Sale).
@@ -129,6 +131,7 @@ class PosController extends Controller
             'payment_channel'   => ['nullable', 'in:cash,transfer,qr'],
             'customer_id'       => ['nullable', 'integer'],
             'cabang_id'         => ['nullable', 'integer'],
+            'no_resep'          => ['nullable', 'string', 'max:100'],
             'notes'             => ['nullable', 'string'],
         ]);
 
@@ -180,6 +183,11 @@ class PosController extends Controller
                 $inventory->sellFifo($product, $qty, $selling, $userId, $cabangId);
             }
 
+            // Bila kasir mengisi No. Resep: tandai resep sebagai "Ditebus"
+            // (patient_resep.status + riwayat patient_resep_status_histories
+            // dengan to_status = redeemed).
+            $this->markResepRedeemed($data['no_resep'] ?? null, $header);
+
             return $header;
         });
 
@@ -209,6 +217,43 @@ class PosController extends Controller
         $html = view('commerce::partials.thermal_receipt', ReceiptService::viewData($sellingHeader))->render();
 
         return response($html, 200)->header('Content-Type', 'text/html');
+    }
+
+    /**
+     * Tandai resep (patient_resep) sebagai "Ditebus" berdasarkan No. Resep
+     * (patient_resep_counter.no_urut) yang diisi kasir. Selain mengubah status
+     * resep, catat pula riwayatnya pada patient_resep_status_histories
+     * (to_status = redeemed) beserta nomor invoice penjualan.
+     */
+    protected function markResepRedeemed(?string $noResep, SellingHeader $header): void
+    {
+        $noResep = trim((string) $noResep);
+        if ($noResep === '') {
+            return;
+        }
+
+        // Cari resep melalui nomor tiketnya (patient_resep_counter.no_urut).
+        $resep = PatientResep::query()
+            ->whereHas('counter', fn ($q) => $q->where('no_urut', $noResep))
+            ->latest('id')
+            ->first();
+
+        // Resep tidak ditemukan atau sudah final (ditebus/dibatalkan) → lewati.
+        if (! $resep || in_array($resep->status, ['redeemed', 'cancelled'], true)) {
+            return;
+        }
+
+        $oldStatus = $resep->status;
+        $resep->update(['status' => 'redeemed']);
+
+        PatientResepStatusHistory::create([
+            'patient_resep_id' => $resep->getKey(),
+            'from_status'      => $oldStatus,
+            'to_status'        => 'redeemed',
+            'changed_by'       => auth()->id(),
+            'note'             => $header->invoice_number,
+            'changed_at'       => now(),
+        ]);
     }
 
     /**
