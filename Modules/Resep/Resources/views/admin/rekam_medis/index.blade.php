@@ -18,31 +18,20 @@
             return $col;
         })->all();
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
-        // Filter dasar untuk tautan kartu: pertahankan mitra/cabang/periode, tanpa status.
+        // Filter dasar untuk tautan kartu: pertahankan mitra/cabang, tanpa status.
         $filterQuery = array_diff_key($activeFilters, array_flip(['status']));
         $activeStatus = (string) ($filters['status'] ?? '');
         $palette = ['#087f80', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#7c5cff', '#64748b'];
-        $toPickerDate = function ($value): string {
-            if (blank($value)) {
-                return '';
-            }
-
-            try {
-                return \Illuminate\Support\Carbon::parse($value)->format('Y-m-d');
-            } catch (\Throwable) {
-                return '';
-            }
-        };
     @endphp
 
-    {{-- Filter daftar rekam medis (sama seperti Antrian Resep). --}}
+    {{-- Filter daftar rekam medis: cabang dalam mitra pengguna yang login. --}}
     <div class="card mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route($routeName . '.index') }}"
-                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+                  class="flex flex-wrap items-end gap-3">
                 {{-- Pertahankan status resep terpilih saat filter lain di-submit. --}}
                 <input type="hidden" name="status" value="{{ $filters['status'] ?? '' }}">
-                <div>
+                <div style="min-width: 16rem;">
                     <label class="form-label">{{ __('common.branch') }}</label>
                     <select name="branch_id" class="form-control">
                         <option value="">{{ __('common.all_branches') }}</option>
@@ -51,29 +40,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label class="form-label" for="rekam-start-date">{{ __('appointments.date_from') }}</label>
-                    <div class="appointment-date-picker">
-                        <input id="rekam-start-date" type="date" name="start_date" lang="{{ app()->getLocale() }}"
-                               value="{{ $toPickerDate($filters['start_date'] ?? null) }}" class="form-control appointment-date-input">
-                        <button type="button" class="appointment-date-trigger" data-open-date-picker
-                                aria-label="{{ __('appointments.open_date_picker') }}">
-                            <i data-lucide="calendar-days" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-                <div>
-                    <label class="form-label" for="rekam-end-date">{{ __('appointments.date_to') }}</label>
-                    <div class="appointment-date-picker">
-                        <input id="rekam-end-date" type="date" name="end_date" lang="{{ app()->getLocale() }}"
-                               value="{{ $toPickerDate($filters['end_date'] ?? null) }}" class="form-control appointment-date-input">
-                        <button type="button" class="appointment-date-trigger" data-open-date-picker
-                                aria-label="{{ __('appointments.open_date_picker') }}">
-                            <i data-lucide="calendar-days" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="lg:col-span-3 flex items-center gap-2">
+                <div class="flex items-center gap-2">
                     <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> {{ __('common.filter') }}</button>
                     <a href="{{ route($routeName . '.index') }}" class="btn btn-secondary btn-sm"><i data-lucide="rotate-ccw"></i> {{ __('common.reset') }}</a>
                 </div>

@@ -2,6 +2,7 @@
 
 namespace Modules\Resep\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Modules\Consultation\Models\Consultation;
 use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaExamination;
@@ -44,6 +45,20 @@ class RekamMedisController extends ResepQueueController
         unset($options['draft']);
 
         return $options;
+    }
+
+    /**
+     * Filter daftar Rekam Medis: hanya cabang (dalam mitra pengguna yang login)
+     * dan status resep. Tanpa filter periode tanggal; mitra selalu mengikuti
+     * mitra pengguna yang sedang login (lihat applyAccessScope()).
+     */
+    protected function filters(Request $request): array
+    {
+        return [
+            'mitra_uuid' => $this->currentMitra()?->uuid,
+            'branch_id'  => $request->input('branch_id'),
+            'status'     => $request->input('status'),
+        ];
     }
 
     /**
