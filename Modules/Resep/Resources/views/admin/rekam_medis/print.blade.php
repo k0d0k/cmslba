@@ -16,6 +16,12 @@
     $birthDate = optional($patient)->date_of_birth ?: optional($patient)->birth_date;
     $visitDate = optional($appointment)->booking_date ?: optional($appointment)->starts_at;
 
+    // No. Rekam Medis diturunkan dari no. pasien, hanya prefix "PAT-" diganti "RKM-".
+    $patientNumber = (string) (optional($patient)->patient_number ?? '');
+    $medicalRecordNo = $patientNumber !== ''
+        ? preg_replace('/^PAT-/i', 'RKM-', $patientNumber)
+        : '-';
+
     $sexRaw = optional($patient)->sex;
     $sexLabel = match ($sexRaw) {
         'male'   => __('common.male'),
@@ -162,7 +168,7 @@
             <span class="mr-tag">{{ __('resep.rekam_medis_title') }}</span>
             <div style="margin-top: 6px;">
                 {{ __('resep.rec_no') }}<br>
-                <strong>{{ optional($resep->counter)->no_urut ?: '-' }}</strong>
+                <strong>{{ $medicalRecordNo }}</strong>
             </div>
             <div style="margin-top: 4px;">
                 {{ __('resep.visit_date') }}<br>
