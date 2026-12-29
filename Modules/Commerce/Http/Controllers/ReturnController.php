@@ -38,6 +38,9 @@ class ReturnController extends BaseCrudController
     protected string $menuKey = 'returns';
     protected bool $hasCabang = false;
 
+    /** Tabel retur dapat difilter per cabang. */
+    protected bool $filterByCabang = true;
+
     /** Kolom rincian barang (ecommerce_return) yang ikut ditampilkan di form. */
     private const ITEM_FIELDS = ['product_id', 'notes', 'price', 'qty', 'discount'];
 

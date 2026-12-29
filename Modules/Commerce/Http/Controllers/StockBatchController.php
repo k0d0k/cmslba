@@ -24,6 +24,9 @@ class StockBatchController extends BaseCrudController
     protected string $menuKey = 'stock_batches';
     protected bool $hasCabang = false;
 
+    /** Tabel batch stok dapat difilter per cabang. */
+    protected bool $filterByCabang = true;
+
     protected function title(): string
     {
         return __('commerce.stock_batches');

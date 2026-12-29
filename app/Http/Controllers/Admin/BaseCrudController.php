@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cabang\Models\Cabang;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Illuminate\Http\Request;
@@ -31,6 +32,12 @@ abstract class BaseCrudController extends Controller
      */
     protected array $hiddenColumns = [];
     protected bool $hasCabang = false;
+
+    /**
+     * Aktifkan filter pilihan cabang pada tabel index (dropdown "Semua Cabang").
+     * Subclass cukup mengisi `true` bila ingin tabel dapat disaring per cabang.
+     */
+    protected bool $filterByCabang = false;
 
     protected function menuService(): MenuService
     {
@@ -156,7 +163,26 @@ abstract class BaseCrudController extends Controller
             }
         }
 
+        // Filter pilihan cabang dari dropdown index (bila diaktifkan subclass).
+        if ($this->filterByCabang) {
+            $branchId = $this->indexFilters()['branch_id'] ?? null;
+            if ($branchId !== null && $branchId !== '') {
+                $query->where('cabang_id', $branchId);
+            }
+        }
+
         return $query;
+    }
+
+    /**
+     * Nilai filter pada halaman index (dapat dioverride subclass untuk
+     * menambah filter lain). Dipakai oleh query() dan diteruskan ke view.
+     */
+    protected function indexFilters(): array
+    {
+        return [
+            'branch_id' => request()->input('branch_id'),
+        ];
     }
 
     /**
@@ -277,6 +303,9 @@ abstract class BaseCrudController extends Controller
             'canViewActions' => $this->rowActionsVisibleToView(),
             'indexActions' => $this->indexActions(),
             'hiddenColumns' => $this->hiddenColumns,
+            'filters'   => $this->indexFilters(),
+            // Daftar cabang untuk dropdown filter (null = filter tidak ditampilkan).
+            'filterCabangs' => $this->filterByCabang ? Cabang::query()->orderBy('name')->get() : null,
         ]);
     }
 

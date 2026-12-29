@@ -30,6 +30,9 @@ class SellingController extends BaseCrudController
     protected string $menuKey = 'sellings';
     protected bool $hasCabang = false;
 
+    /** Tabel penjualan dapat difilter per cabang. */
+    protected bool $filterByCabang = true;
+
     protected function title(): string
     {
         return __('commerce.sellings');

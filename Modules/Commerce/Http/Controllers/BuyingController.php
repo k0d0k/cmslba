@@ -36,6 +36,9 @@ class BuyingController extends BaseCrudController
     protected string $menuKey = 'buyings';
     protected bool $hasCabang = false;
 
+    /** Tabel pembelian dapat difilter per cabang. */
+    protected bool $filterByCabang = true;
+
     /** Pilihan satuan pada kolom Kuantitas. */
     private static function satuanOptions(): array
     {

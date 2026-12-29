@@ -34,6 +34,9 @@ class StockMovementController extends BaseCrudController
     protected string $menuKey = 'stock_movements';
     protected bool $hasCabang = false;
 
+    /** Tabel mutasi stok dapat difilter per cabang. */
+    protected bool $filterByCabang = true;
+
     protected function title(): string
     {
         return __('commerce.stock_movements');
