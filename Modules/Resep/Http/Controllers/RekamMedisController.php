@@ -3,6 +3,7 @@
 namespace Modules\Resep\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Modules\Cabang\Models\Cabang;
 use Modules\Consultation\Models\Consultation;
 use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaExamination;
@@ -59,6 +60,28 @@ class RekamMedisController extends ResepQueueController
             'branch_id'  => $request->input('branch_id'),
             'status'     => $request->input('status'),
         ];
+    }
+
+    /**
+     * Halaman daftar Rekam Medis. Tanpa kartu ringkasan status, sehingga tidak
+     * ada query rekap tambahan (tidak seperti Antrian Resep).
+     */
+    public function index()
+    {
+        $this->authorizeAbility('view');
+
+        $mitra = $this->currentMitra();
+        $filters = $this->filters(request());
+        $filters['mitra_uuid'] = $filters['mitra_uuid'] ?: $mitra?->uuid;
+
+        return view($this->view . '.index', [
+            'fields'        => $this->fields(),
+            'routeName'     => $this->routeName,
+            'title'         => $this->title(),
+            'filters'       => $filters,
+            'hiddenColumns' => $this->hiddenColumns,
+            'filterCabangs' => $this->scopeCabangForUser(Cabang::query())->orderBy('name')->get(),
+        ]);
     }
 
     /**
