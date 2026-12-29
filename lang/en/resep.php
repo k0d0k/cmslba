@@ -8,6 +8,7 @@ return [
     'view_resep'       => 'View Prescription',
     'detail'           => 'Prescription Detail',
     'no_urut'          => 'Prescription No.',
+    'queue_no'         => 'Queue No.',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Consumption Time',
     'saat_minum'       => 'Consumption Timing',

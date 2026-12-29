@@ -54,23 +54,30 @@ class ResepQueueController extends BaseCrudController
         return __('resep.queue_title');
     }
 
-    /** Kolom tabel antrian resep (berbasis janji temu). */
+    /**
+     * Kolom tabel antrian resep (berbasis janji temu). Urutan kolom:
+     * No. Pasien, Pasien, Cabang, No Antrian, Jadwal, Jenis Layanan,
+     * No Resep, Status Resep.
+     */
     protected function fields(): array
     {
         return [
-            ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut')],
+            ['name' => 'patient_number', 'type' => 'text', 'label' => __('resep.patient_number'),
+                'orderable' => false, 'searchable' => false],
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'),
                 'relation' => ['model' => Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
                 'relation' => ['model' => Cabang::class, 'label' => 'name']],
+            ['name' => 'no_urut', 'type' => 'text', 'label' => __('resep.queue_no')],
             ['name' => 'booking_date', 'type' => 'datetime', 'label' => __('consultation.schedule')],
             ['name' => 'service_type_id', 'type' => 'relation', 'label' => __('appointments.service_type'),
                 'relation' => ['name' => 'serviceType', 'model' => AppointmentServiceType::class, 'label' => 'name']],
+            // Nomor tiket resep (patient_resep_counter.no_urut).
+            ['name' => 'resep_no_urut', 'type' => 'text', 'label' => __('resep.no_urut'),
+                'orderable' => false, 'searchable' => false],
             // Status yang ditampilkan adalah status RESEP (patient_resep.status),
             // bukan status janji temu.
             ['name' => 'resep_status', 'type' => 'text', 'label' => __('resep.status'),
-                'orderable' => false, 'searchable' => false],
-            ['name' => 'resep_no_urut', 'type' => 'text', 'label' => __('resep.no_urut'),
                 'orderable' => false, 'searchable' => false],
         ];
     }
@@ -283,6 +290,7 @@ class ResepQueueController extends BaseCrudController
 
         $dt = DataTables::eloquent($this->query())->addIndexColumn();
 
+        $dt->addColumn('patient_number', fn ($row) => optional($row->patient)->patient_number ?: '-');
         $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
         $dt->editColumn('booking_date', fn ($row) => optional($row->booking_date)->format('d/m/Y H:i'));

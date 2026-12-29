@@ -8,6 +8,7 @@ return [
     'view_resep'       => 'Lihat Preskripsi',
     'detail'           => 'Butiran Preskripsi',
     'no_urut'          => 'No. Preskripsi',
+    'queue_no'         => 'No. Giliran',
     'diagnosis'        => 'Diagnosis',
     'waktu_minum'      => 'Waktu Minum',
     'saat_minum'       => 'Masa Minum',

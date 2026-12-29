@@ -109,6 +109,7 @@ class RekamMedisController extends ResepQueueController
 
         $dt = DataTables::eloquent($this->query())->addIndexColumn();
 
+        $dt->addColumn('patient_number', fn ($row) => optional($row->patient)->patient_number ?: '-');
         $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
         $dt->editColumn('booking_date', fn ($row) => optional($row->booking_date)->format('d/m/Y H:i'));

@@ -130,7 +130,7 @@ class ResepController extends BaseCrudController
         $filters = $this->filters(request());
 
         $query = ($this->model)::query()
-            ->with(['pelanggan', 'appointment.serviceType', 'counter'])
+            ->with(['pelanggan', 'appointment.patient', 'appointment.serviceType', 'appointment.branch', 'counter'])
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']));
 
         $query = $this->applyDefaultOrder($query, ['id' => 'desc']);
@@ -140,7 +140,13 @@ class ResepController extends BaseCrudController
         // Nomor antrian resep (patient_resep_counter.no_urut) via relasi counter.
         $dt->addColumn('resep_no_urut', fn ($row) => optional($row->counter)->no_urut ?: '-');
         $dt->editColumn('pelanggan_id', fn ($row) => optional($row->pelanggan)->name);
+        // No. pasien diturunkan dari pelanggan atau pasien janji temu.
+        $dt->addColumn('patient_number', fn ($row) => optional($row->pelanggan ?: optional($row->appointment)->patient)->patient_number ?: '-');
+        $dt->addColumn('branch_id', fn ($row) => optional(optional($row->appointment)->branch)->name);
+        // No Antrian = nomor urut janji temu (appointments.no_urut).
         $dt->editColumn('appointment_id', fn ($row) => optional($row->appointment)->no_urut);
+        $dt->addColumn('booking_date', fn ($row) => optional(optional($row->appointment)->booking_date)->format('d/m/Y H:i'));
+        $dt->addColumn('service_type_id', fn ($row) => optional(optional($row->appointment)->serviceType)->name);
 
         $statusOptions = $this->statusOptions();
         $dt->editColumn('status', fn ($row) => $statusOptions[$row->status] ?? $row->status);

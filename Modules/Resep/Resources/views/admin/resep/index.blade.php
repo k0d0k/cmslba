@@ -4,13 +4,16 @@
 
 @section('content')
     @php
-        // Kolom tabel resep: nomor antrian resep (patient_resep_counter.no_urut),
-        // pasien, janji temu, diagnosis, dan status.
+        // Kolom tabel resep: No. Pasien, Pasien, Cabang, No Antrian, Jadwal,
+        // Jenis Layanan, No Resep, dan Status Resep.
         $columns = [
-            ['data' => 'resep_no_urut', 'name' => 'resep_no_urut', 'searchable' => false, 'orderable' => false],
+            ['data' => 'patient_number', 'name' => 'patient_number', 'searchable' => false, 'orderable' => false],
             ['data' => 'pelanggan_id', 'name' => 'pelanggan_id'],
+            ['data' => 'branch_id', 'name' => 'branch_id', 'searchable' => false, 'orderable' => false],
             ['data' => 'appointment_id', 'name' => 'appointment_id'],
-            ['data' => 'diagnosis', 'name' => 'diagnosis'],
+            ['data' => 'booking_date', 'name' => 'booking_date', 'searchable' => false, 'orderable' => false],
+            ['data' => 'service_type_id', 'name' => 'service_type_id', 'searchable' => false, 'orderable' => false],
+            ['data' => 'resep_no_urut', 'name' => 'resep_no_urut', 'searchable' => false, 'orderable' => false],
             ['data' => 'status', 'name' => 'status'],
         ];
         $activeFilters = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
@@ -67,11 +70,14 @@
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>{{ __('resep.no_urut') }}</th>
+                        <th>{{ __('resep.patient_number') }}</th>
                         <th>{{ __('common.patient') }}</th>
-                        <th>{{ __('common.appointment') }}</th>
-                        <th>{{ __('resep.diagnosis') }}</th>
-                        <th>{{ __('common.status') }}</th>
+                        <th>{{ __('common.branch') }}</th>
+                        <th>{{ __('resep.queue_no') }}</th>
+                        <th>{{ __('consultation.schedule') }}</th>
+                        <th>{{ __('resep.service_type') }}</th>
+                        <th>{{ __('resep.no_urut') }}</th>
+                        <th>{{ __('resep.status') }}</th>
                         <th>{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
