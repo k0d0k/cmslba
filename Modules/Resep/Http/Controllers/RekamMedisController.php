@@ -5,6 +5,7 @@ namespace Modules\Resep\Http\Controllers;
 use Modules\Consultation\Models\Consultation;
 use Modules\Lba\Models\LbaAssessmentResult;
 use Modules\Lba\Models\LbaExamination;
+use Modules\Lba\Models\LbaExaminationAi;
 use Modules\Resep\Models\PatientResep;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -145,8 +146,11 @@ class RekamMedisController extends ResepQueueController
             : collect();
 
         // Asesmen LBA & hasil analisis AI (hanya bila ada pemeriksaan).
+        // Analisis AI yang ditampilkan hanya yang berstatus aktif.
         $assessment = $examination ? $examination->latestAssessment : null;
-        $aiAnalyses = $examination ? $examination->aiAnalyses()->get() : collect();
+        $aiAnalyses = $examination
+            ? $examination->aiAnalyses()->where('status', LbaExaminationAi::STATUS_ACTIVE)->get()
+            : collect();
         $lbaImages = $examination ? $examination->images : collect();
 
         return view('resep::admin.rekam_medis.print', [
