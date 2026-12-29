@@ -3,7 +3,7 @@
 @section('title', __('setting.title'))
 
 @section('content')
-    <div class="card max-w-3xl">
+    <div class="card w-full">
         <div class="card-header">{{ __('setting.title') }}</div>
 
         <form method="POST" action="{{ route('admin.setting-app.update') }}" enctype="multipart/form-data" class="card-body space-y-4">

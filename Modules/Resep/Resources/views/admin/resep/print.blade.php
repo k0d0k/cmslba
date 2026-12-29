@@ -216,44 +216,7 @@
         </div>
     </section>
 
-    {{-- 2b. Riwayat Status Resep (patient_resep_status_histories). --}}
-    <section class="mr-section">
-        <h2 class="mr-section-title">{{ __('resep.history_title') }}</h2>
-        <table class="mr-table">
-            <thead>
-                <tr>
-                    <th style="width: 2.2rem;">No</th>
-                    <th style="width: 12rem;">{{ __('common.status') }}</th>
-                    <th style="width: auto;">{{ __('common.note') }}</th>
-                    <th style="width: 10rem;">{{ __('common.user') }}</th>
-                    <th style="width: 8.5rem;">{{ __('common.time') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse(collect($resep->statusHistories ?? []) as $i => $h)
-                    @php
-                        $toLabel = $h->to_status ? ($resepStatusLabels[$h->to_status] ?? $h->to_status) : '-';
-                        $fromLabel = $h->from_status ? ($resepStatusLabels[$h->from_status] ?? $h->from_status) : null;
-                        $toStyle = $statusMeta[$h->to_status] ?? ['bg' => '#f1f5f9', 'fg' => '#475569'];
-                    @endphp
-                    <tr>
-                        <td style="text-align: center;">{{ $i + 1 }}</td>
-                        <td>
-                            @if($fromLabel)
-                                <span style="color: #64748b;">{{ $fromLabel }}</span> &rarr;
-                            @endif
-                            <span class="mr-badge" style="background: {{ $toStyle['bg'] }}; color: {{ $toStyle['fg'] }}">{{ $toLabel }}</span>
-                        </td>
-                        <td class="mr-note">{{ $h->note ?: '-' }}</td>
-                        <td>{{ optional($h->changedBy)->name ?: '-' }}</td>
-                        <td>{{ $h->changed_at ? $fmt($h->changed_at, 'd/m/Y H:i') : '-' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="mr-empty">{{ __('resep.history_empty') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+   
 
     {{-- Laporan bebas (rich text) bila diisi pada Template Resep. --}}
     @if($reportHtml !== '')
