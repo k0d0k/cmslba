@@ -71,6 +71,9 @@ class LbaExaminationController extends BaseCrudController
     {
         return [
             ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut')],
+            // Nomor pasien (patients.patient_number) ditampilkan setelah no. urut.
+            ['name' => 'patient_number', 'type' => 'text', 'label' => __('common.patient_number'),
+                'orderable' => false, 'searchable' => false],
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'),
                 'relation' => ['model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
@@ -212,6 +215,7 @@ class LbaExaminationController extends BaseCrudController
 
         $dt = DataTables::eloquent($this->query())->addIndexColumn();
 
+        $dt->addColumn('patient_number', fn ($row) => optional($row->patient)->patient_number ?: '-');
         $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
         $dt->editColumn('booking_date', fn ($row) => optional($row->booking_date)->format('d/m/Y H:i'));

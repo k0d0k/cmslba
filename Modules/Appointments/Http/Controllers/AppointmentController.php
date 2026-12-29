@@ -57,6 +57,11 @@ class AppointmentController extends BaseCrudController
             // Nomor urut pendaftaran (dibuat otomatis oleh model saat data dibuat).
             ['name' => 'no_urut', 'type' => 'text', 'label' => __('appointments.no_urut'), 'nullable' => true,
                 'hide_in_form' => true],
+            // Nomor pasien (patients.patient_number) ditampilkan setelah no. urut.
+            // Kolom tampilan-saja: tidak dikirim/disimpan dari form (lihat values()).
+            ['name' => 'patient_number', 'type' => 'relation', 'label' => __('common.patient_number'), 'nullable' => true,
+                'hide_in_form' => true, 'orderable' => false, 'searchable' => false,
+                'relation' => ['name' => 'patient', 'model' => \Modules\Pelanggan\Models\Pelanggan::class, 'label' => 'patient_number']],
             // Pasien: select2 dengan pencarian nama; label "Nama, (Nomor Tanggal lahir)".
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'), 'nullable' => false,
                 'select2' => true,
@@ -140,6 +145,10 @@ class AppointmentController extends BaseCrudController
 
         // no_urut dikelola otomatis oleh model (dibuat saat data disimpan).
         unset($data['no_urut']);
+
+        // patient_number hanya kolom tampilan (diambil dari relasi pasien),
+        // bukan kolom pada tabel appointments — jangan ikut disimpan.
+        unset($data['patient_number']);
 
         // `patient_id` lama tetap dipertahankan (char(26)); `pelanggan_id`
         // menjadi FK bertipe bigint ke pelanggans.id untuk relasi yang konsisten.

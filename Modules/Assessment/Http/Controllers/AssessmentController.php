@@ -85,12 +85,14 @@ class AssessmentController extends BaseCrudController
 
         $dt = DataTables::eloquent($this->query())->addIndexColumn();
 
+        $dt->addColumn('patient_number', fn ($row) => optional($row->pelanggan)->patient_number ?: '-');
         $dt->addColumn('patient_name', fn ($row) => optional($row->pelanggan)->name ?: '-');
         $dt->addColumn('template_name', fn ($row) => optional($row->template)->name ?: '-');
         $dt->addColumn('branch_name', fn ($row) => optional($row->branch)->name ?: '-');
         $dt->editColumn('assessment_date', fn ($row) => optional($row->assessment_date)->format('d/m/Y H:i'));
         $dt->editColumn('status', fn ($row) => '<span class="badge badge-secondary">' . e($row->status) . '</span>');
 
+        $dt->filterColumn('patient_number', fn ($q, $kw) => $q->whereHas('pelanggan', fn ($qq) => $qq->where('patient_number', 'like', "%{$kw}%")));
         $dt->filterColumn('patient_name', fn ($q, $kw) => $q->whereHas('pelanggan', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         $dt->filterColumn('template_name', fn ($q, $kw) => $q->whereHas('template', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));
         $dt->filterColumn('branch_name', fn ($q, $kw) => $q->whereHas('branch', fn ($qq) => $qq->where('name', 'like', "%{$kw}%")));

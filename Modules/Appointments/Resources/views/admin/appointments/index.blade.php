@@ -11,6 +11,7 @@
             'data' => $f['name'],
             'name' => $f['name'],
             'searchable' => ($f['searchable'] ?? true) && ($f['type'] ?? null) !== 'image',
+            'orderable' => $f['orderable'] ?? true,
         ])->all();
         // Halaman ini mensyaratkan izin lihat; kolom aksi tetap diperlukan
         // untuk tautan detail meski pengguna tidak memiliki izin ubah/hapus.

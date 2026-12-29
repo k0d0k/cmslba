@@ -6,6 +6,7 @@
     @php
         $columns = [
             ['data' => 'assessment_number', 'name' => 'assessment_number'],
+            ['data' => 'patient_number', 'name' => 'patient_number', 'orderable' => false],
             ['data' => 'patient_name', 'name' => 'patient_name'],
             ['data' => 'template_name', 'name' => 'template_name'],
             ['data' => 'branch_name', 'name' => 'branch_name'],
@@ -14,6 +15,7 @@
         ];
         $headers = [
             __('assessment.number'),
+            __('common.patient_number'),
             __('assessment.patient'),
             __('assessment.template'),
             __('common.branch'),

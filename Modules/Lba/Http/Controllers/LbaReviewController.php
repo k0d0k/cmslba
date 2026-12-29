@@ -46,6 +46,9 @@ class LbaReviewController extends BaseCrudController
     {
         return [
             ['name' => 'no_urut', 'type' => 'text', 'label' => __('lba.no_urut')],
+            // Nomor pasien (patients.patient_number) ditampilkan setelah no. urut.
+            ['name' => 'patient_number', 'type' => 'text', 'label' => __('common.patient_number'),
+                'orderable' => false, 'searchable' => false],
             ['name' => 'patient_id', 'type' => 'relation', 'label' => __('common.patient'),
                 'relation' => ['model' => Pelanggan::class, 'label' => 'name']],
             ['name' => 'branch_id', 'type' => 'relation', 'label' => __('common.branch'),
@@ -212,6 +215,7 @@ class LbaReviewController extends BaseCrudController
 
         $dt = DataTables::eloquent($this->query())->addIndexColumn();
 
+        $dt->addColumn('patient_number', fn ($row) => optional($row->patient)->patient_number ?: '-');
         $dt->editColumn('patient_id', fn ($row) => optional($row->patient)->name);
         $dt->editColumn('branch_id', fn ($row) => optional($row->branch)->name);
         $dt->editColumn('created_at', fn ($row) => optional($row->created_at)->format('d/m/Y H:i'));
