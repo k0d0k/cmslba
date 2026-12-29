@@ -126,8 +126,14 @@
         main.p-4 { padding: 0 !important; }
         body { background: #fff !important; }
         .mr-doc { width: auto; min-height: 0; padding: 0; box-shadow: none; border-radius: 0; }
-        .mr-section { break-inside: avoid; }
-        .mr-table tr, .mr-image, .mr-ai { break-inside: avoid; }
+        /* Konten dibiarkan mengalir antar halaman (mis. analisis AI mengisi sisa
+           halaman lalu lanjut ke halaman berikutnya). Hanya judul yang dijaga
+           tetap menempel dengan isinya, dan potongan kecil (baris tabel/gambar)
+           yang tidak dipotong. */
+        .mr-section-title, .mr-sub-title, .mr-ai-h { break-after: avoid; }
+        .mr-table tr, .mr-kv tr, .mr-image { break-inside: avoid; }
+        .mr-section, .mr-ai { break-inside: auto; }
+        .mr-ai { overflow: visible; }
         .mr-table thead { display: table-header-group; }
     }
 </style>
