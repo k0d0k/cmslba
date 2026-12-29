@@ -1354,6 +1354,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-28 00:00:00',
     'updated_at' => '2026-12-28 00:00:00',
   ),
+  64 => 
+  array (
+    'id' => 68,
+    'parent_id' => 63,
+    'key' => 'rekam_medis',
+    'title' => '{"en": "Medical Records", "id": "Rekam Medis", "ms": "Rekod Perubatan"}',
+    'icon' => 'file-heart',
+    'type' => 'link',
+    'route_name' => 'admin.rekam_medis.index',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 8,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => NULL,
+    'created_at' => '2026-12-29 00:00:00',
+    'updated_at' => '2026-12-29 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

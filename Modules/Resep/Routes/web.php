@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Resep\Http\Controllers\RekamMedisController;
 use Modules\Resep\Http\Controllers\ResepController;
 use Modules\Resep\Http\Controllers\ResepQueueController;
 use Modules\Resep\Http\Controllers\ResepTemplateController;
@@ -20,10 +21,16 @@ Route::middleware(['web', 'auth', 'tenant'])
         $controller = ResepController::class;
         $queue = ResepQueueController::class;
         $template = ResepTemplateController::class;
+        $rekamMedis = RekamMedisController::class;
 
         // Antrian Resep (daftar janji temu yang layak diberi resep).
         Route::get('antrian-resep', [$queue, 'index'])->name('resep_queue.index');
         Route::get('antrian-resep/data', [$queue, 'data'])->name('resep_queue.data');
+
+        // Rekam Medis (janji temu yang resep-nya sudah bukan draft / selesai diproses).
+        Route::get('rekam-medis', [$rekamMedis, 'index'])->name('rekam_medis.index');
+        Route::get('rekam-medis/data', [$rekamMedis, 'data'])->name('rekam_medis.data');
+        Route::get('rekam-medis/{resep}/print', [$rekamMedis, 'print'])->name('rekam_medis.print');
 
         // Template Resep (cetak A4, 3 bahasa) — data di database mitra (tenant).
         Route::get('template-resep', [$template, 'index'])->name('resep_template.index');
