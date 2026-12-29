@@ -46,13 +46,14 @@
     $statusStyle = $statusMeta[$resepStatus] ?? ['bg' => '#f1f5f9', 'fg' => '#475569'];
     $statusLabel = $resepStatusLabels[$resepStatus] ?? ($resepStatus ?: '-');
 
-    // Markdown hasil analisis AI.
+    // Markdown hasil analisis AI. HTML bawaan konten dirender (tidak di-escape)
+    // agar tag tidak ikut tercetak sebagai teks.
     $aiMd = function (?string $text): string {
         if (trim((string) $text) === '') {
             return '';
         }
         try {
-            return \Illuminate\Support\Str::markdown($text);
+            return \Illuminate\Support\Str::markdown($text, ['html_input' => 'allow']);
         } catch (\Throwable $e) {
             return '<p>' . nl2br(e((string) $text)) . '</p>';
         }
@@ -314,12 +315,12 @@
                 </div>
                 @if($consultation->reason)
                     <table class="mr-kv" style="margin-top: 4px;"><tbody>
-                        <tr><td class="k">{{ __('consultation.reason') }}</td><td class="s">:</td><td class="v mr-note">{{ $consultation->reason }}</td></tr>
+                        <tr><td class="k">{{ __('consultation.reason') }}</td><td class="s">:</td><td class="v mr-note js-richtext-view">{!! $consultation->reason !!}</td></tr>
                     </tbody></table>
                 @endif
                 @if($consultation->summary)
                     <table class="mr-kv"><tbody>
-                        <tr><td class="k">{{ __('consultation.summary') }}</td><td class="s">:</td><td class="v mr-note">{{ $consultation->summary }}</td></tr>
+                        <tr><td class="k">{{ __('consultation.summary') }}</td><td class="s">:</td><td class="v mr-note js-richtext-view">{!! $consultation->summary !!}</td></tr>
                     </tbody></table>
                 @endif
             @endif
