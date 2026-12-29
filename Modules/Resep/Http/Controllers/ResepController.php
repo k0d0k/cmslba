@@ -548,6 +548,7 @@ class ResepController extends BaseCrudController
             'signedBy', 'dispensingBy',
             'counter',
             'appointment.patient', 'appointment.serviceType',
+            'statusHistories' => fn ($q) => $q->with('changedBy')->orderBy('changed_at')->orderBy('created_at'),
         ])->where($this->routeKeyName(), $slug)->firstOrFail();
 
         // Halaman kedua: hasil asesmen indikator dari pemeriksaan LBA yang

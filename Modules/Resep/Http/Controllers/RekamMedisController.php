@@ -158,6 +158,7 @@ class RekamMedisController extends ResepQueueController
             'signedBy', 'dispensingBy',
             'counter',
             'appointment.patient', 'appointment.branch', 'appointment.status', 'appointment.serviceType',
+            'statusHistories' => fn ($q) => $q->with('changedBy')->orderBy('changed_at')->orderBy('created_at'),
         ])->where('uuid', $slug)->firstOrFail();
 
         $appointment = $record->appointment;
