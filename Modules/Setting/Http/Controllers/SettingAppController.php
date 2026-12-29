@@ -49,11 +49,7 @@ class SettingAppController extends Controller
                 'address'        => Setting::get('address', null, 'app'),
                 'map'            => Setting::get('map', null, 'app'),
                 'footer'         => Setting::get('footer', null, 'app'),
-                'login_background' => Setting::get(
-                    'login_background',
-                    'radial-gradient(120% 90% at 100% 100%, rgba(8, 127, 128, .35) 0%, rgba(8, 127, 128, 0) 55%), radial-gradient(90% 70% at 0 0, rgba(8, 127, 128, .18) 0%, rgba(8, 127, 128, 0) 60%), linear-gradient(135deg, #102b3d 0%, #14283d 58%, #0b454e 100%)',
-                    'app',
-                ),
+                'login_background_image' => Setting::get('login_background_image', null, 'app'),
                 'login_greeting' => Setting::get('login_greeting', "Integrated Clinical\nIntelligence", 'app'),
                 'login_description' => Setting::get(
                     'login_description',
@@ -77,7 +73,7 @@ class SettingAppController extends Controller
             'address'        => ['nullable', 'string'],
             'map'            => ['nullable', 'string'],
             'footer'         => ['nullable', 'string'],
-            'login_background' => ['required', 'string', 'max:2000', 'regex:/^[#a-zA-Z0-9\s.,()%\-]+$/'],
+            'login_background_image' => ['nullable', 'image', 'max:4096'],
             'login_greeting' => ['required', 'string', 'max:200'],
             'login_description' => ['required', 'string', 'max:1000'],
         ]);
@@ -89,13 +85,18 @@ class SettingAppController extends Controller
         Setting::put('address', $data['address'] ?? null, 'app');
         Setting::put('map', $data['map'] ?? null, 'app');
         Setting::put('footer', $data['footer'] ?? null, 'app');
-        Setting::put('login_background', trim($data['login_background']), 'app');
         Setting::put('login_greeting', trim($data['login_greeting']), 'app');
         Setting::put('login_description', trim($data['login_description']), 'app');
 
         if ($request->hasFile('logo')) {
             $path = $request->file('logo')->store('uploads/logo', 'public');
             Setting::put('logo', $path, 'app');
+        }
+
+        // Latar halaman login berupa gambar (menggantikan latar CSS).
+        if ($request->hasFile('login_background_image')) {
+            $path = $request->file('login_background_image')->store('uploads/login', 'public');
+            Setting::put('login_background_image', $path, 'app');
         }
 
         return redirect()->route('admin.setting-app.index')->with('success', __('messages.updated'));

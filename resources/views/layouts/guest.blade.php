@@ -7,11 +7,12 @@
             ? $authLogo
             : \Illuminate\Support\Facades\Storage::disk('public')->url($authLogo))
         : null;
-    $loginBackground = $authSettings::get(
-        'login_background',
-        'radial-gradient(120% 90% at 100% 100%, rgba(8, 127, 128, .35) 0%, rgba(8, 127, 128, 0) 55%), radial-gradient(90% 70% at 0 0, rgba(8, 127, 128, .18) 0%, rgba(8, 127, 128, 0) 60%), linear-gradient(135deg, #102b3d 0%, #14283d 58%, #0b454e 100%)',
-        'app',
-    );
+    $loginBackgroundImage = $authSettings::get('login_background_image', null, 'app');
+    $loginBackgroundImageUrl = $loginBackgroundImage
+        ? (\Illuminate\Support\Str::startsWith($loginBackgroundImage, ['http://', 'https://'])
+            ? $loginBackgroundImage
+            : \Illuminate\Support\Facades\Storage::disk('public')->url($loginBackgroundImage))
+        : null;
     $loginGreeting = $authSettings::get('login_greeting', "Integrated Clinical\nIntelligence", 'app');
     $loginDescription = $authSettings::get(
         'login_description',
@@ -31,7 +32,7 @@
 </head>
 <body class="auth-page">
     <div class="auth-layout">
-        <aside class="auth-brand-panel" style="background: {{ $loginBackground }}">
+        <aside class="auth-brand-panel"@if($loginBackgroundImageUrl) style="background-image: url('{{ $loginBackgroundImageUrl }}')"@endif>
             <div class="auth-brand-top">
                 @if($authLogoUrl)
                     <img src="{{ $authLogoUrl }}" alt="{{ $authAppName }}" class="auth-brand-logo">

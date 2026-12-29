@@ -38,11 +38,17 @@
             </div>
 
             <div>
-                <label class="form-label" for="login-background">{{ __('setting.login_background') }}</label>
-                <textarea id="login-background" name="login_background" rows="3" class="form-control"
-                          placeholder="{{ __('setting.login_background_placeholder') }}" required>{{ old('login_background', $settings['login_background']) }}</textarea>
+                <label class="form-label" for="login-background-image">{{ __('setting.login_background') }}</label>
+                @if($settings['login_background_image'])
+                    <div class="mb-2">
+                        <button type="button" class="js-image-preview inline-block" data-full-src="{{ \Illuminate\Support\Facades\Storage::url($settings['login_background_image']) }}">
+                            <img src="{{ \Illuminate\Support\Facades\Storage::url($settings['login_background_image']) }}" alt="{{ __('setting.login_background') }}" class="h-24 w-auto rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80">
+                        </button>
+                    </div>
+                @endif
+                <input type="file" id="login-background-image" name="login_background_image" accept="image/*" class="form-control">
                 <p class="mt-1 text-xs text-slate-400">{{ __('setting.login_background_hint') }}</p>
-                @error('login_background')
+                @error('login_background_image')
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror
             </div>

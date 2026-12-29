@@ -375,6 +375,7 @@ body {
     justify-content: space-between;
     padding: 3rem;
     color: #fff;
+    background: linear-gradient(135deg, #102b3d 0%, #14283d 58%, #0b454e 100%);
     background-size: cover;
     background-position: center;
 }
