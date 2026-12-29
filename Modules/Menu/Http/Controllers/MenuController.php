@@ -3,6 +3,7 @@
 namespace Modules\Menu\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\DB;
 use Modules\Menu\Models\Menu;
 use Modules\ModuleRegistry\Models\Module;
 use Modules\Menu\Services\MenuService;
@@ -56,7 +57,13 @@ class MenuController extends Controller
 
     public function destroy(Menu $menu)
     {
-        $menu->children()->update(['parent_id' => $menu->parent_id]);
+        // Pindahkan anak ke induk menu ini (hindari klausa ORDER BY pada UPDATE
+        // lewat relasi yang tidak didukung SQLite, mis. database pusat sandbox).
+        Menu::where('parent_id', $menu->id)->update(['parent_id' => $menu->parent_id]);
+
+        // Bersihkan hak akses role untuk menu ini agar tidak menyisakan data.
+        DB::connection('central')->table('role_menu')->where('menu_id', $menu->id)->delete();
+
         $menu->delete();
 
         return back()->with('success', __('messages.deleted'));
@@ -94,8 +101,10 @@ class MenuController extends Controller
             'target'     => $request->input('target', '_self'),
             'sort'       => (int) $request->input('sort', 0),
             'module_key' => $request->input('module_key') ?: null,
-            'is_active'  => $request->boolean('is_active', true),
-            'is_visible' => $request->boolean('is_visible', true),
+            // Checkbox yang tidak dicentang tidak dikirim oleh browser, jadi
+            // default harus false agar menonaktifkan menu benar-benar tersimpan.
+            'is_active'  => $request->boolean('is_active'),
+            'is_visible' => $request->boolean('is_visible'),
         ];
     }
 }
