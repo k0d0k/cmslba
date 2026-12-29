@@ -251,8 +251,10 @@
             </table>
             <table class="mr-kv">
                 <tbody>
-                    <tr><td class="k">{{ __('resep.signed_by') }}</td><td class="s">:</td><td class="v">{{ optional($resep->signedBy)->name ?: '-' }} @if($resep->signed_date)<span style="color:#64748b;">({{ $fmt($resep->signed_date, 'd/m/Y H:i') }})</span>@endif</td></tr>
-                    <tr><td class="k">{{ __('resep.dispensing_by') }}</td><td class="s">:</td><td class="v">{{ optional($resep->dispensingBy)->name ?: '-' }} @if($resep->dispensing_date)<span style="color:#64748b;">({{ $fmt($resep->dispensing_date, 'd/m/Y H:i') }})</span>@endif</td></tr>
+                    <tr><td class="k">{{ __('resep.signed_by') }}</td><td class="s">:</td><td class="v">{{ optional($resep->signedBy)->name ?: '-' }}</td></tr>
+                    <tr><td class="k">{{ __('resep.signed_date') }}</td><td class="s">:</td><td class="v">{{ $resep->signed_date ? $fmt($resep->signed_date, 'd/m/Y H:i') : '-' }}</td></tr>
+                    <tr><td class="k">{{ __('resep.dispensing_by') }}</td><td class="s">:</td><td class="v">{{ optional($resep->dispensingBy)->name ?: '-' }}</td></tr>
+                    <tr><td class="k">{{ __('resep.dispensing_date') }}</td><td class="s">:</td><td class="v">{{ $resep->dispensing_date ? $fmt($resep->dispensing_date, 'd/m/Y H:i') : '-' }}</td></tr>
                 </tbody>
             </table>
         </div>
