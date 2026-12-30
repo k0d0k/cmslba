@@ -35,9 +35,23 @@ return [
 
     'placeholder_title'       => 'Judul',
     'placeholder_tag'         => 'Label (ops.)',
+    'placeholder_subtitle'    => 'Subjudul (ops.)',
     'placeholder_description' => 'Deskripsi',
     'placeholder_question'    => 'Pertanyaan',
     'placeholder_answer'      => 'Jawaban',
+
+    // Section modular (template LBA Klinis / Front Page).
+    'sec_platform'        => 'Platform',
+    'sec_workflow'        => 'Alur kerja',
+    'sec_analysis'        => 'Kemampuan analisis',
+    'sec_architecture'    => 'Arsitektur',
+    'sec_clinical_review' => 'Peninjauan klinis',
+    'sec_security'        => 'Keamanan & privasi',
+    'section_eyebrow'     => 'Label section (eyebrow)',
+    'section_note'        => 'Catatan section',
+    'section_items'       => 'Daftar item',
+    'add_item'            => 'Tambah item',
+    'cta'                 => 'Siap memulai (CTA)',
 
     'contact'               => 'Kontak',
     'email'                 => 'Email',

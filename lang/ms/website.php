@@ -35,9 +35,23 @@ return [
 
     'placeholder_title'       => 'Tajuk',
     'placeholder_tag'         => 'Label (pilihan)',
+    'placeholder_subtitle'    => 'Subtajuk (pilihan)',
     'placeholder_description' => 'Penerangan',
     'placeholder_question'    => 'Soalan',
     'placeholder_answer'      => 'Jawapan',
+
+    // Section modular (templat LBA Klinikal / Front Page).
+    'sec_platform'        => 'Platform',
+    'sec_workflow'        => 'Aliran kerja',
+    'sec_analysis'        => 'Keupayaan analisis',
+    'sec_architecture'    => 'Arkitektur',
+    'sec_clinical_review' => 'Semakan klinikal',
+    'sec_security'        => 'Keselamatan & privasi',
+    'section_eyebrow'     => 'Label section (eyebrow)',
+    'section_note'        => 'Catatan section',
+    'section_items'       => 'Senarai item',
+    'add_item'            => 'Tambah item',
+    'cta'                 => 'Sedia bermula (CTA)',
 
     'contact'               => 'Hubungi',
     'email'                 => 'E-mel',

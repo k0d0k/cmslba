@@ -28,6 +28,20 @@
         $tagClass = fn ($tag) => (preg_match('/tersedia|available/i', (string) $tag)) ? 'fp-badge--available' : 'fp-badge--planned';
         $heroBtnUrl  = ! empty($hero['button_url']) ? $hero['button_url'] : route('login');
         $heroBtnText = ! empty($hero['button_text']) ? $hero['button_text'] : __('common.login');
+
+        // Section modular (template "LBA Klinis / Front Page").
+        $sectionsAll = $content['sections'] ?? [];
+        $cta         = $content['cta'] ?? [];
+        $isLba       = $template === 'lba';
+        $lbaSections = [];
+        if ($isLba) {
+            foreach (\Modules\Website\Services\WebsiteService::sections() as $sk => $sdef) {
+                $sd = $sectionsAll[$sk] ?? null;
+                if ($sd && (! empty($sd['title']) || ! empty($sd['items']))) {
+                    $lbaSections[$sk] = ['def' => $sdef, 'data' => $sd];
+                }
+            }
+        }
     @endphp
     <title>{{ $seoTitle }}</title>
     @if($seoDesc)<meta name="description" content="{{ $seoDesc }}">@endif
@@ -57,11 +71,19 @@
             </a>
 
             <nav class="hidden items-center gap-8 lg:flex">
-                @if($services)<a href="#layanan" class="fp-nav-link">{{ __('frontpage.services') }}</a>@endif
-                @if($features)<a href="#fitur" class="fp-nav-link">{{ __('frontpage.features') }}</a>@endif
-                @if($faqs)<a href="#faq" class="fp-nav-link">{{ __('frontpage.faq') }}</a>@endif
-                @if($contact)<a href="#kontak" class="fp-nav-link">{{ __('frontpage.contact') }}</a>@endif
-                @if($mapIframe)<a href="#lokasi" class="fp-nav-link">{{ __('frontpage.location') }}</a>@endif
+                @if($isLba)
+                    @foreach($lbaSections as $sk => $s)
+                        <a href="#{{ $sk }}" class="fp-nav-link">{{ $s['def']['label'] }}</a>
+                    @endforeach
+                    @if($media)<a href="#media" class="fp-nav-link">{{ __('frontpage.media') }}</a>@endif
+                    @if($contact)<a href="#kontak" class="fp-nav-link">{{ __('frontpage.contact') }}</a>@endif
+                @else
+                    @if($services)<a href="#layanan" class="fp-nav-link">{{ __('frontpage.services') }}</a>@endif
+                    @if($features)<a href="#fitur" class="fp-nav-link">{{ __('frontpage.features') }}</a>@endif
+                    @if($faqs)<a href="#faq" class="fp-nav-link">{{ __('frontpage.faq') }}</a>@endif
+                    @if($contact)<a href="#kontak" class="fp-nav-link">{{ __('frontpage.contact') }}</a>@endif
+                    @if($mapIframe)<a href="#lokasi" class="fp-nav-link">{{ __('frontpage.location') }}</a>@endif
+                @endif
             </nav>
 
             <div class="hidden items-center gap-3 lg:flex">
@@ -77,11 +99,19 @@
             <details class="relative lg:hidden">
                 <summary class="fp-btn fp-btn--outline fp-btn--sm cursor-pointer list-none">{{ __('frontpage.menu') }}</summary>
                 <nav class="absolute right-0 top-[calc(100%+0.5rem)] w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl z-50">
-                    @if($services)<a href="#layanan" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.services') }}</a>@endif
-                    @if($features)<a href="#fitur" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.features') }}</a>@endif
-                    @if($faqs)<a href="#faq" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.faq') }}</a>@endif
-                    @if($contact)<a href="#kontak" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.contact') }}</a>@endif
-                    @if($mapIframe)<a href="#lokasi" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.location') }}</a>@endif
+                    @if($isLba)
+                        @foreach($lbaSections as $sk => $s)
+                            <a href="#{{ $sk }}" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ $s['def']['label'] }}</a>
+                        @endforeach
+                        @if($media)<a href="#media" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.media') }}</a>@endif
+                        @if($contact)<a href="#kontak" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.contact') }}</a>@endif
+                    @else
+                        @if($services)<a href="#layanan" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.services') }}</a>@endif
+                        @if($features)<a href="#fitur" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.features') }}</a>@endif
+                        @if($faqs)<a href="#faq" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.faq') }}</a>@endif
+                        @if($contact)<a href="#kontak" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.contact') }}</a>@endif
+                        @if($mapIframe)<a href="#lokasi" class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ __('frontpage.location') }}</a>@endif
+                    @endif
                     <div class="my-2 border-t border-slate-100"></div>
                     @auth
                         <a href="{{ route('admin.dashboard') }}" class="fp-btn fp-btn--primary mb-1 w-full">{{ __('common.dashboard') }}</a>
@@ -127,6 +157,76 @@
             </div>
         </section>
 
+        @if($isLba)
+            {{-- ============ Section modular (Platform, Alur kerja, ...) ============ --}}
+            @foreach($lbaSections as $sk => $s)
+                @php $d = $s['data']; $def = $s['def']; $items = $d['items'] ?? []; @endphp
+                <section id="{{ $sk }}" class="fp-section {{ $loop->index % 2 ? 'border-t border-[var(--fp-line)] bg-white' : '' }}">
+                    <div class="fp-container">
+                        <div class="fp-reveal max-w-2xl">
+                            @if(!empty($d['eyebrow']))<p class="fp-eyebrow">{{ $d['eyebrow'] }}</p>@endif
+                            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-[var(--fp-navy)] sm:text-4xl">{{ $d['title'] ?? '' }}</h2>
+                            @if(!empty($d['subtitle']))<p class="mt-4 text-base leading-relaxed">{{ $d['subtitle'] }}</p>@endif
+                        </div>
+                        @if($items)
+                            <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                                @foreach($items as $i => $item)
+                                    <article class="fp-card fp-reveal">
+                                        @if($def['numbered'])<span class="fp-num">{{ $i + 1 }}</span>@endif
+                                        @if($def['has_sub'] && !empty($item['subtitle']))<p class="fp-eyebrow">{{ $item['subtitle'] }}</p>@endif
+                                        <div class="flex items-center justify-between gap-3">
+                                            <h3 class="text-lg font-semibold text-[var(--fp-navy)]">{{ $item['title'] ?? '' }}</h3>
+                                            @if($def['has_tag'] && !empty($item['tag']))<span class="fp-badge {{ $tagClass($item['tag']) }}">{{ $item['tag'] }}</span>@endif
+                                        </div>
+                                        <p class="text-sm leading-relaxed">{{ $item['description'] ?? '' }}</p>
+                                    </article>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if($def['has_note'] && !empty($d['note']))
+                            <p class="mt-6 text-sm leading-relaxed text-[var(--fp-mist)]">{{ $d['note'] }}</p>
+                        @endif
+                    </div>
+                </section>
+            @endforeach
+
+            {{-- ============ Media ============ --}}
+            @if($media)
+                <section id="media" class="fp-section border-t border-[var(--fp-line)] bg-white">
+                    <div class="fp-container">
+                        <div class="fp-reveal max-w-2xl">
+                            <p class="fp-eyebrow">{{ __('frontpage.media') }}</p>
+                            <h2 class="mt-3 text-3xl font-semibold tracking-tight text-[var(--fp-navy)] sm:text-4xl">{{ __('frontpage.gallery') }}</h2>
+                        </div>
+                        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach($media as $m)
+                                <figure class="overflow-hidden rounded-xl border border-[var(--fp-line)] bg-white">
+                                    <img src="{{ $m['url'] }}" alt="{{ $m['alt'] ?? '' }}" class="h-52 w-full object-cover">
+                                </figure>
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
+            @endif
+
+            {{-- ============ Siap memulai (CTA) ============ --}}
+            @if(!empty($cta['title']))
+                <section class="fp-section">
+                    <div class="fp-container">
+                        <div class="fp-hero-panel px-6 py-12 text-center sm:px-10">
+                            <div class="relative z-10">
+                                <h2 class="text-2xl font-semibold text-white sm:text-3xl">{{ $cta['title'] }}</h2>
+                                @if(!empty($cta['subtitle']))<p class="mt-3 text-white/75">{{ $cta['subtitle'] }}</p>@endif
+                                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                                    <a href="{{ route('login') }}" class="fp-btn fp-btn--primary">{{ __('common.login') }}</a>
+                                    <a href="{{ route('mitra.register') }}" class="fp-btn fp-btn--light">{{ __('common.register') }}</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            @endif
+        @else
         {{-- ============ Layanan ============ --}}
         @if($services)
             <section id="layanan" class="fp-section">
@@ -217,6 +317,7 @@
                 </div>
             </section>
         @endif
+        @endif
 
         {{-- ============ Kontak ============ --}}
         @if($contact)
@@ -259,9 +360,33 @@
     </main>
 
     <footer class="border-t border-[var(--fp-line)] bg-white">
-        <div class="fp-container flex flex-col items-center justify-between gap-3 py-8 text-xs text-[var(--fp-mist)] sm:flex-row">
-            <span>&copy; {{ date('Y') }} {{ $brandName }}. {{ __('frontpage.all_rights') }}</span>
-            <span>{{ config('app.name') }}</span>
+        <div class="fp-container py-10">
+            @if($isLba)
+                <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="max-w-sm">
+                        <div class="fp-brand">
+                            <span class="fp-brand__mark">{{ strtoupper(substr($brandName, 0, 1)) }}</span>
+                            <span class="fp-brand__name">{{ $brandName }}</span>
+                        </div>
+                        @if(!empty($seoDesc))<p class="mt-3 text-sm leading-relaxed text-[var(--fp-mist)]">{{ $seoDesc }}</p>@endif
+                    </div>
+                    <nav class="grid grid-cols-2 gap-x-10 gap-y-2 text-sm sm:grid-cols-3">
+                        @foreach($lbaSections as $sk => $s)
+                            <a href="#{{ $sk }}" class="text-[var(--fp-mist)] hover:text-[var(--fp-navy)]">{{ $s['def']['label'] }}</a>
+                        @endforeach
+                        @if($media)<a href="#media" class="text-[var(--fp-mist)] hover:text-[var(--fp-navy)]">{{ __('frontpage.media') }}</a>@endif
+                        @if($contact)<a href="#kontak" class="text-[var(--fp-mist)] hover:text-[var(--fp-navy)]">{{ __('frontpage.contact') }}</a>@endif
+                    </nav>
+                </div>
+                <div class="mt-8 border-t border-[var(--fp-line)] pt-4 text-xs text-[var(--fp-mist)]">
+                    &copy; {{ date('Y') }} {{ $brandName }}. {{ __('frontpage.all_rights') }}
+                </div>
+            @else
+                <div class="flex flex-col items-center justify-between gap-3 text-xs text-[var(--fp-mist)] sm:flex-row">
+                    <span>&copy; {{ date('Y') }} {{ $brandName }}. {{ __('frontpage.all_rights') }}</span>
+                    <span>{{ config('app.name') }}</span>
+                </div>
+            @endif
         </div>
     </footer>
 </body>

@@ -158,6 +158,12 @@ class WebsiteController extends Controller
                 'services' => $this->cleanRows($in['services'] ?? [], ['title', 'description', 'tag']),
                 'features' => $this->cleanRows($in['features'] ?? [], ['title', 'description']),
                 'faq'      => $this->cleanRows($in['faq'] ?? [], ['question', 'answer']),
+                'sections' => $this->buildSections($in['sections'] ?? []),
+                'cta'      => [
+                    'eyebrow'  => (string) ($in['cta']['eyebrow'] ?? ''),
+                    'title'    => (string) ($in['cta']['title'] ?? ''),
+                    'subtitle' => (string) ($in['cta']['subtitle'] ?? ''),
+                ],
                 'contact'  => [
                     'email'     => (string) ($in['contact']['email'] ?? ''),
                     'phone'     => (string) ($in['contact']['phone'] ?? ''),
@@ -194,6 +200,26 @@ class WebsiteController extends Controller
             if (implode('', $clean) !== '') {
                 $out[] = $clean;
             }
+        }
+
+        return $out;
+    }
+
+    /** Section modular (template LBA): eyebrow/judul/subjudul/catatan + baris item. */
+    protected function buildSections($input): array
+    {
+        $input = is_array($input) ? $input : [];
+        $out = [];
+
+        foreach (array_keys(WebsiteService::sections()) as $key) {
+            $sec = is_array($input[$key] ?? null) ? $input[$key] : [];
+            $out[$key] = [
+                'eyebrow'  => (string) ($sec['eyebrow'] ?? ''),
+                'title'    => (string) ($sec['title'] ?? ''),
+                'subtitle' => (string) ($sec['subtitle'] ?? ''),
+                'note'     => (string) ($sec['note'] ?? ''),
+                'items'    => $this->cleanRows($sec['items'] ?? [], ['title', 'tag', 'subtitle', 'description']),
+            ];
         }
 
         return $out;

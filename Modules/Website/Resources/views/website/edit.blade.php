@@ -249,6 +249,89 @@
                                     </div>
                                 </div>
                             </section>
+
+                            {{-- Section modular (template LBA Klinis) --}}
+                            @php $secDefs = \Modules\Website\Services\WebsiteService::sections(); @endphp
+                            @foreach($secDefs as $secKey => $secDef)
+                                @php $sd = $d['sections'][$secKey] ?? ['eyebrow' => '', 'title' => '', 'subtitle' => '', 'note' => '', 'items' => []]; @endphp
+                                <section class="border-t border-slate-100 pt-5">
+                                    <h3 class="text-sm font-semibold text-slate-700 mb-3">{{ $secDef['label'] }}</h3>
+                                    <div class="grid gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label class="form-label">{{ __('website.section_eyebrow') }}</label>
+                                            <input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][eyebrow]" value="{{ $sd['eyebrow'] ?? '' }}" class="{{ $field }}">
+                                        </div>
+                                        <div>
+                                            <label class="form-label">{{ __('website.judul') }}</label>
+                                            <input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][title]" value="{{ $sd['title'] ?? '' }}" class="{{ $field }}">
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="form-label">{{ __('website.subjudul') }}</label>
+                                            <textarea name="content[{{ $code }}][sections][{{ $secKey }}][subtitle]" rows="2" class="{{ $field }}">{{ $sd['subtitle'] ?? '' }}</textarea>
+                                        </div>
+                                        @if($secDef['has_note'])
+                                            <div class="sm:col-span-2">
+                                                <label class="form-label">{{ __('website.section_note') }}</label>
+                                                <textarea name="content[{{ $code }}][sections][{{ $secKey }}][note]" rows="2" class="{{ $field }}">{{ $sd['note'] ?? '' }}</textarea>
+                                            </div>
+                                        @endif
+                                    </div>
+
+                                    <div class="flex items-center justify-between mt-4 mb-3">
+                                        <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('website.section_items') }}</span>
+                                        <button type="button" class="btn btn-secondary btn-sm" data-repeat-add="rp-sec-{{ $secKey }}-{{ $code }}">
+                                            <i data-lucide="plus"></i> {{ __('website.add_item') }}
+                                        </button>
+                                    </div>
+                                    <div id="rp-sec-{{ $secKey }}-{{ $code }}" class="space-y-3">
+                                        <div data-repeat-rows class="space-y-3">
+                                            @foreach(($sd['items'] ?? []) as $i => $row)
+                                                <div class="wt-row grid gap-2 sm:grid-cols-12 items-start bg-slate-50 border border-slate-100 rounded-lg p-3" data-repeat-row>
+                                                    <div class="sm:col-span-3">
+                                                        <input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][{{ $i }}][title]" value="{{ $row['title'] ?? '' }}" placeholder="{{ __('website.placeholder_title') }}" class="{{ $field }}">
+                                                    </div>
+                                                    <div class="sm:col-span-3">
+                                                        <input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][{{ $i }}][subtitle]" value="{{ $row['subtitle'] ?? '' }}" placeholder="{{ __('website.placeholder_subtitle') }}" class="{{ $field }}">
+                                                    </div>
+                                                    <div class="sm:col-span-2">
+                                                        <input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][{{ $i }}][tag]" value="{{ $row['tag'] ?? '' }}" placeholder="{{ __('website.placeholder_tag') }}" class="{{ $field }}">
+                                                    </div>
+                                                    <div class="sm:col-span-3">
+                                                        <input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][{{ $i }}][description]" value="{{ $row['description'] ?? '' }}" placeholder="{{ __('website.placeholder_description') }}" class="{{ $field }}">
+                                                    </div>
+                                                    <div class="sm:col-span-1 text-right">
+                                                        <button type="button" class="btn btn-secondary btn-sm text-red-600" data-repeat-remove><i data-lucide="trash-2"></i></button>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <template data-row-template>
+                                            <div class="wt-row grid gap-2 sm:grid-cols-12 items-start bg-slate-50 border border-slate-100 rounded-lg p-3" data-repeat-row>
+                                                <div class="sm:col-span-3"><input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][__INDEX__][title]" placeholder="{{ __('website.placeholder_title') }}" class="{{ $field }}"></div>
+                                                <div class="sm:col-span-3"><input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][__INDEX__][subtitle]" placeholder="{{ __('website.placeholder_subtitle') }}" class="{{ $field }}"></div>
+                                                <div class="sm:col-span-2"><input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][__INDEX__][tag]" placeholder="{{ __('website.placeholder_tag') }}" class="{{ $field }}"></div>
+                                                <div class="sm:col-span-3"><input type="text" name="content[{{ $code }}][sections][{{ $secKey }}][items][__INDEX__][description]" placeholder="{{ __('website.placeholder_description') }}" class="{{ $field }}"></div>
+                                                <div class="sm:col-span-1 text-right"><button type="button" class="btn btn-secondary btn-sm text-red-600" data-repeat-remove><i data-lucide="trash-2"></i></button></div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </section>
+                            @endforeach
+
+                            {{-- CTA (Siap memulai) --}}
+                            <section class="border-t border-slate-100 pt-5">
+                                <h3 class="text-sm font-semibold text-slate-700 mb-3">{{ __('website.cta') }}</h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <div class="sm:col-span-2">
+                                        <label class="form-label">{{ __('website.judul') }}</label>
+                                        <input type="text" name="content[{{ $code }}][cta][title]" value="{{ $d['cta']['title'] ?? '' }}" class="{{ $field }}">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="form-label">{{ __('website.subjudul') }}</label>
+                                        <textarea name="content[{{ $code }}][cta][subtitle]" rows="2" class="{{ $field }}">{{ $d['cta']['subtitle'] ?? '' }}</textarea>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
                     @endforeach
                 </div>

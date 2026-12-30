@@ -35,9 +35,23 @@ return [
 
     'placeholder_title'       => 'Title',
     'placeholder_tag'         => 'Label (opt.)',
+    'placeholder_subtitle'    => 'Subtitle (opt.)',
     'placeholder_description' => 'Description',
     'placeholder_question'    => 'Question',
     'placeholder_answer'      => 'Answer',
+
+    // Modular sections (LBA Clinical / Front Page template).
+    'sec_platform'        => 'Platform',
+    'sec_workflow'        => 'Workflow',
+    'sec_analysis'        => 'Analysis capabilities',
+    'sec_architecture'    => 'Architecture',
+    'sec_clinical_review' => 'Clinical review',
+    'sec_security'        => 'Security & privacy',
+    'section_eyebrow'     => 'Section label (eyebrow)',
+    'section_note'        => 'Section note',
+    'section_items'       => 'Items',
+    'add_item'            => 'Add item',
+    'cta'                 => 'Ready to start (CTA)',
 
     'contact'               => 'Contact',
     'email'                 => 'Email',
