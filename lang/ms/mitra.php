@@ -52,6 +52,8 @@ return [
     'detach_confirm' => 'Lepaskan jenama ini daripada mitra?',
     'detach_confirm_yes' => 'Ya, Lepaskan',
 
+    'brand_required'     => 'Sekurang-kurangnya satu jenama diperlukan.',
+    'package_required'   => 'Pakej langganan diperlukan.',
     'seat_exceed'        => 'Jumlah kerusi melebihi had pakej yang dipilih.',
     'subscription_added' => 'Pakej langganan berjaya ditambah.',
     'subscription_cancelled' => 'Langganan berjaya dibatalkan.',

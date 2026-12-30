@@ -380,6 +380,8 @@ class MitraController extends Controller
 
     protected function validated(Request $request, ?int $ignoreId = null): array
     {
+        $isCreate = $ignoreId === null;
+
         return $request->validate([
             'name'   => ['required', 'string', 'max:150'],
             'slug'   => ['nullable', 'string', 'max:150', 'unique:mitras,slug' . ($ignoreId ? ",{$ignoreId}" : '')],
@@ -391,11 +393,17 @@ class MitraController extends Controller
             'locale' => ['nullable', 'in:id,en,ms'],
             'status' => ['required', 'in:pending,active,suspended'],
             'plan'   => ['nullable', 'string'],
-            'brand_ids' => ['nullable', 'array'],
+            // Langganan & brand wajib diisi saat membuat mitra baru, agar tenant
+            // langsung punya paket dan brand. Saat edit, keduanya dikelola terpisah.
+            'brand_ids' => $isCreate ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
             'brand_ids.*' => ['integer', 'distinct', 'exists:brands,id'],
             'primary_brand_id' => ['nullable', 'integer', 'exists:brands,id'],
-            'initial_subscription_id' => ['nullable', 'exists:subscription,id'],
+            'initial_subscription_id' => $isCreate ? ['required', 'exists:subscription,id'] : ['nullable', 'exists:subscription,id'],
             'initial_seats' => ['required_with:initial_subscription_id', 'integer', 'min:1'],
+        ], [
+            'brand_ids.required' => __('mitra.brand_required'),
+            'brand_ids.min' => __('mitra.brand_required'),
+            'initial_subscription_id.required' => __('mitra.package_required'),
         ]);
     }
 

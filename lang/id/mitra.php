@@ -52,6 +52,8 @@ return [
     'detach_confirm' => 'Lepaskan brand ini dari mitra?',
     'detach_confirm_yes' => 'Ya, Lepaskan',
 
+    'brand_required'     => 'Brand wajib dipilih minimal satu.',
+    'package_required'   => 'Paket langganan wajib dipilih.',
     'seat_exceed'        => 'Jumlah kursi melebihi batas pada paket yang dipilih.',
     'subscription_added' => 'Paket langganan berhasil ditambahkan.',
     'subscription_cancelled' => 'Langganan berhasil dibatalkan.',

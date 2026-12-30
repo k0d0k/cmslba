@@ -52,6 +52,8 @@ return [
     'detach_confirm' => 'Detach this brand from the tenant?',
     'detach_confirm_yes' => 'Yes, Detach',
 
+    'brand_required'     => 'At least one brand is required.',
+    'package_required'   => 'A subscription plan is required.',
     'seat_exceed'        => 'The number of seats exceeds the limit of the selected plan.',
     'subscription_added' => 'Subscription plan added successfully.',
     'subscription_cancelled' => 'Subscription cancelled successfully.',

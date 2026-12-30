@@ -108,7 +108,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div class="sm:col-span-2">
                             <label class="form-label">{{ __('mitra.package') }}</label>
-                            <select name="initial_subscription_id" class="form-control">
+                            <select name="initial_subscription_id" class="form-control" required>
                                 <option value="">{{ __('mitra.no_package') }}</option>
                                 @foreach($subscriptions as $subscription)
                                     <option value="{{ $subscription->id }}" @selected(old('initial_subscription_id') === $subscription->id)>
