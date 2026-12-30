@@ -32,16 +32,17 @@
         // Section modular (template "LBA Klinis / Front Page").
         $sectionsAll = $content['sections'] ?? [];
         $cta         = $content['cta'] ?? [];
-        $isLba       = $template === 'lba';
         $lbaSections = [];
-        if ($isLba) {
-            foreach (\Modules\Website\Services\WebsiteService::sections() as $sk => $sdef) {
-                $sd = $sectionsAll[$sk] ?? null;
-                if ($sd && (! empty($sd['title']) || ! empty($sd['items']))) {
-                    $lbaSections[$sk] = ['def' => $sdef, 'data' => $sd];
-                }
+        foreach (\Modules\Website\Services\WebsiteService::sections() as $sk => $sdef) {
+            $sd = $sectionsAll[$sk] ?? null;
+            if ($sd && (! empty($sd['title']) || ! empty($sd['items']))) {
+                $lbaSections[$sk] = ['def' => $sdef, 'data' => $sd];
             }
         }
+        // Pakai susunan "Front Page" (LBA Klinis) bila template-nya dipilih,
+        // atau bila section modular (Platform, Alur kerja, dll.) sudah diisi —
+        // agar konten yang di-save & publish di admin/website benar-benar tampil.
+        $isLba = ($template === 'lba') || ! empty($lbaSections);
     @endphp
     <title>{{ $seoTitle }}</title>
     @if($seoDesc)<meta name="description" content="{{ $seoDesc }}">@endif
