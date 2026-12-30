@@ -32,7 +32,7 @@ class ProductController extends BaseCrudController
             ['name' => 'sku', 'type' => 'string', 'label' => __('commerce.report_sku'), 'nullable' => false, 'unique' => true],
             ['name' => 'barcode', 'type' => 'string', 'label' => __('commerce.barcode'), 'nullable' => true],
             ['name' => 'name', 'type' => 'string', 'label' => __('common.name'), 'nullable' => false],
-            ['name' => 'slug', 'type' => 'string', 'label' => 'Slug', 'nullable' => true, 'unique' => true],
+            ['name' => 'slug', 'type' => 'string', 'label' => 'Slug', 'nullable' => true, 'unique' => true, 'hide_in_form' => true],
             ['name' => 'description', 'type' => 'text', 'label' => __('common.description'), 'nullable' => true],
             ['name' => 'image', 'type' => 'image', 'label' => __('common.image'), 'nullable' => true],
             ['name' => 'purchase_price', 'type' => 'decimal', 'label' => __('commerce.purchase_price'), 'nullable' => false, 'default' => 0],

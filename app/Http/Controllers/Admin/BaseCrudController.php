@@ -269,6 +269,12 @@ abstract class BaseCrudController extends Controller
                 continue; // baris penanda bagian, bukan field.
             }
 
+            // Field yang disembunyikan dari form dan tidak dikirim (mis. slug
+            // yang digenerasi otomatis) tidak boleh ditimpa menjadi null.
+            if (! empty($f['hide_in_form']) && ! $request->has($name)) {
+                continue;
+            }
+
             if ($type === 'boolean') {
                 $data[$name] = $request->boolean($name);
             } elseif ($type === 'image') {

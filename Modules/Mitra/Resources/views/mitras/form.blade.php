@@ -47,11 +47,8 @@
                 @endif
             </div>
 
-            <div>
-                <label class="form-label">{{ __('common.slug') }}</label>
-                <input type="text" name="slug" value="{{ old('slug', $mitra?->slug) }}" class="form-control" placeholder="{{ __('mitra.slug_hint') }}">
-                @error('slug') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-            </div>
+            {{-- Slug tersembunyi: dibuat otomatis dari nama bila dikosongkan. --}}
+            <input type="hidden" name="slug" value="{{ old('slug', $mitra?->slug) }}">
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
