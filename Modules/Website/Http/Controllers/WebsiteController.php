@@ -109,11 +109,15 @@ class WebsiteController extends Controller
             );
         }
 
+        // Website platform diidentifikasi lewat `mitra_id IS NULL` — sama seperti
+        // yang dibaca frontpage publik (FrontpageController::platform). Memakai
+        // kunci yang sama memastikan hasil simpan/publish benar-benar muncul di
+        // frontpage, bukan membuat baris duplikat yang tidak pernah dibaca.
         return Website::firstOrCreate(
-            ['slug' => 'platform'],
+            ['mitra_id' => null],
             [
-                'mitra_id' => null,
                 'name'     => config('app.name'),
+                'slug'     => 'platform',
                 'template' => 'default',
                 'status'   => 'draft',
                 'content'  => WebsiteService::defaultContent(),
