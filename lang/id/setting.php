@@ -3,6 +3,8 @@
 return [
     'title'              => 'Setting Aplikasi',
     'app_name'           => 'Nama Aplikasi',
+    'owner_name'         => 'Nama Pemilik Mitra',
+    'owner_name_hint'    => 'Nama yang tampil pada sapaan "Selamat datang" di dashboard.',
     'default_language'   => 'Default Bahasa',
     'map'                => 'Map',
     'map_placeholder'    => 'Tempel kode embed Google Maps atau URL lokasi',

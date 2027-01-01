@@ -42,6 +42,7 @@ class SettingAppController extends Controller
             'canUpdate' => $this->can('update'),
             'settings'  => [
                 'app_name'       => Setting::get('app_name', config('app.name'), 'app'),
+                'owner_name'     => Setting::get('owner_name', null, 'app'),
                 'logo'           => Setting::get('logo', null, 'app'),
                 'default_locale' => Setting::get('default_locale', config('app.locale'), 'app'),
                 'phone'          => Setting::get('phone', null, 'app'),
@@ -66,6 +67,7 @@ class SettingAppController extends Controller
 
         $data = $request->validate([
             'app_name'       => ['required', 'string', 'max:150'],
+            'owner_name'     => ['nullable', 'string', 'max:150'],
             'logo'           => ['nullable', 'image', 'max:2048'],
             'default_locale' => ['required', 'in:id,en,ms'],
             'phone'          => ['nullable', 'string', 'max:30'],
@@ -79,6 +81,7 @@ class SettingAppController extends Controller
         ]);
 
         Setting::put('app_name', $data['app_name'], 'app');
+        Setting::put('owner_name', $data['owner_name'] ?? null, 'app');
         Setting::put('default_locale', $data['default_locale'], 'app');
         Setting::put('phone', $data['phone'] ?? null, 'app');
         Setting::put('email', $data['email'] ?? null, 'app');

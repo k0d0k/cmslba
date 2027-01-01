@@ -3,6 +3,8 @@
 return [
     'title'              => 'Application Settings',
     'app_name'           => 'Application Name',
+    'owner_name'         => 'Tenant Owner Name',
+    'owner_name_hint'    => 'Name shown in the "Welcome" greeting on the dashboard.',
     'default_language'   => 'Default Language',
     'map'                => 'Map',
     'map_placeholder'    => 'Paste the Google Maps embed code or location URL',

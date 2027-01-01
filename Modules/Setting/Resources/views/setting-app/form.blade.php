@@ -18,6 +18,15 @@
             </div>
 
             <div>
+                <label class="form-label" for="owner-name">{{ __('setting.owner_name') }}</label>
+                <input type="text" id="owner-name" name="owner_name" value="{{ old('owner_name', $settings['owner_name']) }}" class="form-control" placeholder="{{ __('setting.owner_name') }}">
+                <p class="mt-1 text-xs text-slate-400">{{ __('setting.owner_name_hint') }}</p>
+                @error('owner_name')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
                 <label class="form-label">{{ __('common.logo') }}</label>
                 @if($settings['logo'])
                     <div class="mb-2">

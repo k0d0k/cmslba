@@ -11,6 +11,7 @@ use Modules\Menu\Models\Menu;
 use Modules\Mitra\Models\Mitra;
 use Modules\Sina\Models\AiUsageRecord;
 use Modules\Sina\Models\AiWallet;
+use Modules\Setting\Models\Setting;
 use Modules\User\Models\User;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
@@ -62,6 +63,14 @@ class DashboardController extends Controller
         $sinaStats = $this->sinaStats($activeMitra, $months);
         $userStats = $this->userStats($activeMitra, $isPrincipal);
 
+        // Nama sapaan "Selamat datang" — dapat diatur pada admin/setting-aplikasi.
+        $welcomeName = $user?->name;
+        try {
+            $welcomeName = Setting::get('owner_name', null, 'app') ?: $welcomeName;
+        } catch (\Throwable $e) {
+            // tabel setting belum siap
+        }
+
         return view('dashboard::dashboard', compact(
             'cards',
             'tenantStats',
@@ -71,6 +80,7 @@ class DashboardController extends Controller
             'appointmentStats',
             'sinaStats',
             'userStats',
+            'welcomeName',
         ));
     }
 
