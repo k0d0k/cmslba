@@ -22,7 +22,7 @@
             <div class="card-header">{{ __('common.welcome') }}, {{ auth()->user()->name }}</div>
             <div class="card-body text-sm text-slate-600 space-y-2">
                 @if(filled($welcomeText))
-                    <div class="space-y-2">{!! $welcomeText !!}</div>
+                    <div class="js-richtext-view">{!! $welcomeText !!}</div>
                 @else
                     <p>{!! __('dashboard.boilerplate') !!}</p>
                     <ul class="list-disc pl-5 space-y-1">
