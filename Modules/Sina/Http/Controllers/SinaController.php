@@ -200,7 +200,8 @@ class SinaController extends Controller
      * Laporan Token SINA AI bergaya buku kas: saldo awal (kredit sebelum
      * tanggal periode), mutasi top-up (masuk) & pemakaian (keluar) selama
      * periode, dan sisa saldo akhir. Kredit SINA dicatat per mitra, sehingga
-     * cabang hanya dipakai sebagai identitas header (cabang yang login).
+     * top-up & saldo awal bersifat per mitra; filter cabang membatasi baris
+     * pemakaian (pemakaian dicatat per cabang pasien terkait).
      *
      * Baris pemakaian menampilkan nomor & nama pasien pada kolom Referensi,
      * serta nomor urut janji temu (lewat pemeriksaan LBA terkait) bila ada.
@@ -294,6 +295,7 @@ class SinaController extends Controller
             }
 
             $usageRecords = AiUsageRecord::where('mitra_id', $selectedMitra->id)
+                ->when($request->input('cabang_id'), fn ($q, $id) => $q->where('cabang_id', $id))
                 ->whereBetween('recorded_at', [$rangeStart, $rangeEnd])
                 ->orderBy('recorded_at')->get();
 

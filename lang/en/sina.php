@@ -47,6 +47,7 @@ return [
     'th_time'          => 'Time',
     'th_reference'     => 'Reference',
     'th_queue'         => 'Appointment No.',
+    'report_cabang_hint' => 'Branch filter narrows usage rows; top-up & opening balance are per mitra.',
     'th_provider'      => 'Provider',
     'th_model'         => 'Model',
     'th_unit_price'    => 'Unit Price',

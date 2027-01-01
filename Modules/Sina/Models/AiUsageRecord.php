@@ -26,6 +26,7 @@ class AiUsageRecord extends Model
         'wallet_id',
         'patient_id',
         'examination_id',
+        'cabang_id',
         'job_reference',
         'provider',
         'model_name',
@@ -40,6 +41,7 @@ class AiUsageRecord extends Model
     protected $casts = [
         'unit_price_credits' => 'integer',
         'credit_units'       => 'integer',
+        'cabang_id'          => 'integer',
         'recorded_at'        => 'datetime',
     ];
 

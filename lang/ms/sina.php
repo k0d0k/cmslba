@@ -47,6 +47,7 @@ return [
     'th_time'          => 'Masa',
     'th_reference'     => 'Rujukan',
     'th_queue'         => 'No. Giliran Janji Temu',
+    'report_cabang_hint' => 'Penapis cawangan mengecilkan baris penggunaan; tambah nilai & baki awal adalah per mitra.',
     'th_provider'      => 'Penyedia',
     'th_model'         => 'Model',
     'th_unit_price'    => 'Harga Seunit',

@@ -101,6 +101,7 @@
                         </option>
                     @endforeach
                 </select>
+                <p class="text-xs text-slate-500 mt-1">{{ __('sina.report_cabang_hint') }}</p>
             </div>
 
             {{-- Tanggal Mulai --}}

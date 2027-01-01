@@ -3,6 +3,7 @@
 namespace Modules\Sina\Services;
 
 use Modules\Mitra\Models\Mitra;
+use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Sina\Models\AiUsageRecord;
 use Modules\Sina\Models\AiWallet;
 use Illuminate\Support\Str;
@@ -69,7 +70,7 @@ class SinaCreditService
     /**
      * Tagih pemakaian kredit SINA dan catat riwayatnya.
      *
-     * @param  array{provider?:string, model_name?:string, unit_price_credits?:int, credit_units?:int, job_reference?:string, pricing_rule_ref?:?string, patient_id?:?string, examination_id?:?string}  $meta
+     * @param  array{provider?:string, model_name?:string, unit_price_credits?:int, credit_units?:int, job_reference?:string, pricing_rule_ref?:?string, patient_id?:?string, examination_id?:?string, cabang_id?:?int}  $meta
      */
     public function charge(AiWallet $wallet, int $credits, array $meta = []): ?AiUsageRecord
     {
@@ -88,6 +89,7 @@ class SinaCreditService
             'wallet_id'          => $wallet->id,
             'patient_id'         => $meta['patient_id'] ?? null,
             'examination_id'     => $meta['examination_id'] ?? null,
+            'cabang_id'          => $this->resolveCabangId($meta),
             'job_reference'      => $meta['job_reference'] ?? ('sina-chat-' . Str::lower(Str::ulid())),
             'provider'           => $meta['provider'] ?? 'sina',
             'model_name'         => $meta['model_name'] ?? null,
@@ -97,5 +99,24 @@ class SinaCreditService
             'idempotency_key'    => (string) Str::ulid(),
             'recorded_at'        => now(),
         ]);
+    }
+
+    /**
+     * Tentukan cabang pemakaian: pakai cabang eksplisit bila ada, jika tidak
+     * ambil cabang pasien terkait (koneksi tenant). Null bila tanpa konteks.
+     */
+    protected function resolveCabangId(array $meta): ?int
+    {
+        if (! empty($meta['cabang_id'])) {
+            return (int) $meta['cabang_id'];
+        }
+
+        if (! empty($meta['patient_id'])) {
+            $cabangId = Pelanggan::query()->whereKey($meta['patient_id'])->value('cabang_id');
+
+            return $cabangId ? (int) $cabangId : null;
+        }
+
+        return null;
     }
 }
