@@ -18,6 +18,7 @@ return [
     Modules\Cabang\Providers\CabangServiceProvider::class,
     Modules\Commerce\Providers\CommerceServiceProvider::class,
     Modules\Consultation\Providers\ConsultationServiceProvider::class,
+    Modules\Crm\Providers\CrmServiceProvider::class,
     Modules\CrudGenerator\Providers\CrudGeneratorServiceProvider::class,
     Modules\Dashboard\Providers\DashboardServiceProvider::class,
     Modules\Events\Providers\EventsServiceProvider::class,
