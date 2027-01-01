@@ -154,6 +154,14 @@ class LbaExamination extends Model
         return $this->hasOne(LbaAssessment::class, 'examination_id')->latestOfMany();
     }
 
+    /**
+     * Riwayat perubahan status terakhir (untuk kolom keterangan pada laporan).
+     */
+    public function latestEvent(): HasOne
+    {
+        return $this->hasOne(LbaExaminationEvent::class, 'examination_id')->latestOfMany('occurred_at');
+    }
+
     public function analysisJobs(): HasMany
     {
         return $this->hasMany(LbaAnalysisJob::class, 'examination_id');

@@ -1480,6 +1480,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2027-01-01 00:00:00',
     'updated_at' => '2027-01-01 00:00:00',
   ),
+  70 => 
+  array (
+    'id' => 76,
+    'parent_id' => 15,
+    'key' => 'lba_examination_report',
+    'title' => '{"en": "LBA Examination Report", "id": "Laporan Pemeriksaan LBA", "ms": "Laporan Pemeriksaan LBA"}',
+    'icon' => 'clipboard-list',
+    'type' => 'link',
+    'route_name' => 'admin.lba_examinations.report',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 3,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => 'lba',
+    'created_at' => '2027-01-02 00:00:00',
+    'updated_at' => '2027-01-02 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {

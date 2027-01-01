@@ -277,4 +277,22 @@ return [
     'ws_program_hint'               => 'Fase program diambil dari tabel phase_programs, merek dari relasi mitra_brands.',
     'ws_program_saved'              => 'Fase program tersimpan.',
     'ws_program_save_error'         => 'Gagal menyimpan fase program.',
+
+    // ==================== Laporan Pemeriksaan LBA ====================
+    'report_title'       => 'Laporan Pemeriksaan LBA',
+    'print_report'       => 'Cetak Laporan',
+    'period'             => 'Periode',
+    'report_staff'       => 'Petugas Pelapor',
+    'resume_by_operator' => 'Resume Berdasarkan Petugas',
+    'resume_by_mode'     => 'Resume Berdasarkan Mode',
+    'number_short'       => 'No',
+    'operator_col'       => 'Petugas',
+    'mode_col'           => 'Mode',
+    'report_by_date'     => 'Detail Pemeriksaan',
+    'branch_name'        => 'Cabang',
+    'branch_subtotal'    => 'Subtotal :branch',
+    'report_empty'       => 'Tidak ada data pemeriksaan pada periode ini.',
+    'no_branch'          => 'Tanpa Cabang',
+    'no_operator'        => 'Tanpa Petugas',
+    'remark'             => 'Keterangan',
 ];

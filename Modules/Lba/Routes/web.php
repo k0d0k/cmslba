@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Lba\Http\Controllers\LbaAssessmentController;
 use Modules\Lba\Http\Controllers\LbaExaminationController;
+use Modules\Lba\Http\Controllers\LbaExaminationReportController;
 use Modules\Lba\Http\Controllers\LbaImageController;
 use Modules\Lba\Http\Controllers\LbaReportVersionController;
 use Modules\Lba\Http\Controllers\LbaReviewController;
@@ -30,6 +31,9 @@ Route::middleware(['web', 'auth', 'tenant'])
         Route::post('lba_examinations/begin/{appointment}', [$examination, 'beginSession'])->name('lba_examinations.begin');
         Route::post('lba_examinations/start-patient/{patient}', [$examination, 'beginForPatient'])->name('lba_examinations.begin_patient');
         Route::post('lba_examinations', [$examination, 'store'])->name('lba_examinations.store');
+
+        // Laporan Pemeriksaan LBA — resume per petugas/mode + detail per tanggal.
+        Route::get('lba_examinations/report', [LbaExaminationReportController::class, 'report'])->name('lba_examinations.report');
 
         // Penilaian LBA — daftar pemeriksaan & halaman penilaian.
         $assessment = LbaAssessmentController::class;

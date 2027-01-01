@@ -277,4 +277,22 @@ return [
     'ws_program_hint'               => 'Program phase comes from the phase_programs table, brand from the mitra_brands relation.',
     'ws_program_saved'              => 'Program phase saved.',
     'ws_program_save_error'         => 'Failed to save program phase.',
+
+    // ==================== LBA Examination Report ====================
+    'report_title'       => 'LBA Examination Report',
+    'print_report'       => 'Print Report',
+    'period'             => 'Period',
+    'report_staff'       => 'Reporting Officer',
+    'resume_by_operator' => 'Summary by Officer',
+    'resume_by_mode'     => 'Summary by Mode',
+    'number_short'       => 'No',
+    'operator_col'       => 'Officer',
+    'mode_col'           => 'Mode',
+    'report_by_date'     => 'Examination Detail',
+    'branch_name'        => 'Branch',
+    'branch_subtotal'    => 'Subtotal :branch',
+    'report_empty'       => 'No examination data for this period.',
+    'no_branch'          => 'No Branch',
+    'no_operator'        => 'No Officer',
+    'remark'             => 'Remark',
 ];
