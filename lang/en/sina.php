@@ -46,6 +46,7 @@ return [
 
     'th_time'          => 'Time',
     'th_reference'     => 'Reference',
+    'th_queue'         => 'Appointment No.',
     'th_provider'      => 'Provider',
     'th_model'         => 'Model',
     'th_unit_price'    => 'Unit Price',

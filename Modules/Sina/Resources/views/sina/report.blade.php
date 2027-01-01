@@ -238,10 +238,11 @@
                     <th style="width: 2.2rem;" class="center">No</th>
                     <th style="width: 6.5rem;">{{ __('sina.th_time') }}</th>
                     <th style="width: auto;">{{ __('sina.th_note') }}</th>
-                    <th style="width: 9rem;">{{ __('sina.th_reference') }}</th>
-                    <th style="width: 6rem;" class="num">{{ __('sina.report_in') }}</th>
-                    <th style="width: 6rem;" class="num">{{ __('sina.report_out') }}</th>
-                    <th style="width: 6.5rem;" class="num">{{ __('sina.report_balance') }}</th>
+                    <th style="width: 12rem;">{{ __('sina.th_reference') }}</th>
+                    <th style="width: 7rem;">{{ __('sina.th_queue') }}</th>
+                    <th style="width: 5.5rem;" class="num">{{ __('sina.report_in') }}</th>
+                    <th style="width: 5.5rem;" class="num">{{ __('sina.report_out') }}</th>
+                    <th style="width: 6rem;" class="num">{{ __('sina.report_balance') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -251,6 +252,7 @@
                     <td>{{ $rangeStart->format('d/m/Y') }}</td>
                     <td>{{ __('sina.report_opening') }}</td>
                     <td>{{ __('sina.report_opening_ref') }}</td>
+                    <td>&ndash;</td>
                     <td class="num">-</td>
                     <td class="num">-</td>
                     <td class="num">{{ $fmt($opening) }}</td>
@@ -262,19 +264,20 @@
                         <td>{{ $row['date']->format('d/m/Y H:i') }}</td>
                         <td>{{ $row['desc'] }}</td>
                         <td>{{ $row['ref'] }}</td>
+                        <td>{{ $row['no_urut'] ?? '-' }}</td>
                         <td class="num">{{ $row['in'] ? $fmt($row['in']) : '-' }}</td>
                         <td class="num">{{ $row['out'] ? $fmt($row['out']) : '-' }}</td>
                         <td class="num">{{ $fmt($row['balance']) }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="mr-empty">{{ __('sina.report_empty') }}</td>
+                        <td colspan="8" class="mr-empty">{{ __('sina.report_empty') }}</td>
                     </tr>
                 @endforelse
 
                 {{-- Total mutasi periode. --}}
                 <tr class="mr-row-total">
-                    <td colspan="4" class="num">{{ __('sina.report_total_move') }}</td>
+                    <td colspan="5" class="num">{{ __('sina.report_total_move') }}</td>
                     <td class="num">{{ $fmt($totalIn) }}</td>
                     <td class="num">{{ $fmt($totalOut) }}</td>
                     <td class="num">&ndash;</td>
@@ -282,7 +285,7 @@
 
                 {{-- Sisa saldo akhir. --}}
                 <tr class="mr-row-closing">
-                    <td colspan="4" class="num">{{ __('sina.report_closing') }}</td>
+                    <td colspan="5" class="num">{{ __('sina.report_closing') }}</td>
                     <td class="num">&ndash;</td>
                     <td class="num">&ndash;</td>
                     <td class="num">{{ $fmt($closing) }}</td>

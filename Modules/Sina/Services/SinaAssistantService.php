@@ -101,7 +101,7 @@ class SinaAssistantService
      * @param  array<int, array{role:string, content:string}>  $messages
      * @return array{ok:bool, content:?string, usage:?array, model:?string, billing:?array, error:?string, status:int}
      */
-    public function analyze(Mitra $mitra, ?User $user, array $messages, ?string $model = null, string $jobPrefix = 'sina-analysis'): array
+    public function analyze(Mitra $mitra, ?User $user, array $messages, ?string $model = null, string $jobPrefix = 'sina-analysis', ?string $patientId = null): array
     {
         if ($blocked = $this->guard($mitra)) {
             return ['ok' => false, 'content' => null, 'usage' => null, 'model' => null, 'billing' => null, 'error' => $blocked['error'], 'status' => 422];
@@ -129,7 +129,7 @@ class SinaAssistantService
             'content' => $result['content'],
             'usage'   => $result['usage'],
             'model'   => $result['model'],
-            'billing' => $this->bill($mitra, $result['usage'], $result['model'], $jobPrefix),
+            'billing' => $this->bill($mitra, $result['usage'], $result['model'], $jobPrefix, $patientId),
             'error'   => null,
             'status'  => 200,
         ];
@@ -141,7 +141,7 @@ class SinaAssistantService
      * Bila token usage tersedia dipakai tarif per 1.000 token (dibulatkan ke
      * atas, minimal 1 unit); bila tidak, dipakai tarif per chat.
      */
-    public function bill(Mitra $mitra, ?array $usage, ?string $model, string $jobPrefix = 'sina-chat'): array
+    public function bill(Mitra $mitra, ?array $usage, ?string $model, string $jobPrefix = 'sina-chat', ?string $patientId = null): array
     {
         $pricing = $this->pricing();
         if (! $pricing['billing_enabled']) {
@@ -171,6 +171,7 @@ class SinaAssistantService
             'credit_units'       => $units,
             'pricing_rule_ref'   => $ruleRef,
             'job_reference'      => $jobPrefix . '-' . strtolower((string) \Illuminate\Support\Str::ulid()),
+            'patient_id'         => $patientId,
         ]);
 
         $wallet->refresh();

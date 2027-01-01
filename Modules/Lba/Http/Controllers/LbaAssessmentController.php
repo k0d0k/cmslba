@@ -627,7 +627,7 @@ class LbaAssessmentController extends BaseCrudController
 
         $messages = $this->buildAiPrompt($examination, $results);
 
-        $result = $assistant->analyze($mitra, auth()->user(), $messages, $data['model'] ?? null, 'sina-analysis');
+        $result = $assistant->analyze($mitra, auth()->user(), $messages, $data['model'] ?? null, 'sina-analysis', $examination->patient_id);
 
         if (! $result['ok']) {
             return response()->json(

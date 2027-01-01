@@ -3,10 +3,12 @@
 namespace Modules\Sina\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Modules\Appointments\Models\Appointment;
 use Modules\Cabang\Models\Cabang;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Modules\Mitra\Models\Mitra;
+use Modules\Pelanggan\Models\Pelanggan;
 use Modules\Setting\Models\Setting;
 use Modules\Sina\Models\AiProviderConfig;
 use Modules\Sina\Models\AiTopup;
@@ -197,6 +199,9 @@ class SinaController extends Controller
      * tanggal periode), mutasi top-up (masuk) & pemakaian (keluar) selama
      * periode, dan sisa saldo akhir. Kredit SINA dicatat per mitra, sehingga
      * cabang hanya dipakai sebagai identitas header (cabang yang login).
+     *
+     * Baris pemakaian menampilkan nomor & nama pasien pada kolom Referensi,
+     * serta nomor urut janji temu bila konteks pasien tersedia.
      */
     public function report(Request $request)
     {
@@ -286,15 +291,34 @@ class SinaController extends Controller
                 ]);
             }
 
-            foreach (AiUsageRecord::where('mitra_id', $selectedMitra->id)
+            $usageRecords = AiUsageRecord::where('mitra_id', $selectedMitra->id)
                 ->whereBetween('recorded_at', [$rangeStart, $rangeEnd])
-                ->orderBy('recorded_at')->get() as $usage) {
+                ->orderBy('recorded_at')->get();
+
+            // Peta pasien & janji temu (koneksi tenant) untuk mengisi kolom
+            // Referensi (nomor & nama pasien) dan No. Urut Janji Temu.
+            [$patients, $appointments] = $this->usageContext($usageRecords);
+
+            foreach ($usageRecords as $usage) {
+                $patient = $usage->patient_id ? $patients->get($usage->patient_id) : null;
+
+                // Utamakan janji temu pada tanggal pemakaian; bila tidak ada,
+                // pakai janji temu pertama milik pasien tersebut.
+                $patientAppointments = $usage->patient_id
+                    ? ($appointments->get($usage->patient_id) ?? collect())
+                    : collect();
+                $appointment = $patientAppointments->first(
+                    fn ($appt) => optional($appt->booking_date ?? $appt->starts_at)->toDateString() === $usage->recorded_at->toDateString()
+                ) ?: $patientAppointments->first();
+
                 $entries->push([
-                    'date' => $usage->recorded_at,
-                    'desc' => __('sina.report_usage'),
-                    'ref'  => $usage->model_name ?: ($usage->pricing_rule_ref ?: '-'),
-                    'in'   => 0,
-                    'out'  => (int) $usage->unit_price_credits * (int) $usage->credit_units,
+                    'date'    => $usage->recorded_at,
+                    'desc'    => __('sina.report_usage'),
+                    'ref'     => $this->patientReference($patient)
+                        ?: ($usage->model_name ?: ($usage->pricing_rule_ref ?: '-')),
+                    'no_urut' => $appointment?->no_urut,
+                    'in'      => 0,
+                    'out'     => (int) $usage->unit_price_credits * (int) $usage->credit_units,
                 ]);
             }
         }
@@ -332,6 +356,43 @@ class SinaController extends Controller
             'closing'        => $closing,
             'unit'           => $this->pricing()['unit'],
         ]);
+    }
+
+    /**
+     * Ambil data pasien & janji temu (koneksi tenant) untuk daftar pemakaian
+     * kredit, dikelompokkan menurut id pasien.
+     *
+     * @param  \Illuminate\Support\Collection<int, AiUsageRecord>  $usageRecords
+     * @return array{0:\Illuminate\Support\Collection<string, Pelanggan>, 1:\Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, Appointment>>}
+     */
+    protected function usageContext($usageRecords): array
+    {
+        $patientIds = $usageRecords->pluck('patient_id')->filter()->unique()->values();
+
+        if ($patientIds->isEmpty()) {
+            return [collect(), collect()];
+        }
+
+        $patients = Pelanggan::whereIn('id', $patientIds)->get()->keyBy('id');
+
+        $appointments = Appointment::whereIn('patient_id', $patientIds)
+            ->orderBy('booking_date')
+            ->get()
+            ->groupBy('patient_id');
+
+        return [$patients, $appointments];
+    }
+
+    /** Teks referensi pasien: "nomor · nama" (nama saja bila tanpa nomor). */
+    protected function patientReference(?Pelanggan $patient): ?string
+    {
+        if (! $patient) {
+            return null;
+        }
+
+        $number = trim((string) $patient->patient_number);
+
+        return $number !== '' ? $number . ' · ' . $patient->name : $patient->name;
     }
 
     /**
@@ -378,6 +439,7 @@ class SinaController extends Controller
 
         $data = $request->validate([
             'model'            => ['nullable', 'string', 'max:255'],
+            'patient_id'       => ['nullable', 'string', 'max:26'],
             'messages'         => ['required', 'array', 'min:1'],
             'messages.*.role'  => ['required', 'in:system,user,assistant'],
             'messages.*.content' => ['required', 'string'],
@@ -396,7 +458,7 @@ class SinaController extends Controller
             ], $result['status'] >= 400 ? min(502, $result['status']) : 502);
         }
 
-        $billing = $this->bill($mitra, $result['usage'], $result['model']);
+        $billing = $this->bill($mitra, $result['usage'], $result['model'], $data['patient_id'] ?? null);
 
         return response()->json([
             'ok'      => true,
@@ -422,6 +484,7 @@ class SinaController extends Controller
 
         $data = $request->validate([
             'model'            => ['nullable', 'string', 'max:255'],
+            'patient_id'       => ['nullable', 'string', 'max:26'],
             'messages'         => ['required', 'array', 'min:1'],
             'messages.*.role'  => ['required', 'in:system,user,assistant'],
             'messages.*.content' => ['required', 'string'],
@@ -502,7 +565,7 @@ class SinaController extends Controller
                 'done'    => true,
                 'usage'   => $usage,
                 'model'   => $model,
-                'billing' => $this->bill($mitra, $usage, $model),
+                'billing' => $this->bill($mitra, $usage, $model, $data['patient_id'] ?? null),
             ]);
         }, 200, [
             'Content-Type'    => 'text/event-stream',
@@ -537,7 +600,7 @@ class SinaController extends Controller
      * Perhitungan: bila token usage tersedia dipakai tarif per 1.000 token
      * (dibulatkan ke atas, minimal 1 unit); bila tidak, dipakai tarif per chat.
      */
-    protected function bill(Mitra $mitra, ?array $usage, ?string $model): array
+    protected function bill(Mitra $mitra, ?array $usage, ?string $model, ?string $patientId = null): array
     {
         $pricing = $this->pricing();
         if (! $pricing['billing_enabled']) {
@@ -567,6 +630,7 @@ class SinaController extends Controller
             'credit_units'       => $units,
             'pricing_rule_ref'   => $ruleRef,
             'job_reference'      => 'sina-chat-' . strtolower((string) \Illuminate\Support\Str::ulid()),
+            'patient_id'         => $patientId,
         ]);
 
         $wallet->refresh();

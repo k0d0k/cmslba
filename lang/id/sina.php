@@ -46,6 +46,7 @@ return [
 
     'th_time'          => 'Waktu',
     'th_reference'     => 'Referensi',
+    'th_queue'         => 'No. Urut Janji Temu',
     'th_provider'      => 'Penyedia',
     'th_model'         => 'Model',
     'th_unit_price'    => 'Harga Satuan',

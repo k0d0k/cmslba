@@ -44,6 +44,7 @@
      data-stream-url="{{ route('admin.sina.chat.stream', $mitraQuery) }}"
      data-model="{{ $sinaConfig['model'] ?? '' }}"
      data-system="{{ $systemPrompt }}"
+     data-patient-id="{{ $patient->id ?? '' }}"
      data-csrf="{{ csrf_token() }}"
      data-labels='@json($chatLabels)'>
 
@@ -206,6 +207,7 @@
                         ? [{ role: 'system', content: systemPrompt }].concat(history)
                         : history.slice();
                     var payload = { messages: outgoing, model: modelEl.value || root.dataset.model };
+                    if (root.dataset.patientId) payload.patient_id = root.dataset.patientId;
 
                     var target = bubble('assistant', '');
                     setStatus(labels.thinking || '');

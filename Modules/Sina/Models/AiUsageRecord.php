@@ -24,6 +24,7 @@ class AiUsageRecord extends Model
         'id',
         'mitra_id',
         'wallet_id',
+        'patient_id',
         'job_reference',
         'provider',
         'model_name',
