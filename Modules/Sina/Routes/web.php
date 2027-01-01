@@ -18,6 +18,7 @@ Route::middleware(['web', 'auth', 'tenant'])
         $controller = SinaController::class;
 
         Route::get('sina', [$controller, 'index'])->name('sina.index');
+        Route::get('sina/report', [$controller, 'report'])->name('sina.report');
         Route::get('sina/chat', [$controller, 'chat'])->name('sina.chat');
         Route::get('sina/chat/models', [$controller, 'models'])->name('sina.chat.models');
         Route::post('sina/chat/send', [$controller, 'send'])->name('sina.chat.send');

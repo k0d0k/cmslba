@@ -3,6 +3,7 @@
 namespace Modules\Sina\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Modules\Cabang\Models\Cabang;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Modules\Mitra\Models\Mitra;
@@ -10,6 +11,7 @@ use Modules\Setting\Models\Setting;
 use Modules\Sina\Models\AiProviderConfig;
 use Modules\Sina\Models\AiTopup;
 use Modules\Sina\Models\AiUsageRecord;
+use Modules\Sina\Models\AiWallet;
 use Modules\Sina\Services\SinaAccountService;
 use Modules\Sina\Services\SinaChatService;
 use Modules\Sina\Services\SinaCreditService;
@@ -147,6 +149,188 @@ class SinaController extends Controller
             'providers'      => $this->providerOptions(),
             'sinaConfig'     => $mitra ? $this->chat->configFor($mitra) : null,
             'hiddenColumns'  => $this->hiddenColumns,
+        ]);
+    }
+
+    /**
+     * Hak akses laporan Token SINA AI. Memakai menu `sina_token_report`
+     * (grup Laporan Klinik); bila belum ada, jatuh ke menu `sina_ai`.
+     */
+    protected function authorizeReport(): void
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            abort(403, __('messages.forbidden'));
+        }
+        if ($user->hasRole('admin_principal')) {
+            return;
+        }
+
+        $menu = Menu::where('key', 'sina_token_report')->first()
+            ?? Menu::where('key', 'sina_ai')->first();
+
+        abort_unless($menu && app(MenuService::class)->userCan($user, $menu, 'view'), 403, __('messages.forbidden'));
+    }
+
+    /** Cabang yang sedang aktif (topbar) atau cabang bawaan user yang login. */
+    protected function currentCabang(): ?Cabang
+    {
+        if ($id = session('active_cabang_id')) {
+            if ($cabang = Cabang::find($id)) {
+                return $cabang;
+            }
+        }
+
+        $user = auth()->user();
+        if ($user && ! $user->isPrincipal() && $user->cabang_id) {
+            if ($cabang = Cabang::find($user->cabang_id)) {
+                return $cabang;
+            }
+        }
+
+        return Cabang::query()->orderBy('name')->first();
+    }
+
+    /**
+     * Laporan Token SINA AI bergaya buku kas: saldo awal (kredit sebelum
+     * tanggal periode), mutasi top-up (masuk) & pemakaian (keluar) selama
+     * periode, dan sisa saldo akhir. Kredit SINA dicatat per mitra, sehingga
+     * cabang hanya dipakai sebagai identitas header (cabang yang login).
+     */
+    public function report(Request $request)
+    {
+        $this->authorizeReport();
+
+        $request->validate([
+            'mitra_uuid' => ['nullable', 'string'],
+            'cabang_id'  => ['nullable', 'integer'],
+            'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date'   => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $user = auth()->user();
+        $isPrincipal = $user->isPrincipal();
+
+        $activeMitra = app()->bound('active_mitra')
+            ? app('active_mitra')
+            : ($user->mitra_id ? Mitra::find($user->mitra_id) : null);
+
+        if (! $isPrincipal && $activeMitra) {
+            $selectedMitra = $activeMitra;
+        } else {
+            $uuid = $request->input('mitra_uuid');
+            $selectedMitra = ($uuid ? Mitra::where('uuid', $uuid)->first() : null) ?: $activeMitra;
+        }
+
+        $startDate = $request->input('start_date') ?: now()->startOfMonth()->toDateString();
+        $endDate = $request->input('end_date') ?: now()->toDateString();
+        $rangeStart = \Illuminate\Support\Carbon::parse($startDate)->startOfDay();
+        $rangeEnd = \Illuminate\Support\Carbon::parse($endDate)->endOfDay();
+
+        $cabangs = Cabang::query()
+            ->when($selectedMitra, fn ($q) => $q->where('mitra_uuid', $selectedMitra->uuid))
+            ->orderBy('name')
+            ->get();
+
+        $selectedCabang = $request->input('cabang_id')
+            ? $cabangs->firstWhere('id', (int) $request->input('cabang_id'))
+            : $this->currentCabang();
+
+        $wallet = $selectedMitra
+            ? AiWallet::where('mitra_id', $selectedMitra->id)->first()
+            : null;
+
+        // Kredit yang masuk sebelum periode (grant paket + top-up) dikurangi
+        // pemakaian sebelum periode = saldo awal.
+        $grantedBefore = ($wallet && $wallet->last_granted_at && $wallet->last_granted_at->lt($rangeStart))
+            ? (int) $wallet->granted_credits
+            : 0;
+
+        $topupBefore = $selectedMitra
+            ? (int) AiTopup::where('mitra_id', $selectedMitra->id)
+                ->where('created_at', '<', $rangeStart)->sum('credits')
+            : 0;
+
+        $usageBefore = $selectedMitra
+            ? (int) AiUsageRecord::where('mitra_id', $selectedMitra->id)
+                ->where('recorded_at', '<', $rangeStart)
+                ->sum(DB::raw('unit_price_credits * credit_units'))
+            : 0;
+
+        $opening = $grantedBefore + $topupBefore - $usageBefore;
+
+        // Mutasi selama periode.
+        $entries = collect();
+
+        if ($wallet && $wallet->last_granted_at && $wallet->last_granted_at->between($rangeStart, $rangeEnd)) {
+            $entries->push([
+                'date' => $wallet->last_granted_at,
+                'desc' => __('sina.report_grant'),
+                'ref'  => __('sina.report_grant_ref'),
+                'in'   => (int) $wallet->granted_credits,
+                'out'  => 0,
+            ]);
+        }
+
+        if ($selectedMitra) {
+            foreach (AiTopup::where('mitra_id', $selectedMitra->id)
+                ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+                ->orderBy('created_at')->get() as $topup) {
+                $entries->push([
+                    'date' => $topup->created_at,
+                    'desc' => __('sina.report_topup'),
+                    'ref'  => $topup->note ?: __('sina.report_topup_ref'),
+                    'in'   => (int) $topup->credits,
+                    'out'  => 0,
+                ]);
+            }
+
+            foreach (AiUsageRecord::where('mitra_id', $selectedMitra->id)
+                ->whereBetween('recorded_at', [$rangeStart, $rangeEnd])
+                ->orderBy('recorded_at')->get() as $usage) {
+                $entries->push([
+                    'date' => $usage->recorded_at,
+                    'desc' => __('sina.report_usage'),
+                    'ref'  => $usage->model_name ?: ($usage->pricing_rule_ref ?: '-'),
+                    'in'   => 0,
+                    'out'  => (int) $usage->unit_price_credits * (int) $usage->credit_units,
+                ]);
+            }
+        }
+
+        $running = $opening;
+        $rows = $entries->sortBy(fn ($e) => $e['date']->timestamp)->values()->map(function ($e) use (&$running) {
+            $running += $e['in'] - $e['out'];
+            $e['balance'] = $running;
+
+            return $e;
+        });
+
+        $totalIn = (int) $rows->sum('in');
+        $totalOut = (int) $rows->sum('out');
+        $closing = $opening + $totalIn - $totalOut;
+
+        return view('sina::sina.report', [
+            'title'         => __('sina.report_title'),
+            'filters'       => [
+                'mitra_uuid' => $selectedMitra?->uuid,
+                'cabang_id'  => $selectedCabang?->id,
+                'start_date' => $startDate,
+                'end_date'   => $endDate,
+            ],
+            'filterMitras'   => $activeMitra ? collect([$activeMitra]) : Mitra::orderBy('name')->get(),
+            'filterCabangs'  => $cabangs,
+            'selectedMitra'  => $selectedMitra,
+            'selectedCabang' => $selectedCabang,
+            'rangeStart'     => $rangeStart,
+            'rangeEnd'       => $rangeEnd,
+            'opening'        => $opening,
+            'rows'           => $rows,
+            'totalIn'        => $totalIn,
+            'totalOut'       => $totalOut,
+            'closing'        => $closing,
+            'unit'           => $this->pricing()['unit'],
         ]);
     }
 

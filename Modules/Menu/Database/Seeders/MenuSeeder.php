@@ -1333,6 +1333,27 @@ class MenuSeeder extends Seeder
     'created_at' => '2026-12-29 00:00:00',
     'updated_at' => '2026-12-29 00:00:00',
   ),
+  63 => 
+  array (
+    'id' => 69,
+    'parent_id' => 15,
+    'key' => 'sina_token_report',
+    'title' => '{"en": "SINA AI Token Report", "id": "Laporan Token SINA AI", "ms": "Laporan Token SINA AI"}',
+    'icon' => 'coins',
+    'type' => 'link',
+    'route_name' => 'admin.sina.report',
+    'url' => NULL,
+    'permission_name' => NULL,
+    'target' => '_self',
+    'sort' => 2,
+    'is_active' => 1,
+    'is_visible' => 1,
+    'is_crud' => 0,
+    'resource' => NULL,
+    'module_key' => NULL,
+    'created_at' => '2027-01-01 00:00:00',
+    'updated_at' => '2027-01-01 00:00:00',
+  ),
 );
 
         DB::transaction(function () use ($rows) {
