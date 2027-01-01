@@ -339,12 +339,8 @@
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="font-semibold text-slate-800">{{ __('assessment.sina_title') }}</h2>
-                            <p class="mt-1 text-sm text-slate-600">{{ __('assessment.sina_embed_hint') }}</p>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <a class="btn btn-secondary btn-sm" href="{{ $sinaChatUrl }}"><i data-lucide="message-square"></i> {{ __('assessment.open_sina') }}</a>
-                            <a class="btn btn-primary btn-sm" href="{{ $sinaEmbedUrl }}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> {{ __('assessment.open_in_new_tab') }}</a>
-                        </div>
+                       
                     </div>
 
                     @if($canUseSina && ! empty($sinaConfig))
