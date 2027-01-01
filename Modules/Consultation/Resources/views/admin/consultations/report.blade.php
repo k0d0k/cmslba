@@ -11,22 +11,27 @@
 
     $fmtDt = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d/m/Y H:i') : '—';
 
-    // Warna badge status diturunkan dari nama status (tahan beda bahasa/tenant).
+    // Warna badge per status konsultasi:
+    // Terjadwal, Sedang Berlangsung, Butuh Review/Penilaian (Pemeriksaan LBA),
+    // Selesai, Dibatalkan. Pencocokan berbasis kata kunci nama status.
     $statusStyle = function ($name) {
         $n = mb_strtolower((string) $name);
         if (str_contains($n, 'batal') || str_contains($n, 'cancel')) {
-            return ['bg' => '#fee2e2', 'fg' => '#b91c1c'];
+            return ['bg' => '#fee2e2', 'fg' => '#b91c1c'];   // Dibatalkan  (merah)
         }
-        if (str_contains($n, 'tidak') || str_contains($n, 'no show') || str_contains($n, 'no_show')) {
-            return ['bg' => '#ffedd5', 'fg' => '#c2410c'];
+        if (str_contains($n, 'selesai') || str_contains($n, 'complete') || str_contains($n, 'done')) {
+            return ['bg' => '#d1fae5', 'fg' => '#047857'];   // Selesai  (hijau)
         }
-        if (str_contains($n, 'selesai') || str_contains($n, 'complete') || str_contains($n, 'confirm')
-            || str_contains($n, 'konfirm') || str_contains($n, 'hadir')) {
-            return ['bg' => '#d1fae5', 'fg' => '#047857'];
+        if (str_contains($n, 'review') || str_contains($n, 'penilaian')
+            || str_contains($n, 'pemeriksaan') || str_contains($n, 'periksa')) {
+            return ['bg' => '#fef3c7', 'fg' => '#b45309'];   // Butuh Review/Penilaian  (kuning)
         }
-        if (str_contains($n, 'proses') || str_contains($n, 'progress') || str_contains($n, 'berlangsung')
-            || str_contains($n, 'berjalan')) {
-            return ['bg' => '#dbeafe', 'fg' => '#1d4ed8'];
+        if (str_contains($n, 'berlangsung') || str_contains($n, 'proses')
+            || str_contains($n, 'progress') || str_contains($n, 'berjalan')) {
+            return ['bg' => '#e0e7ff', 'fg' => '#4338ca'];   // Sedang Berlangsung  (indigo)
+        }
+        if (str_contains($n, 'terjadwal') || str_contains($n, 'jadwal') || str_contains($n, 'schedule')) {
+            return ['bg' => '#dbeafe', 'fg' => '#1d4ed8'];   // Terjadwal  (biru)
         }
         return ['bg' => '#f1f5f9', 'fg' => '#475569'];
     };
