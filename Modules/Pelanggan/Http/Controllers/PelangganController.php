@@ -16,6 +16,8 @@ use Modules\Mitra\Models\Mitra;
 use Modules\Resep\Models\PatientResep;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
+use Modules\Sina\Models\AiUsageRecord;
+use Modules\Sina\Services\SinaChatService;
 use Modules\User\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -437,6 +439,16 @@ class PelangganController extends BaseCrudController
             && ($user->hasRole('admin_principal')
                 || (($menu = Menu::where('key', $key)->first()) && app(MenuService::class)->userCan($user, $menu, 'create')));
 
+        // Chat SINA langsung di dalam tab: hanya bila pengguna berhak memakai
+        // SINA (menu `sina_ai`) dan ada mitra aktif, agar form chat beserta
+        // historikal percakapannya langsung terbuka di dashboard pasien.
+        $sinaMitra = $this->currentMitra();
+        $sinaMenu = Menu::where('key', 'sina_ai')->first();
+        $canUseSina = $user
+            && $sinaMitra
+            && ($user->hasRole('admin_principal')
+                || ($sinaMenu && app(MenuService::class)->userCan($user, $sinaMenu, 'view')));
+
         // URL dashboard ini dipakai sebagai tujuan kembali setelah aksi tersimpan.
         $dashboardUrl = route('admin.pelanggan.dashboard', $patient->getRouteKey());
 
@@ -463,6 +475,13 @@ class PelangganController extends BaseCrudController
             'canCreateResep' => $canMenu('resep'),
             'sinaEmbedUrl' => config('lbacloud.sina.base_url', 'https://sina.lbacloud.com'),
             'sinaChatUrl' => route('admin.sina.chat', ['patient_id' => $patient->id]),
+            // Chat SINA (form + historikal) langsung di tab, bila berhak.
+            'canUseSina' => (bool) $canUseSina,
+            'sinaMitra' => $sinaMitra,
+            'sinaConfig' => $canUseSina ? app(SinaChatService::class)->configFor($sinaMitra) : null,
+            'sinaHistory' => $canUseSina
+                ? AiUsageRecord::conversationHistory($sinaMitra->id, $patient->id)
+                : collect(),
         ]);
     }
 

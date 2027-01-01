@@ -245,6 +245,9 @@ class SinaController extends Controller
             ? $cabangs->firstWhere('id', (int) $request->input('cabang_id'))
             : $this->currentCabang();
 
+        // Peta id → nama cabang, dipakai menampilkan nama cabang tiap mutasi.
+        $cabangNames = $cabangs->pluck('name', 'id');
+
         $wallet = $selectedMitra
             ? AiWallet::where('mitra_id', $selectedMitra->id)->first()
             : null;
@@ -311,6 +314,7 @@ class SinaController extends Controller
                     'desc'    => __('sina.report_usage'),
                     'ref'     => $this->patientReference($patient)
                         ?: ($usage->model_name ?: ($usage->pricing_rule_ref ?: '-')),
+                    'cabang'  => $usage->cabang_id ? $cabangNames->get($usage->cabang_id) : null,
                     'no_urut' => $usage->examination_id ? $noUrut->get($usage->examination_id) : null,
                     'in'      => 0,
                     'out'     => (int) $usage->unit_price_credits * (int) $usage->credit_units,
@@ -425,7 +429,20 @@ class SinaController extends Controller
             'mitra'       => $mitra,
             'sinaConfig'  => $mitra ? $this->chat->configFor($mitra) : null,
             'sinaAccount' => $this->ensureSinaAccount($mitra),
+            'history'     => AiUsageRecord::conversationHistory($mitra?->id, $patient?->id),
         ]);
+    }
+
+    /** Pesan terakhir dari pengguna pada array messages (disimpan sebagai prompt). */
+    protected function lastUserMessage(array $messages): ?string
+    {
+        foreach (array_reverse($messages) as $message) {
+            if (($message['role'] ?? null) === 'user') {
+                return (string) ($message['content'] ?? '');
+            }
+        }
+
+        return null;
     }
 
     /** Daftar model SINA yang tersedia (dari Open WebUI /api/models). */
@@ -471,7 +488,14 @@ class SinaController extends Controller
             ], $result['status'] >= 400 ? min(502, $result['status']) : 502);
         }
 
-        $billing = $this->bill($mitra, $result['usage'], $result['model'], $data['patient_id'] ?? null);
+        $billing = $this->bill(
+            $mitra,
+            $result['usage'],
+            $result['model'],
+            $data['patient_id'] ?? null,
+            $this->lastUserMessage($data['messages']),
+            $result['content'],
+        );
 
         return response()->json([
             'ok'      => true,
@@ -535,6 +559,7 @@ class SinaController extends Controller
             $body = $upstream->getBody();
             $buffer = '';
             $usage = null;
+            $answer = '';
             $model = $data['model'] ?? null;
 
             while (! $body->eof()) {
@@ -563,6 +588,7 @@ class SinaController extends Controller
                     $delta = $json['choices'][0]['delta']['content']
                         ?? ($json['choices'][0]['message']['content'] ?? '');
                     if (is_string($delta) && $delta !== '') {
+                        $answer .= $delta;
                         $emit(['delta' => $delta]);
                     }
                     if (! empty($json['usage'])) {
@@ -578,7 +604,14 @@ class SinaController extends Controller
                 'done'    => true,
                 'usage'   => $usage,
                 'model'   => $model,
-                'billing' => $this->bill($mitra, $usage, $model, $data['patient_id'] ?? null),
+                'billing' => $this->bill(
+                    $mitra,
+                    $usage,
+                    $model,
+                    $data['patient_id'] ?? null,
+                    $this->lastUserMessage($data['messages']),
+                    $answer,
+                ),
             ]);
         }, 200, [
             'Content-Type'    => 'text/event-stream',
@@ -613,7 +646,7 @@ class SinaController extends Controller
      * Perhitungan: bila token usage tersedia dipakai tarif per 1.000 token
      * (dibulatkan ke atas, minimal 1 unit); bila tidak, dipakai tarif per chat.
      */
-    protected function bill(Mitra $mitra, ?array $usage, ?string $model, ?string $patientId = null): array
+    protected function bill(Mitra $mitra, ?array $usage, ?string $model, ?string $patientId = null, ?string $prompt = null, ?string $answer = null): array
     {
         $pricing = $this->pricing();
         if (! $pricing['billing_enabled']) {
@@ -644,6 +677,8 @@ class SinaController extends Controller
             'pricing_rule_ref'   => $ruleRef,
             'job_reference'      => 'sina-chat-' . strtolower((string) \Illuminate\Support\Str::ulid()),
             'patient_id'         => $patientId,
+            'prompt'             => $prompt,
+            'content'            => $answer,
         ]);
 
         $wallet->refresh();

@@ -27,6 +27,8 @@ class AiUsageRecord extends Model
         'patient_id',
         'examination_id',
         'cabang_id',
+        'prompt',
+        'content',
         'job_reference',
         'provider',
         'model_name',
@@ -50,6 +52,28 @@ class AiUsageRecord extends Model
         static::creating(function (AiUsageRecord $record) {
             $record->id ??= (string) Str::ulid();
         });
+    }
+
+    /**
+     * Riwayat percakapan tersimpan (memiliki jawaban) untuk mitra & pasien
+     * tertentu, terbaru lebih dulu. Dipakai halaman chat SINA dan dashboard
+     * pasien sebagai historikal di bawah form chat.
+     *
+     * @return \Illuminate\Support\Collection<int, AiUsageRecord>
+     */
+    public static function conversationHistory($mitraId, $patientId, int $limit = 50)
+    {
+        if (! $mitraId || ! $patientId) {
+            return collect();
+        }
+
+        return static::query()
+            ->where('mitra_id', $mitraId)
+            ->where('patient_id', (string) $patientId)
+            ->whereNotNull('content')
+            ->orderByDesc('recorded_at')
+            ->limit($limit)
+            ->get();
     }
 
     public function mitra(): BelongsTo

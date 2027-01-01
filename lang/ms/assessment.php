@@ -169,5 +169,6 @@ return [
     'medical_record_activity' => 'Aktiviti',
     'medical_record_detail' => 'Keterangan',
     'sina_embed_hint' => 'Ruang sembang SINA tertanam di bawah. Buka di tab baharu jika tidak dipaparkan.',
+    'sina_no_access' => 'Anda tidak mempunyai akses ke Konsol Sembang SINA. Hubungi pentadbir untuk mengaktifkan menu SINA AI.',
     'open_in_new_tab' => 'Buka di Tab Baharu',
 ];

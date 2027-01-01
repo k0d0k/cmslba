@@ -170,5 +170,6 @@ return [
     'medical_record_activity' => 'Aktivitas',
     'medical_record_detail' => 'Keterangan',
     'sina_embed_hint' => 'Ruang chat SINA tertanam di bawah. Buka di tab baru bila tidak tampil.',
+    'sina_no_access' => 'Anda tidak memiliki hak akses ke Konsol Chat SINA. Hubungi administrator untuk mengaktifkan menu SINA AI.',
     'open_in_new_tab' => 'Buka di Tab Baru',
 ];

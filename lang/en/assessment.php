@@ -169,5 +169,6 @@ return [
     'medical_record_activity' => 'Activity',
     'medical_record_detail' => 'Note',
     'sina_embed_hint' => 'The SINA chat is embedded below. Open in a new tab if it does not load.',
+    'sina_no_access' => 'You do not have access to the SINA Chat Console. Contact an administrator to enable the SINA AI menu.',
     'open_in_new_tab' => 'Open in New Tab',
 ];

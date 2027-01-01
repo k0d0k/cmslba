@@ -37,6 +37,9 @@
                         'sinaConfig' => $sinaConfig,
                         'height'     => 'h-[30rem]',
                     ])
+
+                    {{-- Historikal percakapan tersimpan (prompt & jawaban). --}}
+                    @include('sina::partials.chat-history', ['history' => $history ?? collect()])
                 @endif
             </div>
         </div>

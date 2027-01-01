@@ -346,13 +346,28 @@
                             <a class="btn btn-primary btn-sm" href="{{ $sinaEmbedUrl }}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> {{ __('assessment.open_in_new_tab') }}</a>
                         </div>
                     </div>
-                    <iframe
-                        src="{{ $sinaEmbedUrl }}/"
-                        title="{{ __('assessment.sina_tab') }}"
-                        class="w-full rounded-lg border border-slate-200"
-                        style="height: 70vh;"
-                        loading="lazy"
-                        referrerpolicy="no-referrer"></iframe>
+
+                    @if($canUseSina && ! empty($sinaConfig))
+                        {{-- Form chat SINA langsung terbuka di tab, historikal di bawahnya. --}}
+                        @include('sina::partials.chat', [
+                            'chatKey'    => 'sina-patient-chat-dashboard',
+                            'patient'    => $patient,
+                            'mitra'      => $sinaMitra,
+                            'sinaConfig' => $sinaConfig,
+                            'height'     => 'h-[30rem]',
+                        ])
+
+                        @include('sina::partials.chat-history', ['history' => $sinaHistory ?? collect()])
+                    @else
+                        <p class="mb-2 text-sm text-slate-400">{{ __('assessment.sina_no_access') }}</p>
+                        <iframe
+                            src="{{ $sinaEmbedUrl }}/"
+                            title="{{ __('assessment.sina_tab') }}"
+                            class="w-full rounded-lg border border-slate-200"
+                            style="height: 70vh;"
+                            loading="lazy"
+                            referrerpolicy="no-referrer"></iframe>
+                    @endif
                 </section>
             </div>
         </div>
