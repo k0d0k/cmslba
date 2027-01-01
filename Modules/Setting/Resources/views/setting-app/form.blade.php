@@ -18,10 +18,10 @@
             </div>
 
             <div>
-                <label class="form-label" for="owner-name">{{ __('setting.owner_name') }}</label>
-                <input type="text" id="owner-name" name="owner_name" value="{{ old('owner_name', $settings['owner_name']) }}" class="form-control" placeholder="{{ __('setting.owner_name') }}">
-                <p class="mt-1 text-xs text-slate-400">{{ __('setting.owner_name_hint') }}</p>
-                @error('owner_name')
+                <label class="form-label" for="welcome-text">{{ __('setting.welcome_text') }}</label>
+                <textarea id="welcome-text" name="welcome_text" rows="5" class="form-control" placeholder="{{ __('setting.welcome_text') }}">{{ old('welcome_text', $settings['welcome_text']) }}</textarea>
+                <p class="mt-1 text-xs text-slate-400">{{ __('setting.welcome_text_hint') }}</p>
+                @error('welcome_text')
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror
             </div>

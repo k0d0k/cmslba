@@ -19,15 +19,19 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
         <div class="card lg:col-span-2">
-            <div class="card-header">{{ __('common.welcome') }}, {{ $welcomeName ?? auth()->user()->name }}</div>
+            <div class="card-header">{{ __('common.welcome') }}, {{ auth()->user()->name }}</div>
             <div class="card-body text-sm text-slate-600 space-y-2">
-                <p>{!! __('dashboard.boilerplate') !!}</p>
-                <ul class="list-disc pl-5 space-y-1">
-                    <li>{!! __('dashboard.bullet_menu') !!}</li>
-                    <li>{!! __('dashboard.bullet_assign') !!}</li>
-                    <li>{!! __('dashboard.bullet_slug') !!}</li>
-                    <li>{{ __('dashboard.bullet_generator') }}</li>
-                </ul>
+                @if(filled($welcomeText))
+                    <div class="space-y-2">{!! $welcomeText !!}</div>
+                @else
+                    <p>{!! __('dashboard.boilerplate') !!}</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>{!! __('dashboard.bullet_menu') !!}</li>
+                        <li>{!! __('dashboard.bullet_assign') !!}</li>
+                        <li>{!! __('dashboard.bullet_slug') !!}</li>
+                        <li>{{ __('dashboard.bullet_generator') }}</li>
+                    </ul>
+                @endif
             </div>
         </div>
 

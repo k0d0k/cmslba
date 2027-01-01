@@ -63,10 +63,10 @@ class DashboardController extends Controller
         $sinaStats = $this->sinaStats($activeMitra, $months);
         $userStats = $this->userStats($activeMitra, $isPrincipal);
 
-        // Nama sapaan "Selamat datang" — dapat diatur pada admin/setting-aplikasi.
-        $welcomeName = $user?->name;
+        // Isi panel "Selamat datang" — dapat diatur pada admin/setting-aplikasi.
+        $welcomeText = null;
         try {
-            $welcomeName = Setting::get('owner_name', null, 'app') ?: $welcomeName;
+            $welcomeText = Setting::get('welcome_text', null, 'app');
         } catch (\Throwable $e) {
             // tabel setting belum siap
         }
@@ -80,7 +80,7 @@ class DashboardController extends Controller
             'appointmentStats',
             'sinaStats',
             'userStats',
-            'welcomeName',
+            'welcomeText',
         ));
     }
 

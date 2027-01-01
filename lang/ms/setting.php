@@ -3,8 +3,8 @@
 return [
     'title'              => 'Tetapan Aplikasi',
     'app_name'           => 'Nama Aplikasi',
-    'owner_name'         => 'Nama Pemilik Mitra',
-    'owner_name_hint'    => 'Nama yang dipaparkan pada sapaan "Selamat datang" di papan pemuka.',
+    'welcome_text'       => 'Teks Panel "Selamat datang"',
+    'welcome_text_hint'  => 'Kandungan panel "Selamat datang" di papan pemuka. HTML ringkas dibenarkan. Biarkan kosong untuk menggunakan teks lalai.',
     'default_language'   => 'Bahasa Lalai',
     'map'                => 'Peta',
     'map_placeholder'    => 'Tampal kod embed Google Maps atau URL lokasi',
