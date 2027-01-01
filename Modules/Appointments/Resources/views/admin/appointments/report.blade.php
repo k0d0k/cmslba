@@ -1,610 +1,500 @@
-
 @extends('layouts.admin')
 
 @section('title', $title)
 
 @section('content')
-    @php
-        $statusCount = max(1, $statuses->count());
-        $reportingUser = $reportingUserName ?? '';
-        $startDate = $filters['start_date'] ?? '';
-        $endDate = $filters['end_date'] ?? '';
-    @endphp
+@php
+    $statusCount = max(1, $statuses->count());
+    $reportingUser = $reportingUserName ?? '';
+    $startDate = $filters['start_date'] ?? '';
+    $endDate = $filters['end_date'] ?? '';
 
-    {{-- =========================================================
-         FILTER LAPORAN (TIDAK IKUT DICETAK)
-    ========================================================== --}}
-    <div class="card mb-4 appointment-report-no-print">
-        <div class="card-body">
-            <form method="GET"
-                  action="{{ route('admin.appointments.report') }}"
-                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+    $fmtDt = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d/m/Y H:i') : '—';
 
-                {{-- Filter Mitra --}}
-                <div>
-                    <label class="form-label" for="report-mitra">
-                        {{ __('common.mitra') }}
-                    </label>
-                    <select id="report-mitra"
-                            name="mitra_uuid"
-                            class="form-control">
-                        <option value="">{{ __('common.all') }}</option>
-                        @foreach($filterMitras as $mitra)
-                            <option value="{{ $mitra->uuid }}"
-                                @selected((string) ($filters['mitra_uuid'] ?? '') === (string) $mitra->uuid)>
-                                {{ $mitra->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+    // Warna badge status diturunkan dari nama status (tahan beda bahasa/tenant).
+    $statusStyle = function ($name) {
+        $n = mb_strtolower((string) $name);
+        if (str_contains($n, 'batal') || str_contains($n, 'cancel')) {
+            return ['bg' => '#fee2e2', 'fg' => '#b91c1c'];
+        }
+        if (str_contains($n, 'tidak') || str_contains($n, 'no show') || str_contains($n, 'no_show')) {
+            return ['bg' => '#ffedd5', 'fg' => '#c2410c'];
+        }
+        if (str_contains($n, 'hadir') || str_contains($n, 'selesai') || str_contains($n, 'complete')
+            || str_contains($n, 'confirm') || str_contains($n, 'konfirm')) {
+            return ['bg' => '#d1fae5', 'fg' => '#047857'];
+        }
+        if (str_contains($n, 'proses') || str_contains($n, 'progress') || str_contains($n, 'berlangsung')) {
+            return ['bg' => '#dbeafe', 'fg' => '#1d4ed8'];
+        }
+        return ['bg' => '#f1f5f9', 'fg' => '#475569'];
+    };
+@endphp
 
-                {{-- Filter Cabang --}}
-                <div>
-                    <label class="form-label" for="report-cabang">
-                        {{ __('common.branch') }}
-                    </label>
-                    <select id="report-cabang"
-                            name="cabang_id"
-                            class="form-control">
-                        <option value="">{{ __('common.all_branches') }}</option>
-                        @foreach($filterCabangs as $cabang)
-                            <option value="{{ $cabang->id }}"
-                                @selected((string) ($filters['cabang_id'] ?? '') === (string) $cabang->id)>
-                                {{ $cabang->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+<style>
+    .apt-doc { margin: 0 auto; width: 210mm; min-height: 297mm; background: #fff; color: #0f172a;
+        font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        font-size: 12px; line-height: 1.5; padding: 14mm 13mm; box-shadow: 0 6px 24px rgba(15,23,42,.12); border-radius: 6px; }
+    .apt-head { display: flex; align-items: flex-start; gap: 14px; padding-bottom: 12px; border-bottom: 2px solid var(--color-primary, #087f80); }
+    .apt-logo { flex: 0 0 66px; width: 66px; height: 66px; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;
+        display: flex; align-items: center; justify-content: center; background: #f8fafc; color: #64748b; font-size: 10px; text-align: center; padding: 4px; }
+    .apt-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .apt-head-body { flex: 1 1 auto; min-width: 0; }
+    .apt-mitra { font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.2; }
+    .apt-contact { font-size: 11px; color: #475569; margin-top: 4px; display: flex; flex-direction: column; gap: 1px; }
+    .apt-head-side { flex: 0 0 auto; text-align: right; font-size: 11px; color: #475569; }
+    .apt-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--color-primary, #087f80); color: #fff;
+        font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+    .apt-title { text-align: center; margin: 16px 0 4px; }
+    .apt-title h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a; }
+    .apt-title .apt-sub { margin-top: 3px; font-size: 11px; color: #64748b; }
+    .apt-section { margin-top: 16px; }
+    .apt-section-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: .6px; color: #0f172a; margin: 0 0 8px; }
+    .apt-section-title::before { content: ''; width: 4px; height: 14px; border-radius: 2px; background: var(--color-primary, #087f80); }
+    .apt-section-title::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+    .apt-branch-title { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font-size: 12px; font-weight: 700; color: #0f172a; }
+    .apt-branch-title::before { content: ''; width: 3px; height: 12px; border-radius: 2px; background: var(--color-primary, #087f80); }
+    .apt-table { width: 100%; border-collapse: collapse; margin-top: 2px; }
+    .apt-table th, .apt-table td { border: 1px solid #cbd5e1; padding: 5px 7px; font-size: 11px; vertical-align: top; text-align: left; }
+    .apt-table thead th { background: var(--color-primary, #087f80); color: #fff; font-weight: 600; text-align: center; }
+    .apt-table tbody tr:nth-child(even) { background: #f8fafc; }
+    .apt-c { text-align: center; }
+    .apt-event-row td { background: #f1f5f9; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: .3px; font-size: 10px; }
+    .apt-subtotal td { background: #f8fafc; font-weight: 700; }
+    .apt-empty { text-align: center; color: #94a3b8; }
+    .apt-note { white-space: pre-wrap; overflow-wrap: anywhere; color: #334155; }
+    .apt-badge { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+    .apt-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; text-align: center; }
+    .apt-sign .sp { height: 54px; }
+    .apt-page-break { break-before: page; page-break-before: always; }
 
-                {{-- Filter Event --}}
-                <div>
-                    <label class="form-label" for="report-event">
-                        {{ __('events.title') }}
-                    </label>
-                    <select id="report-event"
-                            name="events_id"
-                            class="form-control">
-                        <option value="">{{ __('common.all') }}</option>
-                        @foreach($filterEvents as $event)
-                            <option value="{{ $event->id }}"
-                                @selected((string) ($filters['events_id'] ?? '') === (string) $event->id)>
-                                {{ $event->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+    @media print {
+        @page { size: A4 portrait; margin: 12mm; }
+        main.p-4 { padding: 0 !important; }
+        body { background: #fff !important; }
+        .apt-no-print { display: none !important; }
+        .apt-doc { width: auto; min-height: 0; padding: 0; box-shadow: none; border-radius: 0; }
+        .apt-section-title, .apt-branch-title, .apt-event-row td { break-after: avoid; }
+        .apt-table tr, .apt-table tbody tr:nth-child(even) { break-inside: avoid; }
+        .apt-table thead { display: table-header-group; }
+    }
+</style>
 
-                {{-- Filter Staff --}}
-                <div>
-                    <label class="form-label" for="report-staff">
-                        {{ __('common.staff') }}
-                    </label>
-                    <select id="report-staff"
-                            name="staff_user_id"
-                            class="form-control">
-                        <option value="">{{ __('common.all') }}</option>
-                        @foreach($filterStaff as $staff)
-                            <option value="{{ $staff->id }}"
-                                @selected((string) ($filters['staff_user_id'] ?? '') === (string) $staff->id)>
-                                {{ $staff->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+{{-- =========================================================
+     FILTER LAPORAN (TIDAK IKUT DICETAK)
+========================================================== --}}
+<div class="card mb-4 apt-no-print">
+    <div class="card-body">
+        <form method="GET"
+              action="{{ route('admin.appointments.report') }}"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
 
-                {{-- Tanggal Mulai --}}
-                <div>
-                    <label class="form-label" for="report-start-date">
-                        {{ __('appointments.date_from') }}
-                    </label>
+            {{-- Filter Mitra --}}
+            <div>
+                <label class="form-label" for="report-mitra">
+                    {{ __('common.mitra') }}
+                </label>
+                <select id="report-mitra"
+                        name="mitra_uuid"
+                        class="form-control">
+                    <option value="">{{ __('common.all') }}</option>
+                    @foreach($filterMitras as $mitra)
+                        <option value="{{ $mitra->uuid }}"
+                            @selected((string) ($filters['mitra_uuid'] ?? '') === (string) $mitra->uuid)>
+                            {{ $mitra->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-                    <div class="appointment-date-picker">
-                        <input id="report-start-date"
-                               type="date"
-                               name="start_date"
-                               lang="{{ app()->getLocale() }}"
-                               value="{{ $startDate }}"
-                               class="form-control appointment-date-input">
+            {{-- Filter Cabang --}}
+            <div>
+                <label class="form-label" for="report-cabang">
+                    {{ __('common.branch') }}
+                </label>
+                <select id="report-cabang"
+                        name="cabang_id"
+                        class="form-control">
+                    <option value="">{{ __('common.all_branches') }}</option>
+                    @foreach($filterCabangs as $cabang)
+                        <option value="{{ $cabang->id }}"
+                            @selected((string) ($filters['cabang_id'] ?? '') === (string) $cabang->id)>
+                            {{ $cabang->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-                        <button type="button"
-                                class="appointment-date-trigger"
-                                data-open-date-picker
-                                aria-label="{{ __('appointments.open_date_picker') }}">
-                            <i data-lucide="calendar-days" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
+            {{-- Filter Event --}}
+            <div>
+                <label class="form-label" for="report-event">
+                    {{ __('events.title') }}
+                </label>
+                <select id="report-event"
+                        name="events_id"
+                        class="form-control">
+                    <option value="">{{ __('common.all') }}</option>
+                    @foreach($filterEvents as $event)
+                        <option value="{{ $event->id }}"
+                            @selected((string) ($filters['events_id'] ?? '') === (string) $event->id)>
+                            {{ $event->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-                {{-- Tanggal Selesai --}}
-                <div>
-                    <label class="form-label" for="report-end-date">
-                        {{ __('appointments.date_to') }}
-                    </label>
+            {{-- Filter Staff --}}
+            <div>
+                <label class="form-label" for="report-staff">
+                    {{ __('common.staff') }}
+                </label>
+                <select id="report-staff"
+                        name="staff_user_id"
+                        class="form-control">
+                    <option value="">{{ __('common.all') }}</option>
+                    @foreach($filterStaff as $staff)
+                        <option value="{{ $staff->id }}"
+                            @selected((string) ($filters['staff_user_id'] ?? '') === (string) $staff->id)>
+                            {{ $staff->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-                    <div class="appointment-date-picker">
-                        <input id="report-end-date"
-                               type="date"
-                               name="end_date"
-                               lang="{{ app()->getLocale() }}"
-                               value="{{ $endDate }}"
-                               class="form-control appointment-date-input">
+            {{-- Tanggal Mulai --}}
+            <div>
+                <label class="form-label" for="report-start-date">
+                    {{ __('appointments.date_from') }}
+                </label>
 
-                        <button type="button"
-                                class="appointment-date-trigger"
-                                data-open-date-picker
-                                aria-label="{{ __('appointments.open_date_picker') }}">
-                            <i data-lucide="calendar-days" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </div>
-
-                {{-- Tombol Filter --}}
-                <div class="lg:col-span-4 flex flex-wrap items-center gap-2">
-
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <i data-lucide="filter" aria-hidden="true"></i>
-                        {{ __('common.filter') }}
-                    </button>
-
-                    <a href="{{ route('admin.appointments.report') }}"
-                       class="btn btn-secondary btn-sm">
-                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                        {{ __('common.reset') }}
-                    </a>
+                <div class="appointment-date-picker">
+                    <input id="report-start-date"
+                           type="date"
+                           name="start_date"
+                           lang="{{ app()->getLocale() }}"
+                           value="{{ $startDate }}"
+                           class="form-control appointment-date-input">
 
                     <button type="button"
-                            class="btn btn-secondary btn-sm"
-                            onclick="window.print()">
-                        <i data-lucide="printer" aria-hidden="true"></i>
-                        {{ __('appointments.print_report') }}
+                            class="appointment-date-trigger"
+                            data-open-date-picker
+                            aria-label="{{ __('appointments.open_date_picker') }}">
+                        <i data-lucide="calendar-days" aria-hidden="true"></i>
                     </button>
-
-                    <span class="ml-auto text-xs text-slate-500">
-                        {{ __('appointments.period') }}:
-                        {{ $rangeStart->format('d/m/Y') }}
-                        &ndash;
-                        {{ $rangeEnd->format('d/m/Y') }}
-                    </span>
                 </div>
-            </form>
+            </div>
+
+            {{-- Tanggal Selesai --}}
+            <div>
+                <label class="form-label" for="report-end-date">
+                    {{ __('appointments.date_to') }}
+                </label>
+
+                <div class="appointment-date-picker">
+                    <input id="report-end-date"
+                           type="date"
+                           name="end_date"
+                           lang="{{ app()->getLocale() }}"
+                           value="{{ $endDate }}"
+                           class="form-control appointment-date-input">
+
+                    <button type="button"
+                            class="appointment-date-trigger"
+                            data-open-date-picker
+                            aria-label="{{ __('appointments.open_date_picker') }}">
+                        <i data-lucide="calendar-days" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Tombol Filter --}}
+            <div class="lg:col-span-4 flex flex-wrap items-center gap-2">
+
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i data-lucide="filter" aria-hidden="true"></i>
+                    {{ __('common.filter') }}
+                </button>
+
+                <a href="{{ route('admin.appointments.report') }}"
+                   class="btn btn-secondary btn-sm">
+                    <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                    {{ __('common.reset') }}
+                </a>
+
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        onclick="window.print()">
+                    <i data-lucide="printer" aria-hidden="true"></i>
+                    {{ __('appointments.print_report') }}
+                </button>
+
+                <span class="ml-auto text-xs text-slate-500">
+                    {{ __('appointments.period') }}:
+                    {{ $rangeStart->format('d/m/Y') }}
+                    &ndash;
+                    {{ $rangeEnd->format('d/m/Y') }}
+                </span>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+{{-- =========================================================
+     LEMBAR LAPORAN
+========================================================== --}}
+<article class="apt-doc">
+
+    {{-- HEADER MITRA --}}
+    <header class="apt-head">
+        <div class="apt-logo">
+            @if($selectedMitra?->logo)
+                <img src="{{ \Illuminate\Support\Facades\Storage::url($selectedMitra->logo) }}"
+                     alt="{{ $selectedMitra->name }}">
+            @else
+                <span>{{ $selectedMitra?->name ?? __('common.mitra') }}</span>
+            @endif
+        </div>
+
+        <div class="apt-head-body">
+            <div class="apt-mitra">{{ $selectedMitra?->name ?? __('common.mitra') }}</div>
+            <div class="apt-contact">
+                @if($selectedMitra?->address)<span>{{ $selectedMitra->address }}</span>@endif
+                <span>
+                    {{ $selectedMitra?->phone ?? '' }}
+                    @if($selectedMitra?->phone && $selectedMitra?->email) &middot; @endif
+                    {{ $selectedMitra?->email ?? '' }}
+                </span>
+            </div>
+        </div>
+
+        <div class="apt-head-side">
+            <span class="apt-tag">{{ $title }}</span>
+            <div style="margin-top: 6px;">
+                {{ __('appointments.period') }}<br>
+                <strong>{{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}</strong>
+            </div>
+            <div style="margin-top: 4px;">
+                {{ __('appointments.report_staff') }}<br>
+                <strong>{{ $reportingUser ?: '—' }}</strong>
+            </div>
+        </div>
+    </header>
+
+    {{-- JUDUL --}}
+    <div class="apt-title">
+        <h1>{{ $title }}</h1>
+        <div class="apt-sub">
+            {{ $selectedMitra?->name }}
+            @if($selectedMitra?->name) &middot; @endif
+            {{ __('appointments.period') }} {{ $rangeStart->format('d/m/Y') }} &ndash; {{ $rangeEnd->format('d/m/Y') }}
         </div>
     </div>
 
 
-    {{-- =========================================================
-         WRAPPER LAPORAN
-    ========================================================== --}}
-    <div class="appointment-report-wrapper">
+    {{-- =====================================================
+         RESUME BERDASARKAN PETUGAS
+    ====================================================== --}}
+    <section class="apt-section">
+        <h2 class="apt-section-title">{{ __('appointments.resume_by_staff') }}</h2>
 
-        {{-- =====================================================
-             HALAMAN 1
-             RESUME PETUGAS DAN JENIS LAYANAN
-        ====================================================== --}}
-        <article class="appointment-report-sheet appointment-report-page">
+        <table class="apt-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" style="width: 2.5rem;">{{ __('appointments.number_short') }}</th>
+                    <th rowspan="2" style="width: 12%;">{{ __('common.branch') }}</th>
+                    <th rowspan="2" style="width: 22%;">{{ __('appointments.staff_doctor') }}</th>
+                    <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
+                </tr>
+                <tr>
+                    @forelse($statuses as $status)
+                        <th>{{ $status->name }}</th>
+                    @empty
+                        <th>&ndash;</th>
+                    @endforelse
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($staffResume as $branchGroup)
+                    @php
+                        $branchName = $branchGroup['branch']?->name ?? __('appointments.no_branch');
+                    @endphp
 
-            {{-- HEADER MITRA --}}
-            <header class="appointment-report-header">
-
-                <div class="appointment-report-logo">
-                    @if($selectedMitra?->logo)
-                        <img src="{{ \Illuminate\Support\Facades\Storage::url($selectedMitra->logo) }}"
-                             alt="{{ $selectedMitra->name }}">
-                    @else
-                        <span>
-                            {{ $selectedMitra?->name ?? __('common.mitra') }}
-                        </span>
-                    @endif
-                </div>
-
-                <div class="appointment-report-mitra">
-                    <strong>
-                        {{ $selectedMitra?->name ?? __('common.mitra') }}
-                    </strong>
-
-                    @if($selectedMitra?->address)
-                        <span>{{ $selectedMitra->address }}</span>
-                    @endif
-
-                    <span>
-                        {{ $selectedMitra?->phone ?? '' }}
-
-                        @if($selectedMitra?->phone && $selectedMitra?->email)
-                            &middot;
-                        @endif
-
-                        {{ $selectedMitra?->email ?? '' }}
-                    </span>
-                </div>
-
-            </header>
-
-
-            {{-- =================================================
-                 RESUME BERDASARKAN PETUGAS
-            ================================================== --}}
-            <div class="appointment-report-heading">
-                <h1>{{ __('appointments.resume_title') }}</h1>
-
-                <p>{{ __('appointments.resume_by_staff') }}</p>
-
-                <p>
-                    {{ __('appointments.period') }}:
-                    {{ $rangeStart->format('d/m/Y') }}
-                    &ndash;
-                    {{ $rangeEnd->format('d/m/Y') }}
-                </p>
-            </div>
-
-            <div class="appointment-report-table-wrap">
-                <table class="appointment-report-table">
-
-                    <thead>
+                    @foreach($branchGroup['rows'] as $rowIndex => $row)
                         <tr>
-                            <th rowspan="2">
-                                {{ __('appointments.number_short') }}
-                            </th>
+                            @if($rowIndex === 0)
+                                <td class="apt-c" rowspan="{{ $branchGroup['rows']->count() }}">
+                                    {{ $loop->parent->iteration }}
+                                </td>
+                                <td rowspan="{{ $branchGroup['rows']->count() }}">{{ $branchName }}</td>
+                            @endif
 
-                            <th rowspan="2" width="10%">
-                                {{ __('common.branch') }}
-                            </th>
+                            <td>{{ $row['label'] }}</td>
 
-                            <th rowspan="2" width="20%">
-                                {{ __('appointments.staff_doctor') }}
-                            </th>
-
-                            <th colspan="{{ $statusCount }}">
-                                {{ __('common.status') }}
-                            </th>
-                        </tr>
-
-                        <tr>
                             @forelse($statuses as $status)
-                                <th>{{ $status->name }}</th>
+                                <td class="apt-c">{{ $row['counts'][$status->id] ?? 0 }}</td>
                             @empty
-                                <th>&ndash;</th>
+                                <td class="apt-c">0</td>
                             @endforelse
                         </tr>
-                    </thead>
+                    @endforeach
+                @empty
+                    <tr>
+                        <td colspan="{{ 3 + $statusCount }}" class="apt-empty">
+                            {{ __('appointments.report_empty') }}
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
 
-                    <tbody>
-                        @forelse($staffResume as $branchGroup)
 
-                            @php
-                                $branchName = $branchGroup['branch']?->name
-                                    ?? __('appointments.no_branch');
-                            @endphp
+    {{-- =====================================================
+         RESUME BERDASARKAN JENIS LAYANAN
+    ====================================================== --}}
+    <section class="apt-section">
+        <h2 class="apt-section-title">{{ __('appointments.resume_by_service') }}</h2>
 
-                            @foreach($branchGroup['rows'] as $rowIndex => $row)
-                                <tr>
+        <table class="apt-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" style="width: 2.5rem;">{{ __('appointments.number_short') }}</th>
+                    <th rowspan="2" style="width: 12%;">{{ __('common.branch') }}</th>
+                    <th rowspan="2" style="width: 22%;">{{ __('appointments.service_type_col') }}</th>
+                    <th colspan="{{ $statusCount }}">{{ __('common.status') }}</th>
+                </tr>
+                <tr>
+                    @forelse($statuses as $status)
+                        <th>{{ $status->name }}</th>
+                    @empty
+                        <th>&ndash;</th>
+                    @endforelse
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($serviceResume as $branchGroup)
+                    @php
+                        $branchName = $branchGroup['branch']?->name ?? __('appointments.no_branch');
+                    @endphp
 
-                                    @if($rowIndex === 0)
-                                        <td class="appointment-report-number"
-                                            rowspan="{{ $branchGroup['rows']->count() }}">
-                                            {{ $loop->parent->iteration }}
-                                        </td>
-
-                                        <td rowspan="{{ $branchGroup['rows']->count() }}">
-                                            {{ $branchName }}
-                                        </td>
-                                    @endif
-
-                                    <td>{{ $row['label'] }}</td>
-
-                                    @forelse($statuses as $status)
-                                        <td class="appointment-report-status">
-                                            {{ $row['counts'][$status->id] ?? 0 }}
-                                        </td>
-                                    @empty
-                                        <td>0</td>
-                                    @endforelse
-
-                                </tr>
-                            @endforeach
-
-                        @empty
-                            <tr>
-                                <td colspan="{{ 3 + $statusCount }}"
-                                    class="appointment-report-empty">
-                                    {{ __('appointments.report_empty') }}
+                    @foreach($branchGroup['rows'] as $rowIndex => $row)
+                        <tr>
+                            @if($rowIndex === 0)
+                                <td class="apt-c" rowspan="{{ $branchGroup['rows']->count() }}">
+                                    {{ $loop->parent->iteration }}
                                 </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                                <td rowspan="{{ $branchGroup['rows']->count() }}">{{ $branchName }}</td>
+                            @endif
 
-                </table>
-            </div>
+                            <td>{{ $row['label'] }}</td>
 
-
-            {{-- =================================================
-                 RESUME BERDASARKAN JENIS LAYANAN
-            ================================================== --}}
-            <div class="appointment-report-heading">
-                <h1>{{ __('appointments.resume_title') }}</h1>
-
-                <p>{{ __('appointments.resume_by_service') }}</p>
-
-                <p>
-                    {{ __('appointments.period') }}:
-                    {{ $rangeStart->format('d/m/Y') }}
-                    &ndash;
-                    {{ $rangeEnd->format('d/m/Y') }}
-                </p>
-            </div>
-
-            <div class="appointment-report-table-wrap">
-                <table class="appointment-report-table">
-
-                    <thead>
-                        <tr>
-                            <th rowspan="2">
-                                {{ __('appointments.number_short') }}
-                            </th>
-
-                            <th rowspan="2" width="10%">
-                                {{ __('common.branch') }}
-                            </th>
-
-                            <th rowspan="2" width="20%">
-                                {{ __('appointments.service_type_col') }}
-                            </th>
-
-                            <th colspan="{{ $statusCount }}">
-                                {{ __('common.status') }}
-                            </th>
-                        </tr>
-
-                        <tr>
                             @forelse($statuses as $status)
-                                <th>{{ $status->name }}</th>
+                                <td class="apt-c">{{ $row['counts'][$status->id] ?? 0 }}</td>
                             @empty
-                                <th>&ndash;</th>
+                                <td class="apt-c">0</td>
                             @endforelse
                         </tr>
-                    </thead>
+                    @endforeach
+                @empty
+                    <tr>
+                        <td colspan="{{ 3 + $statusCount }}" class="apt-empty">
+                            {{ __('appointments.report_empty') }}
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
 
-                    <tbody>
-                        @forelse($serviceResume as $branchGroup)
 
+    {{-- =====================================================
+         DETAIL JANJI TEMU (HALAMAN BARU)
+    ====================================================== --}}
+    <div class="apt-page-break"></div>
+
+    <section class="apt-section">
+        <h2 class="apt-section-title">{{ __('appointments.report_by_date') }}</h2>
+
+        @forelse($sections as $section)
+            @php
+                $branchName = $section['branch']?->name ?? __('appointments.no_branch');
+                $appointmentNumber = 0;
+            @endphp
+
+            <div class="apt-branch-title">
+                {{ __('appointments.branch_name') }}: {{ $branchName }}
+            </div>
+
+            <table class="apt-table">
+                <thead>
+                    <tr>
+                        <th style="width: 2.5rem;">{{ __('appointments.number_short') }}</th>
+                        <th style="width: 9rem;">{{ __('appointments.booking_date') }}</th>
+                        <th style="width: 7.5rem;">{{ __('common.patient_number') }}</th>
+                        <th>{{ __('common.patient') }}</th>
+                        <th style="width: 8rem;">{{ __('common.status') }}</th>
+                        <th style="width: 30%;">{{ __('appointments.remark') }}</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach($section['events'] as $eventAppointments)
+                        <tr class="apt-event-row">
+                            <td colspan="6">
+                                {{ $eventAppointments->first()->event?->name ?? __('appointments.no_event') }}
+                            </td>
+                        </tr>
+
+                        @foreach($eventAppointments as $appointment)
                             @php
-                                $branchName = $branchGroup['branch']?->name
-                                    ?? __('appointments.no_branch');
+                                $appointmentNumber++;
+                                $style = $statusStyle($appointment->status?->name);
                             @endphp
 
-                            @foreach($branchGroup['rows'] as $rowIndex => $row)
-                                <tr>
-
-                                    @if($rowIndex === 0)
-                                        <td class="appointment-report-number"
-                                            rowspan="{{ $branchGroup['rows']->count() }}">
-                                            {{ $loop->parent->iteration }}
-                                        </td>
-
-                                        <td rowspan="{{ $branchGroup['rows']->count() }}">
-                                            {{ $branchName }}
-                                        </td>
-                                    @endif
-
-                                    <td>{{ $row['label'] }}</td>
-
-                                    @forelse($statuses as $status)
-                                        <td class="appointment-report-status">
-                                            {{ $row['counts'][$status->id] ?? 0 }}
-                                        </td>
-                                    @empty
-                                        <td>0</td>
-                                    @endforelse
-
-                                </tr>
-                            @endforeach
-
-                        @empty
                             <tr>
-                                <td colspan="{{ 3 + $statusCount }}"
-                                    class="appointment-report-empty">
-                                    {{ __('appointments.report_empty') }}
+                                <td class="apt-c">{{ $appointmentNumber }}</td>
+                                <td class="apt-c">{{ $fmtDt($appointment->booking_date) }}</td>
+                                <td>{{ $appointment->patient?->patient_number ?: '—' }}</td>
+                                <td>{{ $appointment->patient?->name ?: '—' }}</td>
+                                <td class="apt-c">
+                                    @if($appointment->status)
+                                        <span class="apt-badge" style="background: {{ $style['bg'] }}; color: {{ $style['fg'] }}">
+                                            {{ $appointment->status->name }}
+                                        </span>
+                                    @else
+                                        &ndash;
+                                    @endif
                                 </td>
+                                <td class="apt-note">{{ $appointment->latestStatusHistory?->note ?: '—' }}</td>
                             </tr>
-                        @endforelse
-                    </tbody>
-
-                </table>
-            </div>
-
-        </article>
-
-
-        {{-- =====================================================
-             HALAMAN 2 DST
-             LAPORAN BERDASARKAN TANGGAL
-        ====================================================== --}}
-        <article class="appointment-report-sheet appointment-report-page appointment-report-page-break">
-
-            {{-- JUDUL LAPORAN --}}
-            <div class="appointment-report-heading">
-                <h1>{{ $title }}</h1>
-
-                <p>{{ __('appointments.report_by_date') }}</p>
-
-                <p>
-                    {{ __('appointments.period') }}:
-                    {{ $rangeStart->format('d/m/Y') }}
-                    &ndash;
-                    {{ $rangeEnd->format('d/m/Y') }}
-                </p>
-            </div>
-
-
-            {{-- LOOP CABANG --}}
-            @forelse($sections as $section)
-
-                @php
-                    $branchName = $section['branch']?->name
-                        ?? __('appointments.no_branch');
-
-                    $appointmentNumber = 0;
-                @endphp
-
-                <section class="appointment-report-branch">
-
-                    {{-- NAMA CABANG --}}
-                    <div class="appointment-report-branch-title">
-                        <span>{{ __('appointments.branch_name') }}</span>
-                        <strong>: {{ $branchName }}</strong>
-                    </div>
-
-
-                    {{-- TABEL APPOINTMENT --}}
-                    <div class="appointment-report-table-wrap">
-                        <table class="appointment-report-table">
-
-                            <thead>
-                                <tr>
-                                    <th rowspan="2">
-                                        {{ __('appointments.number_short') }}
-                                    </th>
-
-                                    <th rowspan="2">
-                                        {{ __('common.patient') }}
-                                    </th>
-
-                                    <th rowspan="2">
-                                        {{ __('appointments.staff_doctor') }}
-                                    </th>
-
-                                    <th colspan="{{ $statusCount }}">
-                                        {{ __('common.status') }}
-                                    </th>
-
-                                    <th rowspan="2">
-                                        {{ __('appointments.remark') }}
-                                    </th>
-                                </tr>
-
-                                <tr>
-                                    @forelse($statuses as $status)
-                                        <th>{{ $status->name }}</th>
-                                    @empty
-                                        <th>&ndash;</th>
-                                    @endforelse
-                                </tr>
-                            </thead>
-
-
-                            <tbody>
-
-                                {{-- LOOP EVENT --}}
-                                @foreach($section['events'] as $eventAppointments)
-
-                                    <tr class="appointment-report-event">
-                                        <td colspan="{{ 4 + $statusCount }}">
-                                            {{ $eventAppointments->first()->event?->name
-                                                ?? __('appointments.no_event') }}
-                                        </td>
-                                    </tr>
-
-
-                                    {{-- LOOP APPOINTMENT --}}
-                                    @foreach($eventAppointments as $appointment)
-
-                                        @php
-                                            $appointmentNumber++;
-                                        @endphp
-
-                                        <tr>
-
-                                            <td class="appointment-report-number">
-                                                {{ $appointmentNumber }}
-                                            </td>
-
-                                            <td>
-                                                {{ $appointment->patient?->name ?? '—' }}
-                                            </td>
-
-                                            <td>
-                                                {{ $appointment->staffUser?->name ?? '—' }}
-                                            </td>
-
-
-                                            {{-- STATUS --}}
-                                            @forelse($statuses as $status)
-
-                                                <td class="appointment-report-status">
-
-                                                    @if((string) $appointment->status_id === (string) $status->id)
-                                                        <span aria-label="{{ $status->name }}">
-                                                            &#10003;
-                                                        </span>
-                                                    @endif
-
-                                                </td>
-
-                                            @empty
-
-                                                <td class="appointment-report-status">
-                                                    &ndash;
-                                                </td>
-
-                                            @endforelse
-
-
-                                            {{-- CATATAN --}}
-                                            <td class="appointment-report-note">
-                                                {{ $appointment->latestStatusHistory?->note ?: '—' }}
-                                            </td>
-
-                                        </tr>
-
-                                    @endforeach
-
-                                @endforeach
-
-
-                                {{-- SUBTOTAL CABANG --}}
-                                <tr class="appointment-report-subtotal">
-
-                                    <td colspan="2">
-                                        {{ __('appointments.branch_subtotal', [
-                                            'branch' => $branchName
-                                        ]) }}
-                                    </td>
-
-                                    <td></td>
-
-                                    @forelse($statuses as $status)
-
-                                        <td>
-                                            {{ $section['appointments']
-                                                ->where('status_id', $status->id)
-                                                ->count() }}
-                                        </td>
-
-                                    @empty
-
-                                        <td>0</td>
-
-                                    @endforelse
-
-                                    <td></td>
-
-                                </tr>
-
-                            </tbody>
-
-                        </table>
-                    </div>
-
-                </section>
-
-            @empty
-
-                <div class="appointment-report-empty">
-                    {{ __('appointments.report_empty') }}
-                </div>
-
-            @endforelse
-
-
-        </article>
-
+                        @endforeach
+                    @endforeach
+
+                    {{-- SUBTOTAL CABANG --}}
+                    <tr class="apt-subtotal">
+                        <td colspan="4">{{ __('appointments.branch_subtotal', ['branch' => $branchName]) }}</td>
+                        <td colspan="2" class="apt-c">
+                            {{ $section['appointments']->count() }} {{ $title }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        @empty
+            <div class="apt-empty">{{ __('appointments.report_empty') }}</div>
+        @endforelse
+    </section>
+
+
+    {{-- TANDA TANGAN --}}
+    <div class="apt-sign">
+        <div></div>
+        <div>
+            <div>{{ __('appointments.report_staff') }}</div>
+            <div class="sp"></div>
+            <div>( {{ $reportingUser ?: '.........................' }} )</div>
+        </div>
     </div>
+</article>
 @endsection
