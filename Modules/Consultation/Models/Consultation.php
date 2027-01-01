@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Konsultasi pada database mitra (tenant).
@@ -91,6 +92,12 @@ class Consultation extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(ConsultationStatusHistory::class, 'consultation_id');
+    }
+
+    /** Riwayat status terakhir (kolom keterangan pada Laporan Konsultasi). */
+    public function latestStatusHistory(): HasOne
+    {
+        return $this->hasOne(ConsultationStatusHistory::class, 'consultation_id')->latestOfMany('changed_at');
     }
 
     public function auditLogs(): HasMany

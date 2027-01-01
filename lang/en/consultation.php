@@ -32,6 +32,7 @@ return [
     'history_status'   => 'Status',
     'history_change'   => 'Status Change',
     'history_note'     => 'Note',
+    'remark'           => 'Remark',
     'history_result'   => 'Result',
     'history_empty'    => 'No consultation history yet.',
     'confirm_start'    => 'Do you want to start the Consultation?',

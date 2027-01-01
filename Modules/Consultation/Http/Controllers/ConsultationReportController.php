@@ -69,6 +69,7 @@ class ConsultationReportController extends ConsultationController
                 'consultationStatus',
                 'serviceType',
                 'appointment.event',
+                'latestStatusHistory',
             ])
             ->when($filters['mitra_uuid'], fn ($query, $uuid) => $query->whereHas('branch', fn ($q) => $q->where('mitra_uuid', $uuid)))
             ->when($filters['cabang_id'], fn ($query, $id) => $query->where('branch_id', $id))

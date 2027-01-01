@@ -32,6 +32,7 @@ return [
     'history_status'   => 'Status',
     'history_change'   => 'Perubahan Status',
     'history_note'     => 'Catatan',
+    'remark'           => 'Keterangan',
     'history_result'   => 'Hasil Konsultasi',
     'history_empty'    => 'Tiada riwayat konsultasi lagi.',
     'confirm_start'    => 'Adakah anda ingin memulakan Konsultasi?',
