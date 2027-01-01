@@ -5,6 +5,8 @@ namespace Modules\Sina\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Modules\Appointments\Models\Appointment;
 use Modules\Cabang\Models\Cabang;
+use Modules\Lba\Models\LbaExamination;
+use Modules\Lba\Models\LbaExaminationAi;
 use Modules\Menu\Models\Menu;
 use Modules\Menu\Services\MenuService;
 use Modules\Mitra\Models\Mitra;
@@ -201,7 +203,7 @@ class SinaController extends Controller
      * cabang hanya dipakai sebagai identitas header (cabang yang login).
      *
      * Baris pemakaian menampilkan nomor & nama pasien pada kolom Referensi,
-     * serta nomor urut janji temu bila konteks pasien tersedia.
+     * serta nomor urut janji temu (lewat pemeriksaan LBA terkait) bila ada.
      */
     public function report(Request $request)
     {
@@ -295,28 +297,19 @@ class SinaController extends Controller
                 ->whereBetween('recorded_at', [$rangeStart, $rangeEnd])
                 ->orderBy('recorded_at')->get();
 
-            // Peta pasien & janji temu (koneksi tenant) untuk mengisi kolom
-            // Referensi (nomor & nama pasien) dan No. Urut Janji Temu.
-            [$patients, $appointments] = $this->usageContext($usageRecords);
+            // Peta pasien (nomor & nama) dan nomor urut janji temu lewat rantai
+            // lba_examinations_ai → lba_examinations → appointments (koneksi tenant).
+            [$patients, $noUrut] = $this->usageContext($usageRecords);
 
             foreach ($usageRecords as $usage) {
                 $patient = $usage->patient_id ? $patients->get($usage->patient_id) : null;
-
-                // Utamakan janji temu pada tanggal pemakaian; bila tidak ada,
-                // pakai janji temu pertama milik pasien tersebut.
-                $patientAppointments = $usage->patient_id
-                    ? ($appointments->get($usage->patient_id) ?? collect())
-                    : collect();
-                $appointment = $patientAppointments->first(
-                    fn ($appt) => optional($appt->booking_date ?? $appt->starts_at)->toDateString() === $usage->recorded_at->toDateString()
-                ) ?: $patientAppointments->first();
 
                 $entries->push([
                     'date'    => $usage->recorded_at,
                     'desc'    => __('sina.report_usage'),
                     'ref'     => $this->patientReference($patient)
                         ?: ($usage->model_name ?: ($usage->pricing_rule_ref ?: '-')),
-                    'no_urut' => $appointment?->no_urut,
+                    'no_urut' => $usage->examination_id ? $noUrut->get($usage->examination_id) : null,
                     'in'      => 0,
                     'out'     => (int) $usage->unit_price_credits * (int) $usage->credit_units,
                 ]);
@@ -359,28 +352,46 @@ class SinaController extends Controller
     }
 
     /**
-     * Ambil data pasien & janji temu (koneksi tenant) untuk daftar pemakaian
-     * kredit, dikelompokkan menurut id pasien.
+     * Ambil data pasien (nomor & nama) serta nomor urut janji temu untuk daftar
+     * pemakaian kredit.
+     *
+     * Nomor urut ditelusuri lewat rantai: ai_usage_records.examination_id →
+     * lba_examinations_ai.examination_id → lba_examinations.appointment_id →
+     * appointments.no_urut. Semua tabel tenant bersifat per mitra (koneksi
+     * tenant mitra aktif), sejalan dengan penyaringan ai_usage_records.mitra_id.
      *
      * @param  \Illuminate\Support\Collection<int, AiUsageRecord>  $usageRecords
-     * @return array{0:\Illuminate\Support\Collection<string, Pelanggan>, 1:\Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, Appointment>>}
+     * @return array{0:\Illuminate\Support\Collection<string, Pelanggan>, 1:\Illuminate\Support\Collection<string, ?string>}
      */
     protected function usageContext($usageRecords): array
     {
         $patientIds = $usageRecords->pluck('patient_id')->filter()->unique()->values();
 
-        if ($patientIds->isEmpty()) {
-            return [collect(), collect()];
+        $patients = $patientIds->isEmpty()
+            ? collect()
+            : Pelanggan::whereIn('id', $patientIds)->get()->keyBy('id');
+
+        $noUrut = collect();
+        $examinationIds = $usageRecords->pluck('examination_id')->filter()->unique()->values();
+
+        if ($examinationIds->isNotEmpty()) {
+            // Hanya pemeriksaan yang punya hasil Analisis AI (lba_examinations_ai).
+            $aiExaminationIds = LbaExaminationAi::whereIn('examination_id', $examinationIds)
+                ->pluck('examination_id')->unique()->values();
+
+            // lba_examinations.appointment_id → appointments.no_urut.
+            $appointmentByExamination = LbaExamination::whereIn('id', $aiExaminationIds)
+                ->pluck('appointment_id', 'id');
+
+            $noUrutByAppointment = Appointment::whereIn('id', $appointmentByExamination->filter()->unique()->values())
+                ->pluck('no_urut', 'id');
+
+            foreach ($appointmentByExamination as $examinationId => $appointmentId) {
+                $noUrut->put($examinationId, $appointmentId ? $noUrutByAppointment->get($appointmentId) : null);
+            }
         }
 
-        $patients = Pelanggan::whereIn('id', $patientIds)->get()->keyBy('id');
-
-        $appointments = Appointment::whereIn('patient_id', $patientIds)
-            ->orderBy('booking_date')
-            ->get()
-            ->groupBy('patient_id');
-
-        return [$patients, $appointments];
+        return [$patients, $noUrut];
     }
 
     /** Teks referensi pasien: "nomor · nama" (nama saja bila tanpa nomor). */

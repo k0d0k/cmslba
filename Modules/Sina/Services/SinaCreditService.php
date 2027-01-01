@@ -69,7 +69,7 @@ class SinaCreditService
     /**
      * Tagih pemakaian kredit SINA dan catat riwayatnya.
      *
-     * @param  array{provider?:string, model_name?:string, unit_price_credits?:int, credit_units?:int, job_reference?:string, pricing_rule_ref?:?string, patient_id?:?string}  $meta
+     * @param  array{provider?:string, model_name?:string, unit_price_credits?:int, credit_units?:int, job_reference?:string, pricing_rule_ref?:?string, patient_id?:?string, examination_id?:?string}  $meta
      */
     public function charge(AiWallet $wallet, int $credits, array $meta = []): ?AiUsageRecord
     {
@@ -87,6 +87,7 @@ class SinaCreditService
             'mitra_id'           => $wallet->mitra_id,
             'wallet_id'          => $wallet->id,
             'patient_id'         => $meta['patient_id'] ?? null,
+            'examination_id'     => $meta['examination_id'] ?? null,
             'job_reference'      => $meta['job_reference'] ?? ('sina-chat-' . Str::lower(Str::ulid())),
             'provider'           => $meta['provider'] ?? 'sina',
             'model_name'         => $meta['model_name'] ?? null,
